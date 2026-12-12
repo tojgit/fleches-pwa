@@ -508,7 +508,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='2.0';
+const APP_VERSION='2.1';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1042,23 +1042,15 @@ function settingsView(){
     <p class="muted small">Sans serveur : un téléphone affiche une série de QR codes, l’autre les scanne. Les données sont fusionnées, rien n’est écrasé.</p>
     <div class="row2"><button class="btn grow" data-act="qr-send">Afficher le QR</button><button class="btn grow" data-act="qr-recv">Scanner</button></div>
   </section>
-  <section class="card stack"><h2 class="sec">Synchronisation en ligne</h2>
-    <p class="muted small">Un historique commun entre plusieurs téléphones, via un projet Supabase gratuit. Tous les appareils utilisent la même adresse, la même clé et le même code de groupe.</p>
-    <label class="f">Adresse du projet<input type="url" id="sy-url" placeholder="https://xxxx.supabase.co" value="${esc(sy.url)}" autocomplete="off"></label>
-    <label class="f">Clé publique (anon)<input type="password" id="sy-key" value="${esc(sy.key)}" autocomplete="off"></label>
-    <label class="f">Code de groupe<input type="text" id="sy-group" maxlength="40" placeholder="ex. flechettes-loft" value="${esc(sy.group)}" autocomplete="off"></label>
-    <button class="tog" data-act="sy-auto" aria-pressed="${!!sy.auto}"><span><span class="opt-label">Synchroniser automatiquement</span><span class="opt-sub">À l’ouverture et après chaque partie</span></span><span class="sw"></span></button>
-    <button class="btn green block" data-act="sync" ${sy.url&&sy.key&&sy.group?'':'disabled'}>Synchroniser maintenant</button>
-    <p class="muted small" id="sy-status">${sy.last?'Dernière synchronisation : '+dateFmt(sy.last):'Jamais synchronisé.'}</p>
-    <details><summary>Configurer Supabase (5 minutes, une seule fois)</summary><div class="stack small">
-      <p>1. Créez un compte gratuit sur supabase.com puis un projet.</p>
-      <p>2. Dans <b>SQL Editor</b>, collez et lancez :</p>
-      <pre class="code" id="sql">${esc(SYNC_SQL)}</pre>
-      <button class="btn sm" data-act="copy-sql">Copier le SQL</button>
-      <p>3. Dans <b>Project Settings → API</b>, copiez l’adresse du projet (Project URL) et la clé <b>anon public</b> dans les champs ci-dessus.</p>
-      <p>4. Choisissez un code de groupe difficile à deviner et saisissez-le à l’identique sur chaque téléphone.</p>
-      <p class="muted">Toute personne qui a l’adresse, la clé et le code peut lire et modifier l’historique : ne les partagez qu’avec les joueurs.</p>
-    </div></details>
+  <section class="card stack"><h2 class="sec">Compte et synchronisation</h2>
+    ${sbUser?`<p class="small">Connecté : <b>${esc(sbUser.email||'')}</b></p>
+    <p class="muted small">Vos parties sont sauvegardées en ligne et reprises sur vos autres appareils.</p>
+    <button class="btn green block" data-act="sync">Synchroniser maintenant</button>
+    <button class="btn block" data-act="acc-out">Se déconnecter</button>`
+    :`<p class="muted small">Le compte est optionnel. Il sauvegarde vos parties en ligne et les retrouve sur vos autres appareils. Aucune donnée n’est vendue.</p>
+    <label class="f">Adresse e-mail<input type="email" id="acc-mail" autocomplete="email" placeholder="vous@exemple.fr"></label>
+    <button class="btn green block" data-act="acc-login">Recevoir le lien de connexion</button>`}
+    <p class="muted small" id="acc-status">${sy.last?'Dernière synchronisation : '+dateFmt(sy.last):'Jamais synchronisé.'}</p>
   </section>
   <p class="muted small" style="text-align:center">Fléchettes, version ${APP_VERSION}</p>`;
 }
@@ -1455,46 +1447,68 @@ function importText(text){
   catch(e){toast('Sauvegarde invalide');}
 }
 
-/* ---------- Synchronisation Supabase ---------- */
-const SYNC_SQL=`create table if not exists fleches_sync (
-  grp text primary key,
-  data jsonb not null,
-  updated_at timestamptz default now()
-);
-alter table fleches_sync enable row level security;
-create policy "fleches acces" on fleches_sync
-  for all to anon using (true) with check (true);`;
-let syncTimer=null,syncing=false;
-function syncReady(){const s=DB.settings.sync;return !!(s.url&&s.key&&s.group);}
+/* ---------- Compte et synchronisation (Supabase, même projet que l'appli Séances) ---------- */
+const SB_URL='https://hixtbrwowdwakgfgfudy.supabase.co';
+const SB_KEY='sb_publishable_KYvGRMUD-PLFOS8tV37jYw_qSRP4pxc';
+let sb=null,sbUser=null,syncTimer=null,syncing=false,accBusy=false;
+async function getSB(){
+  if(!sb){const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');sb=m.createClient(SB_URL,SB_KEY);}
+  return sb;
+}
+function setAccStatus(t){const el=document.getElementById('acc-status');if(el)el.textContent=t;}
 function scheduleSync(){
-  if(!syncReady()||!DB.settings.sync.auto)return;
+  if(!sbUser)return;
   clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(false),1500);
 }
 async function syncNow(manual){
-  if(!syncReady()||syncing)return;
+  if(!sbUser||syncing)return;
   if(!navigator.onLine){if(manual)toast('Pas de connexion');return;}
-  syncing=true;
-  const c=DB.settings.sync;
-  const base=c.url.trim().replace(/\/+$/,'')+'/rest/v1/fleches_sync';
-  const h={apikey:c.key.trim(),Authorization:'Bearer '+c.key.trim(),'Content-Type':'application/json'};
-  const setStatus=t=>{const el=document.getElementById('sy-status');if(el)el.textContent=t;};
-  setStatus('Synchronisation…');
+  syncing=true;setAccStatus('Synchronisation…');
   try{
-    const r=await fetch(base+'?grp=eq.'+encodeURIComponent(c.group.trim())+'&select=data',{headers:h,cache:'no-store'});
-    if(!r.ok)throw new Error(r.status===404?'table introuvable (lancez le SQL)':r.status===401?'clé refusée':'erreur '+r.status);
-    const rows=await r.json();
-    let res={np:0,nm:0};
-    if(rows[0]&&rows[0].data)res=mergeData(rows[0].data);
-    const w=await fetch(base+'?on_conflict=grp',{method:'POST',headers:Object.assign({Prefer:'resolution=merge-duplicates,return=minimal'},h),
-      body:JSON.stringify([{grp:c.group.trim(),data:exportObj(),updated_at:new Date().toISOString()}])});
-    if(!w.ok)throw new Error('envoi refusé ('+w.status+')');
-    c.last=Date.now();save();
-    if(manual||res.np||res.nm)toast('Synchronisé'+(res.np||res.nm?' : '+plural(res.np,'joueur')+', '+plural(res.nm,'partie')+' reçus':''));
+    const c=await getSB();
+    const mine=exportObj().matches.map(m=>({id:m.id,user_id:sbUser.id,data:m,created_at:new Date(m.date).toISOString()}));
+    if(mine.length){const {error:e1}=await c.from('flechettes_parties').upsert(mine,{onConflict:'id'});if(e1)throw e1;}
+    const {data,error:e2}=await c.from('flechettes_parties').select('data').eq('user_id',sbUser.id).order('created_at',{ascending:false}).limit(500);
+    if(e2)throw e2;
+    const res=mergeData({players:[],matches:(data||[]).map(r=>r.data)});
+    DB.settings.sync.last=Date.now();save();
+    if(manual||res.nm)toast('Synchronisé'+(res.nm?' : '+plural(res.nm,'partie')+' reçue'+(res.nm>1?'s':''):''));
     if(UI.screen!=='game')render();
   }catch(e){
-    setStatus('Échec : '+(e.message||'réseau'));
+    setAccStatus('Échec : '+(e.message||'réseau'));
     if(manual)toast('Synchronisation impossible : '+(e.message||'réseau'),3500);
   }finally{syncing=false;}
+}
+async function initAccount(){
+  try{
+    const c=await getSB();
+    const q=new URLSearchParams(location.search);
+    const th=q.get('token_hash'),ty=q.get('type');
+    if(th&&ty){await c.auth.verifyOtp({token_hash:th,type:ty});history.replaceState(null,'',location.pathname);}
+    const {data}=await c.auth.getSession();
+    sbUser=data.session?data.session.user:null;
+    c.auth.onAuthStateChange((ev,sess)=>{sbUser=sess?sess.user:null;render();if(sbUser)syncNow(false);});
+    render();
+    if(sbUser)syncNow(false);
+  }catch(e){/* hors ligne : l'appli reste utilisable sans compte */}
+}
+async function accSendLink(){
+  const el=document.getElementById('acc-mail');
+  const m=((el&&el.value)||'').trim();
+  if(!/^\S+@\S+\.\S+$/.test(m)){toast('Entrez une adresse e-mail valable');return;}
+  if(accBusy)return;accBusy=true;
+  try{
+    const c=await getSB();
+    const {error}=await c.auth.signInWithOtp({email:m,options:{emailRedirectTo:location.origin+location.pathname}});
+    if(error)throw error;
+    setAccStatus('Lien envoyé. Ouvrez l’e-mail sur ce téléphone.');
+    toast('Lien envoyé par e-mail');
+  }catch(e){setAccStatus('Échec : '+(e.message||'réseau'));}
+  finally{accBusy=false;}
+}
+async function accSignOut(){
+  try{const c=await getSB();await c.auth.signOut();}catch(e){}
+  sbUser=null;render();toast('Déconnecté. Les parties restent sur cet appareil.');
 }
 
 /* ---------- QR codes ---------- */
@@ -1719,12 +1733,12 @@ $app.addEventListener('click',e=>{
       try{navigator.clipboard.writeText(exportData()).then(()=>toast('Sauvegarde copiée'),()=>toast('Copie refusée par le navigateur'));}
       catch(err){toast('Copie refusée par le navigateur');}
       break;
-    case 'copy-sql':try{navigator.clipboard.writeText(SYNC_SQL).then(()=>toast('SQL copié'));}catch(err){}break;
     case 'import':{const f=document.getElementById('imp');if(f)f.click();break;}
     case 'qr-send':qrSend();break;
     case 'qr-recv':qrRecv();break;
-    case 'sy-auto':DB.settings.sync.auto=!DB.settings.sync.auto;save();render();break;
     case 'sync':syncNow(true);break;
+    case 'acc-login':accSendLink();break;
+    case 'acc-out':accSignOut();break;
   }
 });
 $app.addEventListener('change',e=>{
@@ -1735,8 +1749,6 @@ $app.addEventListener('change',e=>{
     r.readAsText(t.files[0]);
   }
   if(t.dataset&&t.dataset.h2h!==undefined){UI.h2h[Number(t.dataset.h2h)]=t.value;render();}
-  const sy={'sy-url':'url','sy-key':'key','sy-group':'group'}[t.id];
-  if(sy){DB.settings.sync[sy]=t.value.trim();save();render();}
 });
 $app.addEventListener('keydown',e=>{
   if(e.key==='Enter'){
@@ -1759,7 +1771,7 @@ load();
 applyAliases();
 render();
 checkPersist(false);
-if(syncReady()&&DB.settings.sync.auto)setTimeout(()=>syncNow(false),800);
+initAccount();
 window.addEventListener('online',scheduleSync);
 /*SW*/
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
