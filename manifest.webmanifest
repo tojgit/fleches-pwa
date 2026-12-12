@@ -1,0 +1,17 @@
+{
+  "name": "Fléchettes",
+  "short_name": "Fléchettes",
+  "description": "Compteur de fléchettes avec profils de joueurs, X01 en manches et sets, Cricket, Killer, Shanghai, Baseball, entraînements et statistiques.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1712",
+  "theme_color": "#0f1712",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
