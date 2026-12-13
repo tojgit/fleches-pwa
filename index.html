@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='2.5';
+const APP_VERSION='2.6';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -975,6 +975,9 @@ function playerView(){
       <label class="f">Nom<input type="text" id="pn-edit" maxlength="20" value="${esc(p.name)}" autocomplete="off"></label>
       <div class="swatches" role="group" aria-label="Couleur">${COLORS.map(c=>`<button class="sw-c" style="--pc:${c}" data-act="ecolor" data-c="${c}" aria-label="Couleur ${c}" aria-pressed="${p.color===c}"></button>`).join('')}</div>
       <button class="btn green block" data-act="editp">Enregistrer</button>
+      ${sbUser?`<h3 class="opt-label">Lier ce joueur à un compte</h3><p class="muted small">Entrez le code de la personne : son compte est lié au vôtre et ce joueur prend son profil.</p>
+      <label class="f">Code du compte<input type="text" id="lien-code-j" maxlength="8" autocomplete="off" style="text-transform:uppercase"></label>
+      <button class="btn block" data-act="linkcode">Lier avec ce code</button>`:''}
       ${(DB.players.some(q=>q.ext))?`<label class="f">Profil du compte lié<select id="lien-sel"><option value="">Aucun</option>${DB.players.filter(q=>q.ext).map(q=>`<option value="${q.id}" ${String(p.lien||'')===q.id?'selected':''}>${esc(q.name)}</option>`).join('')}</select></label><button class="btn block" data-act="linkp">Enregistrer le lien</button>`:''}
       ${sbUser?`<button class="btn block" data-act="setmoi" data-id="${p.id}">${p.moi?'Ce profil est le mien (compte connecté)':'C’est mon profil (compte connecté)'}</button>`:''}
       ${others.length?`<label class="f">Fusionner avec un autre profil<select id="merge-into"><option value="">Choisir le profil à garder…</option>${others.map(q=>`<option value="${q.id}">${esc(q.name)}</option>`).join('')}</select></label>
@@ -1637,11 +1640,23 @@ async function accLier(code){
   if(!k){toast('Entrez un code');return;}
   try{
     const cl=await getSB();
-    const {error}=await cl.rpc('flechettes_lier',{p_code:k});
+    const {data:autre,error}=await cl.rpc('flechettes_lier',{p_code:k});
     if(error)throw error;
     toast('Compte lié');
     await syncNow(true);
-  }catch(e){toast('Liaison impossible : '+(e.message||'erreur'),3500);}
+    return autre;
+  }catch(e){toast('Liaison impossible : '+(e.message||'erreur'),3500);return null;}
+}
+// Lie un joueur local à un compte, avec le code de ce compte
+async function accLierJoueur(code,playerId){
+  const q=player(playerId);
+  if(!q){toast('Joueur introuvable');return;}
+  const autre=await accLier(code);
+  if(!autre)return;
+  const cible=DB.players.find(x=>x.ext===autre&&x.moi)||DB.players.find(x=>x.ext===autre);
+  if(!cible){toast('Ce compte n’a pas encore de joueur à lier');return;}
+  q.lien=cible.id;q.upd=Date.now();changed();render();
+  toast('Joueur lié à '+cible.name);
 }
 async function accDelier(uid_){
   try{
@@ -1785,6 +1800,7 @@ $app.addEventListener('click',e=>{
     case 'acc-out':accSignOut();break;
     case 'lier-code':accLier((document.getElementById('lien-code')||{}).value);break;
     case 'delier':accDelier(el.dataset.id);break;
+    case 'linkcode':accLierJoueur((document.getElementById('lien-code-j')||{}).value,UI.playerId);break;
     case 'linkp':{const sel=document.getElementById('lien-sel');const q=player(UI.playerId);if(q&&sel){if(sel.value)q.lien=sel.value;else delete q.lien;q.upd=Date.now();changed();render();toast(sel.value?'Lien enregistré':'Lien retiré');}break;}
   }
 });
