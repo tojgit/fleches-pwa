@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.6';
+const APP_VERSION='3.7';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1687,9 +1687,8 @@ async function initAccount(){
     c.auth.onAuthStateChange((ev,sess)=>{sbUser=sess?sess.user:null;render();if(sbUser)syncNow(false);});
     render();
     if(!sbUser)setTimeout(showWelcome,600);
-    if(sbUser)assurerMoi();
     if(sbUser){c.from('flechettes_comptes').select('partage').eq('user_id',sbUser.id).maybeSingle().then(r=>{if(!r.error&&r.data){UI.partage=!!r.data.partage;render();}});}
-    if(sbUser){c.rpc('flechettes_mon_code').then(r=>{if(!r.error){UI.monCode=r.data;render();}});syncNow(false);}
+    if(sbUser){c.rpc('flechettes_mon_code').then(r=>{if(!r.error){UI.monCode=r.data;render();}});await syncNow(false);assurerMoi();}
   }catch(e){/* hors ligne : l'appli reste utilisable sans compte */}
 }
 async function accSendLink(){
