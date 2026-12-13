@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.8';
+const APP_VERSION='3.9';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1005,7 +1005,7 @@ function playerView(){
       ${sbUser?`<button class="btn block" data-act="setmoi" data-id="${p.id}">${p.moi?'Ce profil est le mien (compte connecté)':'C’est mon profil (compte connecté)'}</button>`:''}
       ${others.length?`<label class="f">Fusionner avec un autre profil<select id="merge-into"><option value="">Choisir le profil à garder…</option>${others.map(q=>`<option value="${q.id}">${esc(q.name)}</option>`).join('')}</select></label>
       <button class="btn block ${UI.armed==='merge'?'armed':''}" data-act="mergep">${UI.armed==='merge'?'Confirmer la fusion ?':'Fusionner (doublon d’un autre téléphone)'}</button>`:''}
-      <button class="btn block ${UI.armed==='delp'?'armed':'danger'}" data-act="delp">${UI.armed==='delp'?'Confirmer la suppression ?':'Supprimer ce profil'}</button>
+      ${p.ext?'':`<button class="btn block ${UI.armed==='delp'?'armed':'danger'}" data-act="delp">${UI.armed==='delp'?'Confirmer la suppression ?':'Supprimer ce profil'}</button>`}
       <p class="muted small">Les parties déjà jouées restent dans l’historique avec ce nom.</p>
     </section>
   </div>`;
@@ -1137,7 +1137,7 @@ function matchView(){
     <section class="card stack"><div><span class="win">${w.length>1&&!m.teams?'Égalité : ':'Vainqueur : '}${esc(w.join(', '))}</span><div class="muted small">${dateFmt(m.date)} · ${plural(m.darts.length,'saisie')}${modeDetail(m)?' · '+esc(modeDetail(m)):''}</div></div>
       <div class="scroll-x"><table class="t"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>
     <section class="card stack"><h2 class="sec">Détail des tours</h2><div class="log">${log}</div></section>
-    <button class="btn block ${UI.armed==='delm'?'armed':'danger'}" data-act="delm">${UI.armed==='delm'?'Confirmer la suppression ?':'Supprimer cette partie'}</button>
+    ${m.ext?'':`<button class="btn block ${UI.armed==='delm'?'armed':'danger'}" data-act="delm">${UI.armed==='delm'?'Confirmer la suppression ?':'Supprimer cette partie'}</button>`}
   </div>`;
 }
 
@@ -1852,12 +1852,15 @@ $app.addEventListener('click',e=>{
       }else{const s2=document.getElementById('merge-into');if(s2)s2.value=dst;}
       break;}
     case 'delp':
-      if(arm('delp')){const dp=player(UI.playerId);if(!(dp&&dp.ext))DB.deleted[UI.playerId]=Date.now();DB.players=DB.players.filter(p=>p.id!==UI.playerId);DB.lastSel=DB.lastSel.filter(id=>id!==UI.playerId);changed();UI.screen=null;UI.tab='joueurs';render();}
+      if(player(UI.playerId)&&player(UI.playerId).ext){toast('Un ami ne se supprime pas : retirez-le dans Réglages');break;}
+      if(arm('delp')){DB.deleted[UI.playerId]=Date.now();DB.players=DB.players.filter(p=>p.id!==UI.playerId);DB.lastSel=DB.lastSel.filter(id=>id!==UI.playerId);changed();UI.screen=null;UI.tab='joueurs';render();}
       break;
     case 'match':UI.matchId=el.dataset.id;UI.screen='match';render();break;
     case 'back-hist':UI.screen=null;UI.tab='historique';render();break;
     case 'delm':
-      if(arm('delm')){const dm=DB.matches.find(m=>m.id===UI.matchId);if(!(dm&&dm.ext))DB.deleted[UI.matchId]=Date.now();DB.matches=DB.matches.filter(m=>m.id!==UI.matchId);CACHE.delete(UI.matchId);changed();UI.screen=null;UI.tab='historique';render();}
+      const dm=DB.matches.find(m=>m.id===UI.matchId);
+      if(dm&&dm.ext){toast('Seules vos propres parties peuvent être supprimées');break;}
+      if(arm('delm')){DB.deleted[UI.matchId]=Date.now();DB.matches=DB.matches.filter(m=>m.id!==UI.matchId);CACHE.delete(UI.matchId);changed();UI.screen=null;UI.tab='historique';render();}
       break;
     case 'set-input':DB.settings.input=el.dataset.k;save();render();break;
     case 'set-tog':{const k=el.dataset.k;DB.settings[k]=!DB.settings[k];save();if(k==='voice'&&DB.settings.voice)say('Annonce vocale activée');render();break;}
