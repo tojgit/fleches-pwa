@@ -1536,7 +1536,7 @@ async function syncNow(manual){
   }finally{syncing=false;}
 }
 /* ---------- Invitations : connexion et installation ---------- */
-const POPUP_DELAI_JOURS=14;
+const POPUP_DELAI_JOURS=7;
 let installPrompt=null;
 const reporte=k=>{try{const t=+localStorage.getItem(k);return !!t&&Date.now()-t<POPUP_DELAI_JOURS*864e5;}catch(e){return false;}};
 const reporter=k=>{try{localStorage.setItem(k,String(Date.now()));}catch(e){}};
