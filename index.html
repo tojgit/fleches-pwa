@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.2';
+const APP_VERSION='3.3';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -933,12 +933,19 @@ function setupView(){
   </div>
   <button class="btn primary block" data-act="start" ${valid?'':'disabled'}>Lancer la partie${st.sel.length?' ('+plural(st.sel.length,'joueur')+')':''}</button>`;
 }
+// Chiffres affichés : parties réelles si l'historique est visible, sinon statistiques simples de l'ami
+function chiffres(q){
+  const st=statsFor(q.id);
+  if(st.games>0)return {games:st.games,wins:st.wins,avg:avgOf(st)};
+  if(q.ext&&q.stats)return {games:q.stats.games,wins:q.stats.wins,avg:q.stats.avg};
+  return {games:0,wins:0,avg:0};
+}
 function rankingView(){
   const targets=new Set(DB.players.filter(q=>q.lien).map(q=>String(q.lien)));
-  const rows=DB.players.filter(q=>!(q.ext&&targets.has(q.id))).map(q=>({q,s:statsFor(q.id)})).filter(x=>x.s.games>0);
+  const rows=DB.players.filter(q=>!(q.ext&&targets.has(q.id))).map(q=>({q,c:chiffres(q)})).filter(x=>x.c.games>0);
   if(!rows.length)return '';
-  rows.sort((a,b)=>(b.s.wins-a.s.wins)||(avgOf(b.s)-avgOf(a.s)));
-  return `<section class="card stack"><h2 class="sec">Classement</h2><ol class="ranking">${rows.map(({q,s})=>`<li><button class="prow" data-act="player" data-id="${q.id}"><span class="grow">${esc(q.name)}${q.ext?' <span class="muted small">(compte lié)</span>':''}</span><span class="pmeta">${plural(s.games,'partie')} · ${s.wins} victoire${s.wins>1?'s':''} · moy. ${fmt(avgOf(s))}</span></button></li>`).join('')}</ol></section>`;
+  rows.sort((a,b)=>(b.c.wins-a.c.wins)||(b.c.avg-a.c.avg));
+  return `<section class="card stack"><h2 class="sec">Classement</h2><ol class="ranking">${rows.map(({q,c})=>`<li><button class="prow" data-act="player" data-id="${q.id}"><span class="grow">${esc(q.name)}${q.ext?' <span class="muted small">(ami)</span>':''}</span><span class="pmeta">${plural(c.games,'partie')} · ${c.wins} victoire${c.wins>1?'s':''} · moy. ${fmt(c.avg)}</span></button></li>`).join('')}</ol></section>`;
 }
 function playersView(){
   let h=rankingView();
@@ -969,6 +976,10 @@ function playerView(){
   const p=player(UI.playerId);
   if(!p)return '';
   const s=statsFor(p.id);
+  if(p.ext&&!s.games){
+    return `<div class="top"><button class="icon" data-act="back-players" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">${esc(p.name)}</h1></div>
+    <div class="main"><section class="card stack"><h2 class="sec">Ami</h2>${p.stats?`<p>${plural(p.stats.games,'partie')} · ${p.stats.wins} victoire${p.stats.wins>1?'s':''} · moy. ${fmt(p.stats.avg)}</p>`:'<p class="muted">Aucune statistique partagée.</p>'}<p class="muted small">Cet ami ne partage pas son historique.</p></section></div>`;
+  }
   const others=DB.players.filter(q=>q.id!==p.id);
   return `<div class="top"><button class="icon" data-act="back-players" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">${esc(p.name)}</h1></div>
   <div class="main">
@@ -1065,7 +1076,9 @@ function settingsView(){
     <label class="f">Adresse e-mail<input type="email" id="acc-mail" autocomplete="email" placeholder="vous@exemple.fr"></label>
     <button class="btn green block" data-act="acc-login">Recevoir le lien de connexion</button>`}
     <p class="muted small" id="acc-status">${sy.last?'Dernière synchronisation : '+dateFmt(sy.last):'Jamais synchronisé.'}</p>
-    ${sbUser?`<h3 class="opt-label">Votre code</h3>
+    ${sbUser?`<h3 class="opt-label">Partage</h3>
+    <button class="tog" data-act="partage" aria-pressed="${!!UI.partage}"><span><span class="opt-label">Partager mon historique avec mes amis</span><span class="opt-sub">Désactivé : vos amis ne voient que vos statistiques simples</span></span><span class="sw"></span></button>
+    <h3 class="opt-label">Votre code</h3>
     <p><b>${esc(UI.monCode||'…')}</b></p>
     <p class="muted small">Donnez ce code à une personne pour lier vos statistiques. Un lien se fait dans les deux sens.</p>
     <label class="f">Code d’un autre compte<input type="text" id="lien-code" maxlength="8" autocomplete="off" style="text-transform:uppercase"></label>
@@ -1484,6 +1497,11 @@ function versCloud(m){
     winners:m.winners.map(w=>map[w]||w)
   });
 }
+// Statistiques simples de mon profil principal, envoyées pour que mes amis les voient même si l'historique reste privé
+function statsPubliques(p){
+  const s=statsFor(p.id);
+  return {games:s.games,wins:s.wins,avg:Math.round(avgOf(s)*10)/10};
+}
 async function syncNow(manual){
   if(!sbUser||syncing)return;
   if(!navigator.onLine){if(manual)toast('Pas de connexion');return;}
@@ -1496,46 +1514,48 @@ async function syncNow(manual){
     const linked=(lk||[]).map(r=>r.lie_id);
     // 1. envoi de mes joueurs, parties et suppressions
     const rows=[];
-    for(const p of DB.players.filter(p=>!p.ext))rows.push({user_id:me,kind:'joueur',id:String(p.id),data:{id:p.id,name:p.name,color:p.color,upd:p.upd||0,moi:!!p.moi,lien:p.lien||null},deleted:false,updated_at:now});
+    for(const p of DB.players.filter(p=>!p.ext)){
+      const data={id:p.id,name:p.name,color:p.color,upd:p.upd||0,moi:!!p.moi,lien:p.lien||null};
+      if(p.moi&&!p.ext)data.stats=statsPubliques(p);
+      rows.push({user_id:me,kind:'joueur',id:String(p.id),data,deleted:false,updated_at:now});
+    }
     for(const m of exportObj().matches)rows.push({user_id:me,kind:'partie',id:String(m.id),data:versCloud(m),deleted:false,updated_at:now});
     for(const id of Object.keys(DB.deleted))for(const kind of ['joueur','partie'])rows.push({user_id:me,kind,id:String(id),data:{},deleted:true,updated_at:now});
     for(let i=0;i<rows.length;i+=200){
       const {error}=await c.from('flechettes_donnees').upsert(rows.slice(i,i+200),{onConflict:'user_id,kind,id'});
       if(error)throw error;
     }
-    // 2. réception : mes données et celles des comptes liés
-    const {data,error:e2}=await c.from('flechettes_donnees').select('user_id,kind,id,data,deleted').in('user_id',[me,...linked]).limit(5000);
+    // 2. réception : mes données, puis ce que mes amis partagent
+    const {data,error:e2}=await c.from('flechettes_donnees').select('kind,id,data,deleted').eq('user_id',me).limit(5000);
     if(e2)throw e2;
-    const del={},own={players:[],matches:[]},extDel=new Set(),extP=[],extM=[];
+    const del={},own={players:[],matches:[]};
     for(const r of data||[]){
-      if(r.user_id===me){
-        if(r.deleted)del[r.id]=Date.now();
-        else if(r.kind==='joueur')own.players.push(r.data);
-        else own.matches.push(r.data);
-      }else if(r.deleted)extDel.add(r.id);
-      else if(r.kind==='joueur')extP.push({data:r.data,owner:r.user_id});
-      else extM.push({data:r.data,owner:r.user_id});
+      if(r.deleted)del[r.id]=Date.now();
+      else if(r.kind==='joueur')own.players.push(r.data);
+      else own.matches.push(r.data);
     }
     const res=mergeData({players:own.players,matches:own.matches,deleted:del});
-    // 3. données des comptes liés : reconstruites à chaque synchro, jamais envoyées
+    const {data:amis,error:e3}=await c.rpc('flechettes_amis');
+    if(e3)throw e3;
+    // 3. données des amis : reconstruites à chaque synchro, jamais envoyées
     DB.players=DB.players.filter(p=>!p.ext);
     DB.matches=DB.matches.filter(m=>!m.ext);
-    for(const {data:d,owner} of extP){
-      if(!d||!d.id||!d.name||extDel.has(String(d.id))||DB.deleted[d.id]||DB.players.some(q=>q.id===String(d.id)))continue;
-      DB.players.push({id:String(d.id),name:String(d.name).slice(0,20),color:String(d.color||COLORS[0]),upd:Number(d.upd)||0,moi:!!d.moi,ext:owner});
+    for(const r of (amis&&amis.profils)||[]){
+      const d=r.data;
+      if(!d||!d.id||!d.name||DB.deleted[d.id]||DB.players.some(q=>q.id===String(d.id)))continue;
+      DB.players.push({id:String(d.id),name:String(d.name).slice(0,20),color:String(d.color||COLORS[0]),upd:Number(d.upd)||0,moi:true,ext:r.user_id,stats:d.stats||null});
     }
     const have=new Set(DB.matches.map(m=>m.id));
-    for(const {data:m,owner} of extM){
-      if(!(m&&m.id&&m.mode&&MODES[m.mode]&&Array.isArray(m.players)&&Array.isArray(m.winners))||have.has(m.id)||DB.deleted[m.id]||extDel.has(String(m.id)))continue;
-      DB.matches.push(Object.assign({},m,{darts:unpackDarts(m.darts),ext:owner}));have.add(m.id);
+    for(const r of (amis&&amis.parties)||[]){
+      const m=r.data;
+      if(!(m&&m.id&&m.mode&&MODES[m.mode]&&Array.isArray(m.players)&&Array.isArray(m.winners))||have.has(m.id)||DB.deleted[m.id])continue;
+      DB.matches.push(Object.assign({},m,{darts:unpackDarts(m.darts),ext:r.user_id}));have.add(m.id);
     }
     DB.matches.sort((x,y)=>y.date-x.date);
-    // un lien vers un profil qui n'existe plus est retiré
     DB.players.forEach(q=>{if(!q.ext&&q.lien&&!DB.players.some(x=>x.id===String(q.lien)))q.lien=null;});
-    // noms par compte, pour l'écran Réglages
     UI.liens=linked.map(uid=>{
-      const names=DB.players.filter(q=>q.ext===uid).map(q=>q.name).join(', ');
-      return {uid,label:names?'Compte lié : '+names:'Compte lié (sans joueur)'};
+      const nom=DB.players.find(q=>q.ext===uid);
+      return {uid,label:nom?'Ami : '+nom.name:'Ami (profil non partagé)'};
     });
     CACHE.clear();save();
     DB.settings.sync.last=Date.now();save();
@@ -1546,74 +1566,6 @@ async function syncNow(manual){
     if(manual)toast('Synchronisation impossible : '+(e.message||'réseau'),3500);
   }finally{syncing=false;}
 }
-/* ---------- Invitations : connexion et installation ---------- */
-const POPUP_DELAI_JOURS=7;
-let installPrompt=null;
-const reporte=k=>{try{const t=+localStorage.getItem(k);return !!t&&Date.now()-t<POPUP_DELAI_JOURS*864e5;}catch(e){return false;}};
-const reporter=k=>{try{localStorage.setItem(k,String(Date.now()));}catch(e){}};
-const fermerFond=f=>{f.classList.remove('open');setTimeout(()=>f.remove(),200);};
-const ouvrirFond=(html,label,key)=>{
-  const f=document.createElement('div');f.className='overlay';f.dataset.k=key;
-  f.innerHTML=`<div class="sheet" role="dialog" aria-label="${label}">${html}</div>`;
-  document.body.appendChild(f);requestAnimationFrame(()=>f.classList.add('open'));
-  f.addEventListener('click',ev=>{if(ev.target===f)fermerFond(f);});
-  return f;
-};
-const estInstallee=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const estIphone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent);
-
-function showWelcome(){
-  if(sbUser||reporte('fleches-welcome-reporte')||document.querySelector('.overlay[data-k=welcome]'))return;
-  const f=ouvrirFond(`
-    <h2>Gardez vos parties sur tous vos appareils</h2>
-    <ul class="muted small" style="margin:0;padding-left:18px"><li>Vos joueurs et leur historique</li><li>Le classement entre amis</li></ul>
-    <p class="muted small" style="margin:0">Connexion par e-mail, sans mot de passe. Gratuit, et l'appli marche aussi sans compte.</p>
-    <label class="f">Adresse e-mail<input type="email" id="w-mail" autocomplete="email" placeholder="vous@exemple.fr"></label>
-    <button class="btn green block" data-w="go">Recevoir mon lien</button>
-    <p class="muted small" id="w-note" style="margin:0"></p>
-    <button class="btn block" data-w="later">Plus tard</button>`,'Connexion','welcome');
-  f.addEventListener('click',async ev=>{
-    const b=ev.target.closest('[data-w]');if(!b)return;
-    if(b.dataset.w==='later'){reporter('fleches-welcome-reporte');fermerFond(f);return;}
-    const note=f.querySelector('#w-note'),m=(f.querySelector('#w-mail').value||'').trim();
-    if(!/^\S+@\S+\.\S+$/.test(m)){note.textContent='Entrez une adresse e-mail valable';return;}
-    try{
-      const c=await getSB();
-      const {error}=await c.auth.signInWithOtp({email:m,options:{emailRedirectTo:location.origin+location.pathname}});
-      if(error)throw error;
-      note.textContent='Lien envoyé à '+m+'. Ouvrez-le sur ce téléphone.';
-    }catch(e){note.textContent='Impossible d’envoyer le lien : '+(e.message||'réseau');}
-  });
-}
-
-function afficherInstall(){
-  if(estInstallee()||reporte('fleches-install-reporte')||document.querySelector('.overlay'))return;
-  const iphone=!installPrompt&&estIphone();
-  if(!installPrompt&&!iphone)return;
-  const f=ouvrirFond(`
-    <h2>Installer l’appli</h2>
-    <p class="muted small" style="margin:0">${iphone
-      ?'Touchez le bouton Partager de Safari, puis « Sur l’écran d’accueil ». L’appli s’ouvrira ensuite comme une application.'
-      :'Ajoutez l’appli sur l’écran d’accueil pour l’ouvrir en un geste, même hors connexion.'}</p>
-    ${iphone?'':'<button class="btn green block" data-i="oui">Installer</button>'}
-    <button class="btn block" data-i="non">Plus tard</button>`,'Installer l’application','install');
-  f.addEventListener('click',async ev=>{
-    const b=ev.target.closest('[data-i]');if(!b)return;
-    if(b.dataset.i==='oui'&&installPrompt){
-      const p=installPrompt;installPrompt=null;fermerFond(f);
-      try{p.prompt();const r=await p.userChoice;if(r.outcome!=='accepted')reporter('fleches-install-reporte');}catch(e){}
-    }else{reporter('fleches-install-reporte');fermerFond(f);}
-  });
-}
-function proposerInstall(){
-  // attend que la fenêtre de connexion soit fermée
-  if(document.querySelector('.overlay[data-k=welcome]')){setTimeout(proposerInstall,3000);return;}
-  afficherInstall();
-}
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;setTimeout(proposerInstall,4000);});
-window.addEventListener('appinstalled',()=>{installPrompt=null;});
-if(estIphone())setTimeout(proposerInstall,4000);
-
 async function initAccount(){
   try{
     const c=await getSB();
@@ -1625,6 +1577,7 @@ async function initAccount(){
     c.auth.onAuthStateChange((ev,sess)=>{sbUser=sess?sess.user:null;render();if(sbUser)syncNow(false);});
     render();
     if(!sbUser)setTimeout(showWelcome,600);
+    if(sbUser){c.from('flechettes_comptes').select('partage').eq('user_id',sbUser.id).maybeSingle().then(r=>{if(!r.error&&r.data){UI.partage=!!r.data.partage;render();}});}
     if(sbUser){c.rpc('flechettes_mon_code').then(r=>{if(!r.error){UI.monCode=r.data;render();}});syncNow(false);}
   }catch(e){/* hors ligne : l'appli reste utilisable sans compte */}
 }
@@ -1683,6 +1636,10 @@ async function accDelier(uid_){
   DB.players.forEach(q=>{if(q.lien&&!DB.players.some(x=>x.id===String(q.lien)))q.lien=null;});
   UI.liens=(UI.liens||[]).filter(l=>l.uid!==uid_);
   CACHE.clear();save();render();toast('Compte retiré');
+}
+async function accPartage(v){
+  try{const cl=await getSB();const {error}=await cl.from('flechettes_comptes').update({partage:v}).eq('user_id',sbUser.id);if(error)throw error;toast(v?'Historique partagé avec vos amis':'Historique privé');}
+  catch(e){UI.partage=!v;render();toast('Réglage impossible : '+(e.message||'erreur'),3500);}
 }
 async function accSignOut(){
   try{const c=await getSB();await c.auth.signOut();}catch(e){}
@@ -1800,6 +1757,7 @@ $app.addEventListener('click',e=>{
     case 'setmoi':{const id=el.dataset.id;DB.players.forEach(q=>{const was=!!q.moi;q.moi=q.id===id;if(was!==q.moi)q.upd=Date.now();});changed();render();break;}
     case 'acc-login':accSendLink();break;
     case 'acc-out':accSignOut();break;
+    case 'partage':{const v=!UI.partage;UI.partage=v;render();accPartage(v);break;}
     case 'lier-code':accLier((document.getElementById('lien-code')||{}).value);break;
     case 'delier':accDelier(el.dataset.id);break;
     case 'ajout-ami':{const inp=document.getElementById('ami-code');const v=inp?inp.value:'';accLier(v).then(u=>{if(u&&inp)inp.value='';render();});break;}
