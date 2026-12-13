@@ -260,13 +260,6 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
   padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .sheet{width:min(100%,520px);max-height:100%;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px}
 .sheet h2{font:800 2.2rem/1 var(--f-display);letter-spacing:.04em;text-transform:uppercase}
-.qrbox{background:#fff;border-radius:12px;padding:12px;display:grid;place-items:center}
-.qrbox svg{width:min(100%,340px);height:auto;display:block}
-.cam{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:1}
-.cam video{width:100%;height:100%;object-fit:cover;display:block}
-.cam .frame{position:absolute;inset:12%;border:3px solid rgba(255,255,255,.8);border-radius:14px}
-.progress{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden}
-.progress i{display:block;height:100%;background:var(--green);transition:width .2s}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:30;max-width:min(92vw,420px);
   background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 .update{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translateX(-50%);z-index:25;display:flex;gap:12px;align-items:center;
@@ -508,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='2.1';
+const APP_VERSION='2.2';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1038,9 +1031,6 @@ function settingsView(){
   <section class="card stack"><h2 class="sec">Sauvegarde</h2><p class="muted small">${plural(DB.players.length,'joueur')}, ${plural(DB.matches.length,'partie')} sur cet appareil.</p>
     <div class="row2"><button class="btn grow" data-act="export">Exporter</button><button class="btn grow" data-act="copy">Copier</button><button class="btn grow" data-act="import">Importer</button></div>
     <input type="file" id="imp" accept="application/json,.json" hidden>
-    <h3 class="opt-label">Transfert par QR code</h3>
-    <p class="muted small">Sans serveur : un téléphone affiche une série de QR codes, l’autre les scanne. Les données sont fusionnées, rien n’est écrasé.</p>
-    <div class="row2"><button class="btn grow" data-act="qr-send">Afficher le QR</button><button class="btn grow" data-act="qr-recv">Scanner</button></div>
   </section>
   <section class="card stack"><h2 class="sec">Compte et synchronisation</h2>
     ${sbUser?`<p class="small">Connecté : <b>${esc(sbUser.email||'')}</b></p>
@@ -1511,110 +1501,6 @@ async function accSignOut(){
   sbUser=null;render();toast('Déconnecté. Les parties restent sur cet appareil.');
 }
 
-/* ---------- QR codes ---------- */
-const b64u={
-  enc(bytes){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');},
-  dec(str){const s=atob(str.replace(/-/g,'+').replace(/_/g,'/'));const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
-};
-async function streamBytes(bytes,ts){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(ts)).arrayBuffer());}
-async function packForQR(){
-  const raw=new TextEncoder().encode(exportData());
-  if('CompressionStream' in window){try{return 'z'+b64u.enc(await streamBytes(raw,new CompressionStream('deflate-raw')));}catch(e){}}
-  return 'r'+b64u.enc(raw);
-}
-async function unpackQR(s){
-  const bytes=b64u.dec(s.slice(1));
-  const out=s[0]==='z'?await streamBytes(bytes,new DecompressionStream('deflate-raw')):bytes;
-  return new TextDecoder().decode(out);
-}
-function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
-function qrSVG(text){
-  const q=qrcode(0,'L');q.addData(text,'Byte');q.make();
-  const n=q.getModuleCount(),pad=3;let d='';
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+pad} ${r+pad}h1v1h-1z`;
-  return `<svg viewBox="0 0 ${n+pad*2} ${n+pad*2}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
-}
-const QR={timer:null,frames:[],i:0,paused:false,stream:null,got:null,scanTimer:null};
-function closeModal(){
-  clearInterval(QR.timer);QR.timer=null;clearTimeout(QR.scanTimer);QR.scanTimer=null;
-  if(QR.stream){QR.stream.getTracks().forEach(t=>t.stop());QR.stream=null;}
-  $modal.innerHTML='';
-}
-async function qrSend(){
-  try{if(typeof qrcode==='undefined')await loadScript('vendor/qrcode.js');}catch(e){toast('Module QR indisponible hors ligne');return;}
-  const payload=await packForQR();
-  const size=420,n=Math.ceil(payload.length/size),sid=Math.random().toString(36).slice(2,6);
-  QR.frames=Array.from({length:n},(_,i)=>`FLQ1|${sid}|${i}|${n}|${payload.slice(i*size,(i+1)*size)}`);
-  QR.i=0;QR.paused=false;
-  $modal.innerHTML=`<div class="overlay" role="dialog" aria-modal="true" aria-label="Envoyer par QR code"><div class="sheet">
-    <div><span class="muted small">${plural(DB.players.length,'joueur')} · ${plural(DB.matches.length,'partie')}</span><h2>Scannez-moi</h2></div>
-    <p class="muted small">Sur l’autre téléphone : Réglages → Scanner. ${n>1?'Les codes défilent tout seuls, gardez la caméra pointée jusqu’à 100 %.':''}</p>
-    <div class="qrbox" id="qrbox"></div>
-    <div class="row2"><button class="btn sm" data-q="prev" aria-label="Code précédent">‹</button><span class="grow num" style="text-align:center;font-weight:700" id="qrnum"></span><button class="btn sm" data-q="pause" id="qrpause">Pause</button><button class="btn sm" data-q="next" aria-label="Code suivant">›</button></div>
-    <button class="btn block" data-q="close">Fermer</button></div></div>`;
-  const show=()=>{document.getElementById('qrbox').innerHTML=qrSVG(QR.frames[QR.i]);document.getElementById('qrnum').textContent=(QR.i+1)+' / '+n;};
-  show();
-  if(n>1)QR.timer=setInterval(()=>{if(!QR.paused){QR.i=(QR.i+1)%n;show();}},650);
-  QR.show=show;
-}
-async function qrRecv(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Caméra indisponible sur ce navigateur');return;}
-  $modal.innerHTML=`<div class="overlay" role="dialog" aria-modal="true" aria-label="Scanner un QR code"><div class="sheet">
-    <h2>Scanner</h2><div class="cam"><video id="qrvid" playsinline muted></video><span class="frame"></span></div>
-    <div class="progress"><i id="qrprog" style="width:0%"></i></div><p class="muted small" id="qrmsg">Pointez la caméra vers le QR code de l’autre téléphone.</p>
-    <button class="btn block" data-q="close">Fermer</button></div></div>`;
-  let detector=null;
-  try{if('BarcodeDetector' in window&&(await BarcodeDetector.getSupportedFormats()).includes('qr_code'))detector=new BarcodeDetector({formats:['qr_code']});}catch(e){}
-  if(!detector){try{if(typeof jsQR==='undefined')await loadScript('vendor/jsqr.js');}catch(e){toast('Module de lecture QR indisponible');closeModal();return;}}
-  try{QR.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});}
-  catch(e){document.getElementById('qrmsg').textContent='Accès à la caméra refusé. Autorisez-le dans les réglages du navigateur.';return;}
-  const vid=document.getElementById('qrvid');if(!vid){closeModal();return;}
-  vid.srcObject=QR.stream;await vid.play().catch(()=>{});
-  QR.got={sid:null,n:0,parts:{}};
-  const cv=document.createElement('canvas'),ctx=cv.getContext('2d',{willReadFrequently:true});
-  const tick=async()=>{
-    if(!QR.stream)return;
-    try{
-      let texts=[];
-      if(vid.readyState>=2){
-        if(detector){texts=(await detector.detect(vid)).map(b=>b.rawValue);}
-        else{
-          const w=Math.min(720,vid.videoWidth),hh=Math.round(vid.videoHeight*w/vid.videoWidth);
-          cv.width=w;cv.height=hh;ctx.drawImage(vid,0,0,w,hh);
-          const r=jsQR(ctx.getImageData(0,0,w,hh).data,w,hh,{inversionAttempts:'dontInvert'});if(r)texts=[r.data];
-        }
-      }
-      for(const t of texts)if(await qrChunk(t))return;
-    }catch(e){}
-    QR.scanTimer=setTimeout(tick,120);
-  };
-  tick();
-}
-async function qrChunk(t){
-  const m=/^FLQ1\|(\w+)\|(\d+)\|(\d+)\|(.*)$/s.exec(t);if(!m)return false;
-  const [,sid,i,n,data]=m,G=QR.got;
-  if(G.sid!==sid){G.sid=sid;G.n=+n;G.parts={};}
-  G.parts[i]=data;
-  const have=Object.keys(G.parts).length;
-  const pr=document.getElementById('qrprog'),msg=document.getElementById('qrmsg');
-  if(pr)pr.style.width=Math.round(have/G.n*100)+'%';
-  if(msg)msg.textContent=have+' code'+(have>1?'s':'')+' sur '+G.n+' reçu'+(have>1?'s':'');
-  if(have<G.n)return false;
-  buzz(80);
-  try{
-    const txt=await unpackQR(Array.from({length:G.n},(_,k)=>G.parts[k]).join(''));
-    closeModal();importText(txt);
-  }catch(e){closeModal();toast('Données QR illisibles, recommencez');}
-  return true;
-}
-$modal.addEventListener('click',e=>{
-  const b=e.target.closest('[data-q]');if(!b)return;
-  const a=b.dataset.q;
-  if(a==='close')closeModal();
-  else if(a==='pause'){QR.paused=!QR.paused;b.textContent=QR.paused?'Lecture':'Pause';}
-  else if(a==='prev'||a==='next'){QR.paused=true;const p=document.getElementById('qrpause');if(p)p.textContent='Lecture';QR.i=(QR.i+(a==='next'?1:QR.frames.length-1))%QR.frames.length;QR.show&&QR.show();}
-});
-
 /* ---------- Stockage persistant ---------- */
 async function checkPersist(ask){
   try{
@@ -1734,8 +1620,6 @@ $app.addEventListener('click',e=>{
       catch(err){toast('Copie refusée par le navigateur');}
       break;
     case 'import':{const f=document.getElementById('imp');if(f)f.click();break;}
-    case 'qr-send':qrSend();break;
-    case 'qr-recv':qrRecv();break;
     case 'sync':syncNow(true);break;
     case 'acc-login':accSendLink();break;
     case 'acc-out':accSignOut();break;

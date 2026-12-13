@@ -1,9 +1,9 @@
 // Service worker : l'appli fonctionne hors ligne après la première visite.
 // À CHAQUE NOUVELLE VERSION : changer le numéro ci-dessous (fleches-v3, v4...),
 // sinon les téléphones gardent l'ancienne version en cache.
-const CACHE = 'fleches-v3';
+const CACHE = 'fleches-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
-  './icons/apple-touch-icon.png', './vendor/qrcode.js', './vendor/jsqr.js'];
+  './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
