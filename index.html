@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.0';
+const APP_VERSION='3.1';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -942,6 +942,14 @@ function rankingView(){
 }
 function playersView(){
   let h=rankingView();
+  if(sbUser){
+    const amis=UI.liens||[];
+    h+=`<section class="card stack"><h2 class="sec">Amis</h2>
+      <p class="muted small" style="margin:0">Entrez le code d’un ami : ses joueurs apparaissent directement ici et dans les parties.</p>
+      <div class="row2"><input type="text" id="ami-code" maxlength="8" placeholder="Code de l’ami" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="btn green" data-act="ajout-ami">Ajouter</button></div>
+      ${amis.length?amis.map(l=>`<div class="row2"><span class="grow small">${esc(l.label)}</span><button class="btn sm" data-act="delier" data-id="${esc(l.uid)}">Retirer</button></div>`).join(''):'<p class="muted small" style="margin:0">Aucun ami pour l’instant.</p>'}
+    </section>`;
+  }
   h+=`<div class="row2"><h2 class="sec grow">Joueurs</h2>${DB.players.length>1?'<button class="btn sm" data-act="h2h">Face-à-face</button>':''}<button class="btn sm" data-act="addp">${UI.addOpen?'Fermer':'Nouveau'}</button></div>`;
   if(UI.addOpen){
     h+=`<section class="card stack"><label class="f">Nom<input type="text" id="pn-new" maxlength="20" autocomplete="off"></label>
@@ -953,7 +961,7 @@ function playersView(){
     const s=statsFor(p.id);
     const nb=Object.keys(s.badges).length;
     const meta=s.games?`${plural(s.games,'partie')} · ${plural(s.wins,'victoire')}${s.x.games?' · moy. '+fmt(s.x.darts?s.x.points/s.x.darts*3:0):''}${nb?' · '+plural(nb,'badge'):''}`:'Aucune partie';
-    h+=`<button class="card prow" data-act="player" data-id="${p.id}">${avatar(p)}<span class="grow"><span class="pname ell" style="display:block">${esc(p.name)}</span><span class="pmeta">${meta}</span></span></button>`;
+    h+=`<button class="card prow" data-act="player" data-id="${p.id}">${avatar(p)}<span class="grow"><span class="pname ell" style="display:block">${esc(p.name)}${p.ext?' <span class="muted small">· ami</span>':''}</span><span class="pmeta">${meta}</span></span></button>`;
   }
   return h;
 }
@@ -1817,6 +1825,7 @@ $app.addEventListener('click',e=>{
     case 'acc-out':accSignOut();break;
     case 'lier-code':accLier((document.getElementById('lien-code')||{}).value);break;
     case 'delier':accDelier(el.dataset.id);break;
+    case 'ajout-ami':{const inp=document.getElementById('ami-code');const v=inp?inp.value:'';accLier(v).then(u=>{if(u&&inp)inp.value='';render();});break;}
     case 'linkcode':accLierJoueur((document.getElementById('lien-code-j')||{}).value,UI.playerId);break;
     case 'linkp':{const sel=document.getElementById('lien-sel');const q=player(UI.playerId);if(q&&sel){if(sel.value)q.lien=sel.value;else delete q.lien;q.upd=Date.now();changed();render();toast(sel.value?'Lien enregistré':'Lien retiré');}break;}
   }
