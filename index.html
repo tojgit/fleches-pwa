@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='2.3';
+const APP_VERSION='2.4';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -724,6 +724,12 @@ const BADGES=[
   ['atc','≤40','Tour express','Tour du cadran en 40 fléchettes ou moins'],
   ['finish80','80 %','Sang-froid','80 % de réussite sur un entraînement finish (5 cibles min.)']
 ];
+function idsOf(pid){
+  const s=new Set([pid]);const p=player(pid);if(p&&p.lien)s.add(String(p.lien));
+  DB.players.forEach(q=>{if(q.lien&&String(q.lien)===String(pid))s.add(q.id);});
+  return [...s];
+}
+const avgOf=s=>s.x.darts?s.x.points/s.x.darts*3:0;
 function statsFor(pid){
   const r={games:0,wins:0,
     x:{games:0,darts:0,points:0,h100:0,h140:0,h180:0,best:0,finish:0,dblAtt:0,dblHit:0,coAtt:0,coHit:0,bestAvg:0,bestLeg:0,busts:0},
@@ -731,12 +737,13 @@ function statsFor(pid){
     s:{games:0,best:0},b:{games:0,best:0},f:{games:0,succ:0,tries:0,dblAtt:0,dblHit:0,bestPct:0},
     series:[],heat:{},miss:0,thrown:0,badges:{}};
   const award=(k,t)=>{if(!r.badges[k])r.badges[k]=t;};
+  const ids=idsOf(pid);
   for(let mi=DB.matches.length-1;mi>=0;mi--){
     const m=DB.matches[mi];
-    const idx=m.players.findIndex(p=>p.id===pid);
+    const idx=m.players.findIndex(p=>ids.includes(p.id));
     if(idx<0)continue;
     const S=cmp(m),p=S.ind[idx],sd=S.sd[S.sideOf[idx]],t=m.date;
-    r.games++;const won=m.winners.includes(pid);if(won)r.wins++;
+    r.games++;const won=m.winners.some(w=>ids.includes(w));if(won)r.wins++;
     if(won)award('win1',t);if(r.wins>=10)award('win10',t);if(r.games>=50)award('games50',t);
     S.owners.forEach((o,di)=>{
       if(o!==idx)return;const d=m.darts[di];if(isVisit(d))return;
@@ -926,8 +933,16 @@ function setupView(){
   </div>
   <button class="btn primary block" data-act="start" ${valid?'':'disabled'}>Lancer la partie${st.sel.length?' ('+plural(st.sel.length,'joueur')+')':''}</button>`;
 }
+function rankingView(){
+  const targets=new Set(DB.players.filter(q=>q.lien).map(q=>String(q.lien)));
+  const rows=DB.players.filter(q=>!(q.ext&&targets.has(q.id))).map(q=>({q,s:statsFor(q.id)})).filter(x=>x.s.games>0);
+  if(!rows.length)return '';
+  rows.sort((a,b)=>(b.s.wins-a.s.wins)||(avgOf(b.s)-avgOf(a.s)));
+  return `<section class="card stack"><h2 class="sec">Classement</h2><ol class="ranking">${rows.map(({q,s})=>`<li><button class="prow" data-act="player" data-id="${q.id}"><span class="grow">${esc(q.name)}${q.ext?' <span class="muted small">(compte lié)</span>':''}</span><span class="pmeta">${plural(s.games,'partie')} · ${s.wins} victoire${s.wins>1?'s':''} · moy. ${fmt(avgOf(s))}</span></button></li>`).join('')}</ol></section>`;
+}
 function playersView(){
-  let h=`<div class="row2"><h2 class="sec grow">Joueurs</h2>${DB.players.length>1?'<button class="btn sm" data-act="h2h">Face-à-face</button>':''}<button class="btn sm" data-act="addp">${UI.addOpen?'Fermer':'Nouveau'}</button></div>`;
+  let h=rankingView();
+  h+=`<div class="row2"><h2 class="sec grow">Joueurs</h2>${DB.players.length>1?'<button class="btn sm" data-act="h2h">Face-à-face</button>':''}<button class="btn sm" data-act="addp">${UI.addOpen?'Fermer':'Nouveau'}</button></div>`;
   if(UI.addOpen){
     h+=`<section class="card stack"><label class="f">Nom<input type="text" id="pn-new" maxlength="20" autocomplete="off"></label>
     <div class="swatches" role="group" aria-label="Couleur">${COLORS.map(c=>`<button class="sw-c" style="--pc:${c}" data-act="pcolor" data-c="${c}" aria-label="Couleur ${c}" aria-pressed="${UI.pcolor===c}"></button>`).join('')}</div>
@@ -960,6 +975,7 @@ function playerView(){
       <label class="f">Nom<input type="text" id="pn-edit" maxlength="20" value="${esc(p.name)}" autocomplete="off"></label>
       <div class="swatches" role="group" aria-label="Couleur">${COLORS.map(c=>`<button class="sw-c" style="--pc:${c}" data-act="ecolor" data-c="${c}" aria-label="Couleur ${c}" aria-pressed="${p.color===c}"></button>`).join('')}</div>
       <button class="btn green block" data-act="editp">Enregistrer</button>
+      ${(DB.players.some(q=>q.ext))?`<label class="f">Profil du compte lié<select id="lien-sel"><option value="">Aucun</option>${DB.players.filter(q=>q.ext).map(q=>`<option value="${q.id}" ${String(p.lien||'')===q.id?'selected':''}>${esc(q.name)}</option>`).join('')}</select></label><button class="btn block" data-act="linkp">Enregistrer le lien</button>`:''}
       ${sbUser?`<button class="btn block" data-act="setmoi" data-id="${p.id}">${p.moi?'Ce profil est le mien (compte connecté)':'C’est mon profil (compte connecté)'}</button>`:''}
       ${others.length?`<label class="f">Fusionner avec un autre profil<select id="merge-into"><option value="">Choisir le profil à garder…</option>${others.map(q=>`<option value="${q.id}">${esc(q.name)}</option>`).join('')}</select></label>
       <button class="btn block ${UI.armed==='merge'?'armed':''}" data-act="mergep">${UI.armed==='merge'?'Confirmer la fusion ?':'Fusionner (doublon d’un autre téléphone)'}</button>`:''}
@@ -1042,6 +1058,12 @@ function settingsView(){
     <label class="f">Adresse e-mail<input type="email" id="acc-mail" autocomplete="email" placeholder="vous@exemple.fr"></label>
     <button class="btn green block" data-act="acc-login">Recevoir le lien de connexion</button>`}
     <p class="muted small" id="acc-status">${sy.last?'Dernière synchronisation : '+dateFmt(sy.last):'Jamais synchronisé.'}</p>
+    ${sbUser?`<h3 class="opt-label">Votre code</h3>
+    <p><b>${esc(UI.monCode||'…')}</b></p>
+    <p class="muted small">Donnez ce code à une personne pour lier vos statistiques. Un lien se fait dans les deux sens.</p>
+    <label class="f">Code d’un autre compte<input type="text" id="lien-code" maxlength="8" autocomplete="off" style="text-transform:uppercase"></label>
+    <button class="btn block" data-act="lier-code">Lier ce compte</button>
+    ${(UI.liens||[]).length?(UI.liens||[]).map(l=>`<div class="row2"><span class="grow small">${esc(l.label)}</span><button class="btn sm" data-act="delier" data-id="${esc(l.uid)}">Retirer</button></div>`).join(''):'<p class="muted small">Aucun compte lié.</p>'}`:''}
   </section>
   <p class="muted small" style="text-align:center">Fléchettes, version ${APP_VERSION}</p>`;
 }
@@ -1393,7 +1415,7 @@ function unpackDarts(s){
   return String(s).split(' ').map(t=>{if(t[0]==='v'){const [v,k]=t.slice(1).split('.').map(Number);return {v,k};}const [n,m]=t.split('.').map(Number);return {n,m};});
 }
 function exportObj(){
-  return {app:'fleches',version:2,players:DB.players,matches:DB.matches.map(m=>Object.assign({},m,{darts:packDarts(m.darts)})),deleted:DB.deleted,alias:DB.alias};
+  return {app:'fleches',version:2,players:DB.players.filter(p=>!p.ext),matches:DB.matches.filter(m=>!m.ext).map(m=>Object.assign({},m,{darts:packDarts(m.darts)})),deleted:DB.deleted,alias:DB.alias};
 }
 function exportData(){return JSON.stringify(exportObj());}
 function resolveAlias(id){let k=0;while(DB.alias[id]&&k++<20)id=DB.alias[id];return id;}
@@ -1414,9 +1436,9 @@ function mergeData(d){
   for(const p of d.players){
     if(!p||!p.id||!p.name||DB.deleted[p.id]||DB.alias[p.id])continue;
     const ex=player(String(p.id));
-    const clean={id:String(p.id),name:String(p.name).slice(0,20),color:String(p.color||COLORS[0]),upd:Number(p.upd)||0,moi:!!p.moi};
+    const clean={id:String(p.id),name:String(p.name).slice(0,20),color:String(p.color||COLORS[0]),upd:Number(p.upd)||0,moi:!!p.moi,lien:p.lien?String(p.lien):null};
     if(!ex){DB.players.push(clean);np++;}
-    else if(clean.upd>(ex.upd||0)){ex.name=clean.name;ex.color=clean.color;ex.upd=clean.upd;ex.moi=clean.moi;}
+    else if(clean.upd>(ex.upd||0)){ex.name=clean.name;ex.color=clean.color;ex.upd=clean.upd;ex.moi=clean.moi;ex.lien=clean.lien;}
   }
   const mid=new Set(DB.matches.map(m=>m.id));
   for(const m of d.matches){
@@ -1457,24 +1479,54 @@ async function syncNow(manual){
   syncing=true;setAccStatus('Synchronisation…');
   try{
     const c=await getSB();
-    const uid_=sbUser.id,now=new Date().toISOString();
+    const me=sbUser.id,now=new Date().toISOString();
+    const {data:lk,error:ek}=await c.from('flechettes_liens').select('lie_id').eq('user_id',me);
+    if(ek)throw ek;
+    const linked=(lk||[]).map(r=>r.lie_id);
+    // 1. envoi de mes joueurs, parties et suppressions
     const rows=[];
-    for(const p of DB.players)rows.push({user_id:uid_,kind:'joueur',id:String(p.id),data:{id:p.id,name:p.name,color:p.color,upd:p.upd||0,moi:!!p.moi},deleted:false,updated_at:now});
-    for(const m of exportObj().matches)rows.push({user_id:uid_,kind:'partie',id:String(m.id),data:m,deleted:false,updated_at:now});
-    for(const id of Object.keys(DB.deleted))for(const kind of ['joueur','partie'])rows.push({user_id:uid_,kind,id:String(id),data:{},deleted:true,updated_at:now});
+    for(const p of DB.players.filter(p=>!p.ext))rows.push({user_id:me,kind:'joueur',id:String(p.id),data:{id:p.id,name:p.name,color:p.color,upd:p.upd||0,moi:!!p.moi,lien:p.lien||null},deleted:false,updated_at:now});
+    for(const m of exportObj().matches)rows.push({user_id:me,kind:'partie',id:String(m.id),data:m,deleted:false,updated_at:now});
+    for(const id of Object.keys(DB.deleted))for(const kind of ['joueur','partie'])rows.push({user_id:me,kind,id:String(id),data:{},deleted:true,updated_at:now});
     for(let i=0;i<rows.length;i+=200){
       const {error}=await c.from('flechettes_donnees').upsert(rows.slice(i,i+200),{onConflict:'user_id,kind,id'});
       if(error)throw error;
     }
-    const {data,error:e2}=await c.from('flechettes_donnees').select('kind,id,data,deleted').eq('user_id',uid_).limit(5000);
+    // 2. réception : mes données et celles des comptes liés
+    const {data,error:e2}=await c.from('flechettes_donnees').select('user_id,kind,id,data,deleted').in('user_id',[me,...linked]).limit(5000);
     if(e2)throw e2;
-    const del={},players=[],matches=[];
+    const del={},own={players:[],matches:[]},extDel=new Set(),extP=[],extM=[];
     for(const r of data||[]){
-      if(r.deleted)del[r.id]=Date.now();
-      else if(r.kind==='joueur')players.push(r.data);
-      else matches.push(r.data);
+      if(r.user_id===me){
+        if(r.deleted)del[r.id]=Date.now();
+        else if(r.kind==='joueur')own.players.push(r.data);
+        else own.matches.push(r.data);
+      }else if(r.deleted)extDel.add(r.id);
+      else if(r.kind==='joueur')extP.push({data:r.data,owner:r.user_id});
+      else extM.push({data:r.data,owner:r.user_id});
     }
-    const res=mergeData({players,matches,deleted:del});
+    const res=mergeData({players:own.players,matches:own.matches,deleted:del});
+    // 3. données des comptes liés : reconstruites à chaque synchro, jamais envoyées
+    DB.players=DB.players.filter(p=>!p.ext);
+    DB.matches=DB.matches.filter(m=>!m.ext);
+    for(const {data:d,owner} of extP){
+      if(!d||!d.id||!d.name||extDel.has(String(d.id))||DB.deleted[d.id]||DB.players.some(q=>q.id===String(d.id)))continue;
+      DB.players.push({id:String(d.id),name:String(d.name).slice(0,20),color:String(d.color||COLORS[0]),upd:Number(d.upd)||0,moi:!!d.moi,ext:owner});
+    }
+    const have=new Set(DB.matches.map(m=>m.id));
+    for(const {data:m,owner} of extM){
+      if(!(m&&m.id&&m.mode&&MODES[m.mode]&&Array.isArray(m.players)&&Array.isArray(m.winners))||have.has(m.id)||DB.deleted[m.id]||extDel.has(String(m.id)))continue;
+      DB.matches.push(Object.assign({},m,{darts:unpackDarts(m.darts),ext:owner}));have.add(m.id);
+    }
+    DB.matches.sort((x,y)=>y.date-x.date);
+    // un lien vers un profil qui n'existe plus est retiré
+    DB.players.forEach(q=>{if(!q.ext&&q.lien&&!DB.players.some(x=>x.id===String(q.lien)))q.lien=null;});
+    // noms par compte, pour l'écran Réglages
+    UI.liens=linked.map(uid=>{
+      const names=DB.players.filter(q=>q.ext===uid).map(q=>q.name).join(', ');
+      return {uid,label:names?'Compte lié : '+names:'Compte lié (sans joueur)'};
+    });
+    CACHE.clear();save();
     DB.settings.sync.last=Date.now();save();
     if(manual||res.nm||res.np)toast('Synchronisé'+(res.nm?' : '+plural(res.nm,'partie')+' reçue'+(res.nm>1?'s':''):''));
     if(UI.screen!=='game')render();
@@ -1493,7 +1545,7 @@ async function initAccount(){
     sbUser=data.session?data.session.user:null;
     c.auth.onAuthStateChange((ev,sess)=>{sbUser=sess?sess.user:null;render();if(sbUser)syncNow(false);});
     render();
-    if(sbUser)syncNow(false);
+    if(sbUser){c.rpc('flechettes_mon_code').then(r=>{if(!r.error){UI.monCode=r.data;render();}});syncNow(false);}
   }catch(e){/* hors ligne : l'appli reste utilisable sans compte */}
 }
 async function accSendLink(){
@@ -1510,9 +1562,33 @@ async function accSendLink(){
   }catch(e){setAccStatus('Échec : '+(e.message||'réseau'));}
   finally{accBusy=false;}
 }
+async function accLier(code){
+  if(!sbUser){toast('Connectez-vous d’abord');return;}
+  const k=String(code||'').trim().toUpperCase();
+  if(!k){toast('Entrez un code');return;}
+  try{
+    const cl=await getSB();
+    const {error}=await cl.rpc('flechettes_lier',{p_code:k});
+    if(error)throw error;
+    toast('Compte lié');
+    await syncNow(true);
+  }catch(e){toast('Liaison impossible : '+(e.message||'erreur'),3500);}
+}
+async function accDelier(uid_){
+  try{
+    const cl=await getSB();
+    const {error}=await cl.rpc('flechettes_delier',{p_autre:uid_});
+    if(error)throw error;
+  }catch(e){toast('Retrait impossible',3000);return;}
+  DB.players=DB.players.filter(p=>p.ext!==uid_);
+  DB.matches=DB.matches.filter(m=>m.ext!==uid_);
+  DB.players.forEach(q=>{if(q.lien&&!DB.players.some(x=>x.id===String(q.lien)))q.lien=null;});
+  UI.liens=(UI.liens||[]).filter(l=>l.uid!==uid_);
+  CACHE.clear();save();render();toast('Compte retiré');
+}
 async function accSignOut(){
   try{const c=await getSB();await c.auth.signOut();}catch(e){}
-  sbUser=null;render();toast('Déconnecté. Les parties restent sur cet appareil.');
+  sbUser=null;DB.players=DB.players.filter(p=>!p.ext);DB.matches=DB.matches.filter(m=>!m.ext);UI.liens=[];CACHE.clear();save();render();toast('Déconnecté. Les parties restent sur cet appareil.');
 }
 
 /* ---------- Stockage persistant ---------- */
@@ -1638,6 +1714,9 @@ $app.addEventListener('click',e=>{
     case 'setmoi':{const id=el.dataset.id;DB.players.forEach(q=>{const was=!!q.moi;q.moi=q.id===id;if(was!==q.moi)q.upd=Date.now();});changed();render();break;}
     case 'acc-login':accSendLink();break;
     case 'acc-out':accSignOut();break;
+    case 'lier-code':accLier((document.getElementById('lien-code')||{}).value);break;
+    case 'delier':accDelier(el.dataset.id);break;
+    case 'linkp':{const sel=document.getElementById('lien-sel');const q=player(UI.playerId);if(q&&sel){if(sel.value)q.lien=sel.value;else delete q.lien;q.upd=Date.now();changed();render();toast(sel.value?'Lien enregistré':'Lien retiré');}break;}
   }
 });
 $app.addEventListener('change',e=>{
