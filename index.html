@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='2.7';
+const APP_VERSION='2.8';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1476,6 +1476,17 @@ function scheduleSync(){
   if(!sbUser)return;
   clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(false),1500);
 }
+// Copie envoyée au compte : un joueur lié à un profil d'un compte lié est remplacé par ce profil
+function versCloud(m){
+  const map={};
+  DB.players.forEach(q=>{if(!q.ext&&q.lien)map[q.id]=String(q.lien);});
+  if(!Object.keys(map).length)return m;
+  const nom=id=>{const x=DB.players.find(y=>y.id===id);return x?x.name:null;};
+  return Object.assign({},m,{
+    players:m.players.map(p=>map[p.id]?Object.assign({},p,{id:map[p.id],name:nom(map[p.id])||p.name}):p),
+    winners:m.winners.map(w=>map[w]||w)
+  });
+}
 async function syncNow(manual){
   if(!sbUser||syncing)return;
   if(!navigator.onLine){if(manual)toast('Pas de connexion');return;}
@@ -1489,7 +1500,7 @@ async function syncNow(manual){
     // 1. envoi de mes joueurs, parties et suppressions
     const rows=[];
     for(const p of DB.players.filter(p=>!p.ext))rows.push({user_id:me,kind:'joueur',id:String(p.id),data:{id:p.id,name:p.name,color:p.color,upd:p.upd||0,moi:!!p.moi,lien:p.lien||null},deleted:false,updated_at:now});
-    for(const m of exportObj().matches)rows.push({user_id:me,kind:'partie',id:String(m.id),data:m,deleted:false,updated_at:now});
+    for(const m of exportObj().matches)rows.push({user_id:me,kind:'partie',id:String(m.id),data:versCloud(m),deleted:false,updated_at:now});
     for(const id of Object.keys(DB.deleted))for(const kind of ['joueur','partie'])rows.push({user_id:me,kind,id:String(id),data:{},deleted:true,updated_at:now});
     for(let i=0;i<rows.length;i+=200){
       const {error}=await c.from('flechettes_donnees').upsert(rows.slice(i,i+200),{onConflict:'user_id,kind,id'});
