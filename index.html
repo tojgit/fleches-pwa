@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='2.8';
+const APP_VERSION='2.9';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1654,6 +1654,7 @@ async function accLier(code){
     const {data:autre,error}=await cl.rpc('flechettes_lier',{p_code:k});
     if(error)throw error;
     toast('Compte lié');
+    while(syncing)await new Promise(r=>setTimeout(r,250));
     await syncNow(true);
     return autre;
   }catch(e){toast('Liaison impossible : '+(e.message||'erreur'),3500);return null;}
@@ -1664,8 +1665,13 @@ async function accLierJoueur(code,playerId){
   if(!q){toast('Joueur introuvable');return;}
   const autre=await accLier(code);
   if(!autre)return;
-  const cible=DB.players.find(x=>x.ext===autre&&x.moi)||DB.players.find(x=>x.ext===autre);
-  if(!cible){toast('Ce compte n’a pas encore de joueur à lier');return;}
+  let cible=DB.players.find(x=>x.ext===autre&&x.moi)||DB.players.find(x=>x.ext===autre);
+  if(!cible){
+    while(syncing)await new Promise(r=>setTimeout(r,250));
+    await syncNow(true);
+    cible=DB.players.find(x=>x.ext===autre&&x.moi)||DB.players.find(x=>x.ext===autre);
+  }
+  if(!cible){toast('Aucun joueur reçu de ce compte. Son appli doit se synchroniser. Voir l’état dans Réglages.',4500);return;}
   q.lien=cible.id;q.upd=Date.now();changed();render();
   toast('Joueur lié à '+cible.name);
 }
