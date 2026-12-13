@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='2.6';
+const APP_VERSION='2.7';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1836,6 +1836,7 @@ render();
 checkPersist(false);
 initAccount();
 window.addEventListener('online',scheduleSync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sbUser)syncNow(false);});
 /*SW*/
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{
