@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.3';
+const APP_VERSION='3.4';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1566,6 +1566,112 @@ async function syncNow(manual){
     if(manual)toast('Synchronisation impossible : '+(e.message||'réseau'),3500);
   }finally{syncing=false;}
 }
+/* ---------- Invitations : connexion et installation ---------- */
+const POPUP_DELAI_JOURS=7;
+let installPrompt=null;
+const reporte=k=>{try{const t=+localStorage.getItem(k);return !!t&&Date.now()-t<POPUP_DELAI_JOURS*864e5;}catch(e){return false;}};
+const reporter=k=>{try{localStorage.setItem(k,String(Date.now()));}catch(e){}};
+const fermerFond=f=>{f.classList.remove('open');setTimeout(()=>f.remove(),200);};
+const ouvrirFond=(html,label,key)=>{
+  const f=document.createElement('div');f.className='overlay';f.dataset.k=key;
+  f.innerHTML=`<div class="sheet" role="dialog" aria-label="${label}">${html}</div>`;
+  document.body.appendChild(f);requestAnimationFrame(()=>f.classList.add('open'));
+  f.addEventListener('click',ev=>{if(ev.target===f)fermerFond(f);});
+  return f;
+};
+const estInstallee=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const estIphone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent);
+
+function showWelcome(){
+  if(sbUser||reporte('fleches-welcome-reporte')||document.querySelector('.overlay[data-k=welcome]'))return;
+  const f=ouvrirFond(`
+    <h2>Gardez vos parties sur tous vos appareils</h2>
+    <ul class="muted small" style="margin:0;padding-left:18px"><li>Vos joueurs et leur historique</li><li>Le classement entre amis</li></ul>
+    <p class="muted small" style="margin:0">Connexion par e-mail, sans mot de passe. Gratuit, et l'appli marche aussi sans compte.</p>
+    <label class="f">Votre nom de joueur<input type="text" id="w-nom" maxlength="20" autocomplete="nickname" placeholder="Votre prénom ou pseudo"></label>
+    <label class="f">Adresse e-mail<input type="email" id="w-mail" autocomplete="email" placeholder="vous@exemple.fr"></label>
+    <button class="btn green block" data-w="go">Recevoir mon lien</button>
+    <p class="muted small" id="w-note" style="margin:0"></p>
+    <button class="btn block" data-w="later">Plus tard</button>`,'Connexion','welcome');
+  f.addEventListener('click',async ev=>{
+    const b=ev.target.closest('[data-w]');if(!b)return;
+    if(b.dataset.w==='later'){reporter('fleches-welcome-reporte');fermerFond(f);return;}
+    const note=f.querySelector('#w-note'),m=(f.querySelector('#w-mail').value||'').trim();
+    const nom=validName(f.querySelector('#w-nom').value||'');
+    if(!nom){note.textContent='Entrez votre nom de joueur';return;}
+    if(!/^\S+@\S+\.\S+$/.test(m)){note.textContent='Entrez une adresse e-mail valable';return;}
+    try{localStorage.setItem('fleches-pseudo-attente',nom);}catch(e){}
+    try{
+      const c=await getSB();
+      const {error}=await c.auth.signInWithOtp({email:m,options:{emailRedirectTo:location.origin+location.pathname}});
+      if(error)throw error;
+      note.textContent='Lien envoyé à '+m+'. Ouvrez-le sur ce téléphone.';
+    }catch(e){note.textContent='Impossible d’envoyer le lien : '+(e.message||'réseau');}
+  });
+}
+
+function afficherInstall(){
+  if(estInstallee()||reporte('fleches-install-reporte')||document.querySelector('.overlay'))return;
+  const iphone=!installPrompt&&estIphone();
+  if(!installPrompt&&!iphone)return;
+  const f=ouvrirFond(`
+    <h2>Installer l’appli</h2>
+    <p class="muted small" style="margin:0">${iphone
+      ?'Touchez le bouton Partager de Safari, puis « Sur l’écran d’accueil ». L’appli s’ouvrira ensuite comme une application.'
+      :'Ajoutez l’appli sur l’écran d’accueil pour l’ouvrir en un geste, même hors connexion.'}</p>
+    ${iphone?'':'<button class="btn green block" data-i="oui">Installer</button>'}
+    <button class="btn block" data-i="non">Plus tard</button>`,'Installer l’application','install');
+  f.addEventListener('click',async ev=>{
+    const b=ev.target.closest('[data-i]');if(!b)return;
+    if(b.dataset.i==='oui'&&installPrompt){
+      const p=installPrompt;installPrompt=null;fermerFond(f);
+      try{p.prompt();const r=await p.userChoice;if(r.outcome!=='accepted')reporter('fleches-install-reporte');}catch(e){}
+    }else{reporter('fleches-install-reporte');fermerFond(f);}
+  });
+}
+function proposerInstall(){
+  // attend que la fenêtre de connexion soit fermée
+  if(document.querySelector('.overlay[data-k=welcome]')){setTimeout(proposerInstall,3000);return;}
+  afficherInstall();
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;setTimeout(proposerInstall,4000);});
+window.addEventListener('appinstalled',()=>{installPrompt=null;});
+if(estIphone())setTimeout(proposerInstall,4000);
+
+// Le joueur principal du compte : créé à partir du nom donné à la connexion
+function appliquerMoi(nom){
+  const n=validName(nom||'');
+  if(!n)return false;
+  let q=DB.players.find(x=>!x.ext&&x.name.toLowerCase()===n.toLowerCase());
+  if(!q)q=addPlayer(n);
+  if(!q)return false;
+  DB.players.forEach(x=>{if(!x.ext){const was=!!x.moi;x.moi=x.id===q.id;if(was!==x.moi)x.upd=Date.now();}});
+  changed();render();
+  toast('Votre joueur : '+q.name);
+  return true;
+}
+function demanderNomMoi(){
+  if(document.querySelector('.overlay[data-k=nom]'))return;
+  const f=ouvrirFond(`
+    <h2>Votre nom de joueur</h2>
+    <p class="muted small" style="margin:0">Ce nom sera votre joueur dans l’appli. Vos statistiques et votre historique seront à ce nom.</p>
+    <label class="f">Nom<input type="text" id="nom-moi" maxlength="20" autocomplete="nickname"></label>
+    <button class="btn green block" data-n="ok">Valider</button>
+    <button class="btn block" data-n="plus">Plus tard</button>`,'Nom de joueur','nom');
+  f.addEventListener('click',ev=>{
+    const b=ev.target.closest('[data-n]');if(!b)return;
+    if(b.dataset.n==='plus'){fermerFond(f);return;}
+    if(appliquerMoi(f.querySelector('#nom-moi').value)){fermerFond(f);}
+  });
+}
+function assurerMoi(){
+  if(!sbUser||DB.players.some(p=>p.moi&&!p.ext))return;
+  let nom=null;
+  try{nom=localStorage.getItem('fleches-pseudo-attente');}catch(e){}
+  if(nom&&appliquerMoi(nom)){try{localStorage.removeItem('fleches-pseudo-attente');}catch(e){}return;}
+  demanderNomMoi();
+}
+
 async function initAccount(){
   try{
     const c=await getSB();
@@ -1577,6 +1683,7 @@ async function initAccount(){
     c.auth.onAuthStateChange((ev,sess)=>{sbUser=sess?sess.user:null;render();if(sbUser)syncNow(false);});
     render();
     if(!sbUser)setTimeout(showWelcome,600);
+    if(sbUser)assurerMoi();
     if(sbUser){c.from('flechettes_comptes').select('partage').eq('user_id',sbUser.id).maybeSingle().then(r=>{if(!r.error&&r.data){UI.partage=!!r.data.partage;render();}});}
     if(sbUser){c.rpc('flechettes_mon_code').then(r=>{if(!r.error){UI.monCode=r.data;render();}});syncNow(false);}
   }catch(e){/* hors ligne : l'appli reste utilisable sans compte */}
