@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='2.2';
+const APP_VERSION='2.3';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -960,6 +960,7 @@ function playerView(){
       <label class="f">Nom<input type="text" id="pn-edit" maxlength="20" value="${esc(p.name)}" autocomplete="off"></label>
       <div class="swatches" role="group" aria-label="Couleur">${COLORS.map(c=>`<button class="sw-c" style="--pc:${c}" data-act="ecolor" data-c="${c}" aria-label="Couleur ${c}" aria-pressed="${p.color===c}"></button>`).join('')}</div>
       <button class="btn green block" data-act="editp">Enregistrer</button>
+      ${sbUser?`<button class="btn block" data-act="setmoi" data-id="${p.id}">${p.moi?'Ce profil est le mien (compte connecté)':'C’est mon profil (compte connecté)'}</button>`:''}
       ${others.length?`<label class="f">Fusionner avec un autre profil<select id="merge-into"><option value="">Choisir le profil à garder…</option>${others.map(q=>`<option value="${q.id}">${esc(q.name)}</option>`).join('')}</select></label>
       <button class="btn block ${UI.armed==='merge'?'armed':''}" data-act="mergep">${UI.armed==='merge'?'Confirmer la fusion ?':'Fusionner (doublon d’un autre téléphone)'}</button>`:''}
       <button class="btn block ${UI.armed==='delp'?'armed':'danger'}" data-act="delp">${UI.armed==='delp'?'Confirmer la suppression ?':'Supprimer ce profil'}</button>
@@ -1413,9 +1414,9 @@ function mergeData(d){
   for(const p of d.players){
     if(!p||!p.id||!p.name||DB.deleted[p.id]||DB.alias[p.id])continue;
     const ex=player(String(p.id));
-    const clean={id:String(p.id),name:String(p.name).slice(0,20),color:String(p.color||COLORS[0]),upd:Number(p.upd)||0};
+    const clean={id:String(p.id),name:String(p.name).slice(0,20),color:String(p.color||COLORS[0]),upd:Number(p.upd)||0,moi:!!p.moi};
     if(!ex){DB.players.push(clean);np++;}
-    else if(clean.upd>(ex.upd||0)){ex.name=clean.name;ex.color=clean.color;ex.upd=clean.upd;}
+    else if(clean.upd>(ex.upd||0)){ex.name=clean.name;ex.color=clean.color;ex.upd=clean.upd;ex.moi=clean.moi;}
   }
   const mid=new Set(DB.matches.map(m=>m.id));
   for(const m of d.matches){
@@ -1456,13 +1457,26 @@ async function syncNow(manual){
   syncing=true;setAccStatus('Synchronisation…');
   try{
     const c=await getSB();
-    const mine=exportObj().matches.map(m=>({id:m.id,user_id:sbUser.id,data:m,created_at:new Date(m.date).toISOString()}));
-    if(mine.length){const {error:e1}=await c.from('flechettes_parties').upsert(mine,{onConflict:'id'});if(e1)throw e1;}
-    const {data,error:e2}=await c.from('flechettes_parties').select('data').eq('user_id',sbUser.id).order('created_at',{ascending:false}).limit(500);
+    const uid_=sbUser.id,now=new Date().toISOString();
+    const rows=[];
+    for(const p of DB.players)rows.push({user_id:uid_,kind:'joueur',id:String(p.id),data:{id:p.id,name:p.name,color:p.color,upd:p.upd||0,moi:!!p.moi},deleted:false,updated_at:now});
+    for(const m of exportObj().matches)rows.push({user_id:uid_,kind:'partie',id:String(m.id),data:m,deleted:false,updated_at:now});
+    for(const id of Object.keys(DB.deleted))for(const kind of ['joueur','partie'])rows.push({user_id:uid_,kind,id:String(id),data:{},deleted:true,updated_at:now});
+    for(let i=0;i<rows.length;i+=200){
+      const {error}=await c.from('flechettes_donnees').upsert(rows.slice(i,i+200),{onConflict:'user_id,kind,id'});
+      if(error)throw error;
+    }
+    const {data,error:e2}=await c.from('flechettes_donnees').select('kind,id,data,deleted').eq('user_id',uid_).limit(5000);
     if(e2)throw e2;
-    const res=mergeData({players:[],matches:(data||[]).map(r=>r.data)});
+    const del={},players=[],matches=[];
+    for(const r of data||[]){
+      if(r.deleted)del[r.id]=Date.now();
+      else if(r.kind==='joueur')players.push(r.data);
+      else matches.push(r.data);
+    }
+    const res=mergeData({players,matches,deleted:del});
     DB.settings.sync.last=Date.now();save();
-    if(manual||res.nm)toast('Synchronisé'+(res.nm?' : '+plural(res.nm,'partie')+' reçue'+(res.nm>1?'s':''):''));
+    if(manual||res.nm||res.np)toast('Synchronisé'+(res.nm?' : '+plural(res.nm,'partie')+' reçue'+(res.nm>1?'s':''):''));
     if(UI.screen!=='game')render();
   }catch(e){
     setAccStatus('Échec : '+(e.message||'réseau'));
@@ -1621,6 +1635,7 @@ $app.addEventListener('click',e=>{
       break;
     case 'import':{const f=document.getElementById('imp');if(f)f.click();break;}
     case 'sync':syncNow(true);break;
+    case 'setmoi':{const id=el.dataset.id;DB.players.forEach(q=>{const was=!!q.moi;q.moi=q.id===id;if(was!==q.moi)q.upd=Date.now();});changed();render();break;}
     case 'acc-login':accSendLink();break;
     case 'acc-out':accSignOut();break;
   }
