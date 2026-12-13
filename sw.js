@@ -1,7 +1,7 @@
 // Service worker : l'appli fonctionne hors ligne après la première visite.
 // À CHAQUE NOUVELLE VERSION : changer le numéro ci-dessous (fleches-v3, v4...),
 // sinon les téléphones gardent l'ancienne version en cache.
-const CACHE = 'fleches-v17';
+const CACHE = 'fleches-v18';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/apple-touch-icon.png'];
 

@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.5';
+const APP_VERSION='3.6';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -982,7 +982,7 @@ function playerView(){
   const s=statsFor(p.id);
   if(p.ext&&!s.games){
     return `<div class="top"><button class="icon" data-act="back-players" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">${esc(p.name)}</h1></div>
-    <div class="main"><section class="card stack"><h2 class="sec">Ami</h2>${p.stats?`<p>${plural(p.stats.games,'partie')} · ${p.stats.wins} victoire${p.stats.wins>1?'s':''} · moy. ${fmt(p.stats.avg)}</p>`:'<p class="muted">Aucune statistique partagée.</p>'}<p class="muted small">Cet ami ne partage pas son historique.</p></section></div>`;
+    <div class="main"><section class="card stack"><h2 class="sec">Ami</h2>${p.stats?`<p>${plural(p.stats.games,'partie')} · ${p.stats.wins} victoire${p.stats.wins>1?'s':''} · moy. ${fmt(p.stats.avg)}</p>`:'<p class="muted">Aucune statistique partagée.</p>'}<p class="muted small">${p.partage?'Aucune partie avec ce profil pour l’instant.':'Cet ami ne partage pas son historique.'}</p></section></div>`;
   }
   const others=DB.players.filter(q=>q.id!==p.id);
   return `<div class="top"><button class="icon" data-act="back-players" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">${esc(p.name)}</h1></div>
@@ -1547,7 +1547,7 @@ async function syncNow(manual){
     for(const r of (amis&&amis.profils)||[]){
       const d=r.data;
       if(!d||!d.id||!d.name||DB.deleted[d.id]||DB.players.some(q=>q.id===String(d.id)))continue;
-      DB.players.push({id:String(d.id),name:String(d.name).slice(0,20),color:String(d.color||COLORS[0]),upd:Number(d.upd)||0,moi:true,ext:r.user_id,stats:d.stats||null});
+      DB.players.push({id:String(d.id),name:String(d.name).slice(0,20),color:String(d.color||COLORS[0]),upd:Number(d.upd)||0,moi:true,ext:r.user_id,stats:d.stats||null,partage:!!r.partage});
     }
     const have=new Set(DB.matches.map(m=>m.id));
     for(const r of (amis&&amis.parties)||[]){
