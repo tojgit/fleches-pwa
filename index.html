@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='2.9';
+const APP_VERSION='3.0';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1854,6 +1854,8 @@ checkPersist(false);
 initAccount();
 window.addEventListener('online',scheduleSync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sbUser)syncNow(false);});
+// Synchronisation toutes les 5 minutes tant que l'appli est affichée, hors partie en cours
+setInterval(()=>{if(sbUser&&!document.hidden&&UI.screen!=='game')syncNow(false);},5*60*1000);
 /*SW*/
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{
