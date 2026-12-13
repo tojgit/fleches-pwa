@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.7';
+const APP_VERSION='3.8';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1524,7 +1524,7 @@ async function syncNow(manual){
       rows.push({user_id:me,kind:'joueur',id:String(p.id),data,deleted:false,updated_at:now});
     }
     for(const m of exportObj().matches)rows.push({user_id:me,kind:'partie',id:String(m.id),data:versCloud(m),deleted:false,updated_at:now});
-    for(const id of Object.keys(DB.deleted))for(const kind of ['joueur','partie'])rows.push({user_id:me,kind,id:String(id),data:{},deleted:true,updated_at:now});
+    for(const id of Object.keys(DB.deleted).filter(k=>!DB.players.some(q=>q.id===k&&q.ext)))for(const kind of ['joueur','partie'])rows.push({user_id:me,kind,id:String(id),data:{},deleted:true,updated_at:now});
     for(let i=0;i<rows.length;i+=200){
       const {error}=await c.from('flechettes_donnees').upsert(rows.slice(i,i+200),{onConflict:'user_id,kind,id'});
       if(error)throw error;
@@ -1546,13 +1546,13 @@ async function syncNow(manual){
     DB.matches=DB.matches.filter(m=>!m.ext);
     for(const r of (amis&&amis.profils)||[]){
       const d=r.data;
-      if(!d||!d.id||!d.name||DB.deleted[d.id]||DB.players.some(q=>q.id===String(d.id)))continue;
+      if(!d||!d.id||!d.name||DB.players.some(q=>q.id===String(d.id)))continue;
       DB.players.push({id:String(d.id),name:String(d.name).slice(0,20),color:String(d.color||COLORS[0]),upd:Number(d.upd)||0,moi:true,ext:r.user_id,stats:d.stats||null,partage:!!r.partage});
     }
     const have=new Set(DB.matches.map(m=>m.id));
     for(const r of (amis&&amis.parties)||[]){
       const m=r.data;
-      if(!(m&&m.id&&m.mode&&MODES[m.mode]&&Array.isArray(m.players)&&Array.isArray(m.winners))||have.has(m.id)||DB.deleted[m.id])continue;
+      if(!(m&&m.id&&m.mode&&MODES[m.mode]&&Array.isArray(m.players)&&Array.isArray(m.winners))||have.has(m.id))continue;
       DB.matches.push(Object.assign({},m,{darts:unpackDarts(m.darts),ext:r.user_id}));have.add(m.id);
     }
     DB.matches.sort((x,y)=>y.date-x.date);
@@ -1852,12 +1852,12 @@ $app.addEventListener('click',e=>{
       }else{const s2=document.getElementById('merge-into');if(s2)s2.value=dst;}
       break;}
     case 'delp':
-      if(arm('delp')){DB.deleted[UI.playerId]=Date.now();DB.players=DB.players.filter(p=>p.id!==UI.playerId);DB.lastSel=DB.lastSel.filter(id=>id!==UI.playerId);changed();UI.screen=null;UI.tab='joueurs';render();}
+      if(arm('delp')){const dp=player(UI.playerId);if(!(dp&&dp.ext))DB.deleted[UI.playerId]=Date.now();DB.players=DB.players.filter(p=>p.id!==UI.playerId);DB.lastSel=DB.lastSel.filter(id=>id!==UI.playerId);changed();UI.screen=null;UI.tab='joueurs';render();}
       break;
     case 'match':UI.matchId=el.dataset.id;UI.screen='match';render();break;
     case 'back-hist':UI.screen=null;UI.tab='historique';render();break;
     case 'delm':
-      if(arm('delm')){DB.deleted[UI.matchId]=Date.now();DB.matches=DB.matches.filter(m=>m.id!==UI.matchId);CACHE.delete(UI.matchId);changed();UI.screen=null;UI.tab='historique';render();}
+      if(arm('delm')){const dm=DB.matches.find(m=>m.id===UI.matchId);if(!(dm&&dm.ext))DB.deleted[UI.matchId]=Date.now();DB.matches=DB.matches.filter(m=>m.id!==UI.matchId);CACHE.delete(UI.matchId);changed();UI.screen=null;UI.tab='historique';render();}
       break;
     case 'set-input':DB.settings.input=el.dataset.k;save();render();break;
     case 'set-tog':{const k=el.dataset.k;DB.settings[k]=!DB.settings[k];save();if(k==='voice'&&DB.settings.voice)say('Annonce vocale activée');render();break;}
