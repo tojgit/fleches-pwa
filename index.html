@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.1';
+const APP_VERSION='3.2';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1056,10 +1056,6 @@ function settingsView(){
     <p class="small">${persisted===true?'<b class="win">Protégé</b> : le navigateur ne videra pas les données de l’appli.':persisted===false?'<b style="color:var(--amber)">Non protégé</b> : le navigateur peut effacer les données s’il manque de place (surtout sur iPhone si l’appli n’est pas ouverte pendant des semaines).':'Le navigateur ne permet pas de vérifier la protection des données.'}</p>
     ${persisted===false?'<button class="btn sm" data-act="persist">Demander la protection</button><p class="muted small">Sur iPhone, ajoutez l’appli à l’écran d’accueil : c’est ce qui protège le mieux les données.</p>':''}
   </section>
-  <section class="card stack"><h2 class="sec">Sauvegarde</h2><p class="muted small">${plural(DB.players.length,'joueur')}, ${plural(DB.matches.length,'partie')} sur cet appareil.</p>
-    <div class="row2"><button class="btn grow" data-act="export">Exporter</button><button class="btn grow" data-act="copy">Copier</button><button class="btn grow" data-act="import">Importer</button></div>
-    <input type="file" id="imp" accept="application/json,.json" hidden>
-  </section>
   <section class="card stack"><h2 class="sec">Compte et synchronisation</h2>
     ${sbUser?`<p class="small">Connecté : <b>${esc(sbUser.email||'')}</b></p>
     <p class="muted small">Vos parties sont sauvegardées en ligne et reprises sur vos autres appareils.</p>
@@ -1428,7 +1424,6 @@ function unpackDarts(s){
 function exportObj(){
   return {app:'fleches',version:2,players:DB.players.filter(p=>!p.ext),matches:DB.matches.filter(m=>!m.ext).map(m=>Object.assign({},m,{darts:packDarts(m.darts)})),deleted:DB.deleted,alias:DB.alias};
 }
-function exportData(){return JSON.stringify(exportObj());}
 function resolveAlias(id){let k=0;while(DB.alias[id]&&k++<20)id=DB.alias[id];return id;}
 function applyAliases(){
   if(!Object.keys(DB.alias).length)return;
@@ -1463,12 +1458,6 @@ function mergeData(d){
   CACHE.clear();
   save();
   return {np,nm};
-}
-function importText(text){
-  let d;
-  try{d=JSON.parse(text);}catch(e){toast('Fichier illisible');return;}
-  try{const r=mergeData(d);scheduleSync();toast(plural(r.np,'joueur')+' et '+plural(r.nm,'partie')+' ajoutés');render();}
-  catch(e){toast('Sauvegarde invalide');}
 }
 
 /* ---------- Compte et synchronisation (Supabase, même projet que l'appli Séances) ---------- */
@@ -1807,18 +1796,6 @@ $app.addEventListener('click',e=>{
     case 'set-tog':{const k=el.dataset.k;DB.settings[k]=!DB.settings[k];save();if(k==='voice'&&DB.settings.voice)say('Annonce vocale activée');render();break;}
     case 'voice-test':{const was=DB.settings.voice;DB.settings.voice=true;say('Cent quatre-vingts ! Thomas, il vous reste trente-deux.');DB.settings.voice=was;break;}
     case 'persist':checkPersist(true).then(()=>{toast(UI.persisted?'Données protégées':'Le navigateur a refusé, ajoutez l’appli à l’écran d’accueil');render();});break;
-    case 'export':{
-      try{
-        const url=URL.createObjectURL(new Blob([JSON.stringify(exportObj(),null,1)],{type:'application/json'}));
-        const a2=document.createElement('a');a2.href=url;a2.download='flechettes-sauvegarde-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a2);a2.click();a2.remove();
-        setTimeout(()=>URL.revokeObjectURL(url),2000);toast('Sauvegarde exportée');
-      }catch(err){toast('Export impossible, utilisez Copier');}
-      break;}
-    case 'copy':
-      try{navigator.clipboard.writeText(exportData()).then(()=>toast('Sauvegarde copiée'),()=>toast('Copie refusée par le navigateur'));}
-      catch(err){toast('Copie refusée par le navigateur');}
-      break;
-    case 'import':{const f=document.getElementById('imp');if(f)f.click();break;}
     case 'sync':syncNow(true);break;
     case 'setmoi':{const id=el.dataset.id;DB.players.forEach(q=>{const was=!!q.moi;q.moi=q.id===id;if(was!==q.moi)q.upd=Date.now();});changed();render();break;}
     case 'acc-login':accSendLink();break;
@@ -1832,11 +1809,6 @@ $app.addEventListener('click',e=>{
 });
 $app.addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='imp'&&t.files&&t.files[0]){
-    const r=new FileReader();
-    r.onload=()=>importText(String(r.result));
-    r.readAsText(t.files[0]);
-  }
   if(t.dataset&&t.dataset.h2h!==undefined){UI.h2h[Number(t.dataset.h2h)]=t.value;render();}
 });
 $app.addEventListener('keydown',e=>{
