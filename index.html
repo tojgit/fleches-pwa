@@ -502,7 +502,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.11';
+const APP_VERSION='3.12';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1091,6 +1091,7 @@ function settingsView(){
     <button class="btn block" data-act="lier-code">Lier ce compte</button>
     ${(UI.liens||[]).length?(UI.liens||[]).map(l=>`<div class="row2"><span class="grow small">${esc(l.label)}</span><button class="btn sm" data-act="delier" data-id="${esc(l.uid)}">Retirer</button></div>`).join(''):'<p class="muted small">Aucun compte lié.</p>'}`:''}
   </section>
+  ${estInstallee()?'':`<section class="card stack"><h2 class="sec">Installer l’appli</h2><p class="muted small">Ajoutez l’appli à l’écran d’accueil : elle s’ouvre comme une application et marche hors connexion.</p><button class="btn green block" data-act="installer">Installer l’appli</button></section>`}
   ${TIROIR}<p class="muted small" style="text-align:center">Fléchettes, version ${APP_VERSION}</p>`;
 }
 function turnText(t){return t.darts.map(d=>isVisit(d)?'volée '+d.v:lab(d)).join(' ');}
@@ -1616,23 +1617,22 @@ function showWelcome(){
   });
 }
 
-function afficherInstall(){
-  if(estInstallee()||reporte('fleches-install-reporte')||document.querySelector('.overlay'))return;
+// force : demandé depuis Réglages, on ignore le délai et on explique quoi faire même sans invite du navigateur
+function afficherInstall(force){
+  if(estInstallee())return;
+  if(!force&&(reporte('fleches-install-reporte')||document.querySelector('.overlay')))return;
   const iphone=!installPrompt&&estIphone();
-  if(!installPrompt&&!iphone)return;
-  const f=ouvrirFond(`
-    <h2>Installer l’appli</h2>
-    <p class="muted small" style="margin:0">${iphone
-      ?'Touchez le bouton Partager de Safari, puis « Sur l’écran d’accueil ». L’appli s’ouvrira ensuite comme une application.'
-      :'Ajoutez l’appli sur l’écran d’accueil pour l’ouvrir en un geste, même hors connexion.'}</p>
-    ${iphone?'':'<button class="btn green block" data-i="oui">Installer</button>'}
-    <button class="btn block" data-i="non">Plus tard</button>`,'Installer l’application','install',()=>reporter('fleches-install-reporte'));
+  if(!installPrompt&&!iphone&&!force)return;
+  const texte=installPrompt?'Ajoutez l’appli sur l’écran d’accueil pour l’ouvrir en un geste, même hors connexion.'
+    :iphone?'Touchez le bouton Partager de Safari, puis « Sur l’écran d’accueil ». L’appli s’ouvrira ensuite comme une application.'
+    :'Dans le menu ⋮ du navigateur, choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ». Après une désinstallation, le navigateur peut mettre un moment avant de proposer à nouveau l’installation automatiquement.';
+  const f=ouvrirFond(`<h2>Installer l’appli</h2><p class="muted small" style="margin:0">${texte}</p>
+    ${installPrompt?'<button class="btn green block" data-i="oui">Installer</button>':''}
+    <button class="btn block" data-i="non">${force?'Fermer':'Plus tard'}</button>`,'Installer l’application','install',()=>{if(!force)reporter('fleches-install-reporte');});
   f.addEventListener('click',async ev=>{
     const b=ev.target.closest('[data-i]');if(!b)return;
-    if(b.dataset.i==='oui'&&installPrompt){
-      const p=installPrompt;installPrompt=null;fermerFond(f);
-      try{p.prompt();const r=await p.userChoice;if(r.outcome!=='accepted')reporter('fleches-install-reporte');}catch(e){}
-    }else{reporter('fleches-install-reporte');fermerFond(f);}
+    if(b.dataset.i==='oui'&&installPrompt){const p=installPrompt;installPrompt=null;fermerFond(f);try{p.prompt();const r=await p.userChoice;if(r.outcome!=='accepted'&&!force)reporter('fleches-install-reporte');}catch(e){}}
+    else{if(!force)reporter('fleches-install-reporte');fermerFond(f);}
   });
 }
 function proposerInstall(){
@@ -1869,6 +1869,7 @@ $app.addEventListener('click',e=>{
     case 'voice-test':{const was=DB.settings.voice;DB.settings.voice=true;say('Cent quatre-vingts ! Thomas, il vous reste trente-deux.');DB.settings.voice=was;break;}
     case 'persist':checkPersist(true).then(()=>{toast(UI.persisted?'Données protégées':'Le navigateur a refusé, ajoutez l’appli à l’écran d’accueil');render();});break;
     case 'sync':syncNow(true);break;
+    case 'installer':afficherInstall(true);break;
     case 'setmoi':{const id=el.dataset.id;DB.players.forEach(q=>{const was=!!q.moi;q.moi=q.id===id;if(was!==q.moi)q.upd=Date.now();});changed();render();break;}
     case 'acc-login':accSendLink();break;
     case 'acc-out':accSignOut();break;
