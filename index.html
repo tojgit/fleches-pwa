@@ -501,7 +501,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.9';
+const APP_VERSION='3.10';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1576,11 +1576,11 @@ let installPrompt=null;
 const reporte=k=>{try{const t=+localStorage.getItem(k);return !!t&&Date.now()-t<POPUP_DELAI_JOURS*864e5;}catch(e){return false;}};
 const reporter=k=>{try{localStorage.setItem(k,String(Date.now()));}catch(e){}};
 const fermerFond=f=>{f.classList.remove('open');setTimeout(()=>f.remove(),200);};
-const ouvrirFond=(html,label,key)=>{
+const ouvrirFond=(html,label,key,siFond)=>{
   const f=document.createElement('div');f.className='overlay';f.dataset.k=key;
   f.innerHTML=`<div class="sheet" role="dialog" aria-label="${label}">${html}</div>`;
   document.body.appendChild(f);requestAnimationFrame(()=>f.classList.add('open'));
-  f.addEventListener('click',ev=>{if(ev.target===f)fermerFond(f);});
+  f.addEventListener('click',ev=>{if(ev.target===f){if(siFond)siFond();fermerFond(f);}});
   return f;
 };
 const estInstallee=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -1596,7 +1596,7 @@ function showWelcome(){
     <label class="f">Adresse e-mail<input type="email" id="w-mail" autocomplete="email" placeholder="vous@exemple.fr"></label>
     <button class="btn green block" data-w="go">Recevoir mon lien</button>
     <p class="muted small" id="w-note" style="margin:0"></p>
-    <button class="btn block" data-w="later">Plus tard</button>`,'Connexion','welcome');
+    <button class="btn block" data-w="later">Plus tard</button>`,'Connexion','welcome',()=>reporter('fleches-welcome-reporte'));
   f.addEventListener('click',async ev=>{
     const b=ev.target.closest('[data-w]');if(!b)return;
     if(b.dataset.w==='later'){reporter('fleches-welcome-reporte');fermerFond(f);return;}
@@ -1624,7 +1624,7 @@ function afficherInstall(){
       ?'Touchez le bouton Partager de Safari, puis « Sur l’écran d’accueil ». L’appli s’ouvrira ensuite comme une application.'
       :'Ajoutez l’appli sur l’écran d’accueil pour l’ouvrir en un geste, même hors connexion.'}</p>
     ${iphone?'':'<button class="btn green block" data-i="oui">Installer</button>'}
-    <button class="btn block" data-i="non">Plus tard</button>`,'Installer l’application','install');
+    <button class="btn block" data-i="non">Plus tard</button>`,'Installer l’application','install',()=>reporter('fleches-install-reporte'));
   f.addEventListener('click',async ev=>{
     const b=ev.target.closest('[data-i]');if(!b)return;
     if(b.dataset.i==='oui'&&installPrompt){
@@ -1915,17 +1915,26 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sbUser)sy
 setInterval(()=>{if(sbUser&&!document.hidden&&UI.screen!=='game')syncNow(false);},5*60*1000);
 /*SW*/
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
-  window.addEventListener('load',()=>{
+  // Mise à jour comme dans l'appli Séances : la nouvelle version se télécharge en arrière-plan,
+  // une bannière propose « Mettre à jour », puis la page se recharge sur la nouvelle version.
+  window.addEventListener('load',async()=>{
     try{
-      const had=!!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('sw.js').then(reg=>{try{reg.update();}catch(e){}}).catch(()=>{});
-      navigator.serviceWorker.addEventListener('controllerchange',()=>{
-        if(!had||document.getElementById('upd'))return;
+      const reg=await navigator.serviceWorker.register('sw.js');
+      if(!reg)return;
+      const proposer=()=>{
+        if(document.getElementById('upd'))return;
         const b=document.createElement('div');b.id='upd';b.className='update';b.setAttribute('role','status');
-        b.innerHTML='<span>Nouvelle version installée</span><button type="button">Recharger</button>';
-        b.querySelector('button').onclick=()=>location.reload();
+        b.innerHTML='<span>Nouvelle version disponible</span><button type="button">Mettre à jour</button>';
+        b.querySelector('button').onclick=()=>{if(reg.waiting)reg.waiting.postMessage('SKIP_WAITING');else location.reload();};
         document.body.appendChild(b);
-      });
+      };
+      if(reg.waiting&&navigator.serviceWorker.controller)proposer();
+      reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)proposer();});});
+      let recharge=false;
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!recharge){recharge=true;location.reload();}});
+      reg.update().catch(()=>{});
+      // Appli restée ouverte : on vérifie aussi les mises à jour au retour dans l'appli
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{});});
     }catch(e){}
   });
 }
