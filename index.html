@@ -269,6 +269,16 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
 pre.code{margin:0;white-space:pre-wrap;word-break:break-word;font:500 .78rem/1.45 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .tiroir{display:flex;align-items:center;gap:12px;margin:18px auto 6px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;color:var(--fg);text-decoration:none;max-width:340px}.tiroir b{display:block;font-size:.9rem}.tiroir small{display:block;color:var(--muted);font-size:.8rem}.tiroir-logo{display:flex;flex:none}.tiroir-logo i{width:18px;height:18px;border-radius:0 100% 0 0;display:block}.tiroir-logo i+i{margin-left:-4px}@media (prefers-color-scheme: dark){.tiroir-logo i:first-child{box-shadow:0 0 0 1px rgba(255,255,255,.25)}}
+.overlay.haut{align-items:flex-start}
+.guide-ios{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.guide-ios li{display:flex;gap:10px;align-items:flex-start;line-height:1.45}
+.guide-ios .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--green);color:#fff}
+.fleche-ios{position:fixed;z-index:21;font-size:44px;line-height:1;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5);animation:fleche-ios 1s ease-in-out infinite alternate;pointer-events:none}
+.fleche-ios.bas{left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);margin-left:-14px}
+.fleche-ios.haut{right:18px;top:calc(env(safe-area-inset-top,0px) + 4px)}
+@keyframes fleche-ios{from{transform:translateY(0)}to{transform:translateY(10px)}}
+.fleche-ios.haut{animation-name:fleche-ios-h}
+@keyframes fleche-ios-h{from{transform:translateY(0)}to{transform:translateY(-10px)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Tablette et paysage */
@@ -502,7 +512,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.12';
+const APP_VERSION='3.13';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1587,9 +1597,27 @@ const ouvrirFond=(html,label,key,siFond)=>{
   return f;
 };
 const estInstallee=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const estIphone=()=>/iPhone|iPad|iPod/.test(navigator.userAgent);
+// iPhone et iPad : Safari n'a pas d'installation automatique, on montre les étapes avec une flèche vers le bouton Partager
+const estIpad=()=>/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const estIos=()=>/iPhone|iPod/.test(navigator.userAgent)||estIpad();
+const navInterne=()=>/FBAN|FBAV|Instagram|Line\/|GSA\/|Snapchat|LinkedInApp/.test(navigator.userAgent);
+const partageEnHaut=()=>estIpad()||/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+function guideIos(){
+  if(navInterne())return '<p style="margin:0">Cette page est ouverte dans une autre appli. Ouvrez-la d’abord dans Safari : touchez le menu ⋯ puis « Ouvrir dans Safari ».</p>';
+  return '<ol class="guide-ios"><li><span class="n">1</span><span>Touchez le bouton <b>Partager</b> <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> '+(partageEnHaut()?'en haut à droite':'en bas de l’écran')+'.</span></li><li><span class="n">2</span><span>Faites défiler et touchez <b>« Sur l’écran d’accueil »</b> <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>.</span></li><li><span class="n">3</span><span>Touchez <b>Ajouter</b> : l’appli apparaît sur votre écran d’accueil.</span></li></ol>';
+}
+function flecheIos(parent){
+  if(navInterne())return;
+  const f=document.createElement('div');f.className='fleche-ios '+(partageEnHaut()?'haut':'bas');f.setAttribute('aria-hidden','true');
+  f.textContent=partageEnHaut()?'↑':'↓';parent.appendChild(f);
+}
+const estIphone=estIos;
+// Arrivée depuis le bouton « Installer » du hub : adresse …/?installer
+const DEMANDE_INSTALL=new URLSearchParams(location.search).has('installer');
+if(DEMANDE_INSTALL){try{const u=new URLSearchParams(location.search);u.delete('installer');history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:''));}catch(e){}}
 
 function showWelcome(){
+  if(DEMANDE_INSTALL)return;
   if(sbUser||reporte('fleches-welcome-reporte')||document.querySelector('.overlay[data-k=welcome]'))return;
   const f=ouvrirFond(`
     <h2>Gardez vos parties sur tous vos appareils</h2>
@@ -1617,24 +1645,27 @@ function showWelcome(){
   });
 }
 
-// force : demandé depuis Réglages, on ignore le délai et on explique quoi faire même sans invite du navigateur
+// force : demandé depuis Réglages ou depuis le hub, on ignore le délai et on explique quoi faire même sans invite du navigateur
 function afficherInstall(force){
   if(estInstallee())return;
   if(!force&&(reporte('fleches-install-reporte')||document.querySelector('.overlay')))return;
   const iphone=!installPrompt&&estIphone();
   if(!installPrompt&&!iphone&&!force)return;
-  const texte=installPrompt?'Ajoutez l’appli sur l’écran d’accueil pour l’ouvrir en un geste, même hors connexion.'
-    :iphone?'Touchez le bouton Partager de Safari, puis « Sur l’écran d’accueil ». L’appli s’ouvrira ensuite comme une application.'
-    :'Dans le menu ⋮ du navigateur, choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ». Après une désinstallation, le navigateur peut mettre un moment avant de proposer à nouveau l’installation automatiquement.';
-  const f=ouvrirFond(`<h2>Installer l’appli</h2><p class="muted small" style="margin:0">${texte}</p>
+  const texte=installPrompt?'<p class="muted small" style="margin:0">Ajoutez l’appli sur l’écran d’accueil pour l’ouvrir en un geste, même hors connexion.</p>'
+    :iphone?guideIos()
+    :'<p class="muted small" style="margin:0">Dans le menu ⋮ du navigateur, choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ». Après une désinstallation, le navigateur peut mettre un moment avant de proposer à nouveau l’installation automatiquement.</p>';
+  const f=ouvrirFond(`<h2>Installer l’appli</h2>${texte}
     ${installPrompt?'<button class="btn green block" data-i="oui">Installer</button>':''}
-    <button class="btn block" data-i="non">${force?'Fermer':'Plus tard'}</button>`,'Installer l’application','install',()=>{if(!force)reporter('fleches-install-reporte');});
+    <button class="btn block" data-i="non">${force?'Fermer':'Plus tard'}</button>`,'Installer l’application','install',()=>reporter('fleches-install-reporte'));
+  if(iphone){f.classList.add('haut');flecheIos(f);}
   f.addEventListener('click',async ev=>{
     const b=ev.target.closest('[data-i]');if(!b)return;
-    if(b.dataset.i==='oui'&&installPrompt){const p=installPrompt;installPrompt=null;fermerFond(f);try{p.prompt();const r=await p.userChoice;if(r.outcome!=='accepted'&&!force)reporter('fleches-install-reporte');}catch(e){}}
-    else{if(!force)reporter('fleches-install-reporte');fermerFond(f);}
+    if(b.dataset.i==='oui'&&installPrompt){const p=installPrompt;installPrompt=null;fermerFond(f);try{p.prompt();const r=await p.userChoice;if(r.outcome!=='accepted')reporter('fleches-install-reporte');}catch(e){}}
+    else{reporter('fleches-install-reporte');fermerFond(f);}
   });
 }
+// Venu du hub : on attend quelques secondes l'invite du navigateur, puis on ouvre la fenêtre d'installation
+if(DEMANDE_INSTALL){let attente=0;const essai=()=>{if(estInstallee())return;if(installPrompt||estIphone()||attente>=5000){const o=document.querySelector('.overlay');if(o)fermerFond(o);afficherInstall(true);return;}attente+=250;setTimeout(essai,250);};setTimeout(essai,400);}
 function proposerInstall(){
   // attend que la fenêtre de connexion soit fermée
   if(document.querySelector('.overlay[data-k=welcome]')){setTimeout(proposerInstall,3000);return;}
