@@ -268,6 +268,7 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
 .empty{padding:22px 16px;text-align:center;color:var(--muted)}
 pre.code{margin:0;white-space:pre-wrap;word-break:break-word;font:500 .78rem/1.45 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
+.tiroir{display:flex;align-items:center;gap:12px;margin:18px auto 6px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;color:var(--fg);text-decoration:none;max-width:340px}.tiroir b{display:block;font-size:.9rem}.tiroir small{display:block;color:var(--muted);font-size:.8rem}.tiroir-logo{display:flex;flex:none}.tiroir-logo i{width:18px;height:18px;border-radius:0 100% 0 0;display:block}.tiroir-logo i+i{margin-left:-4px}@media (prefers-color-scheme: dark){.tiroir-logo i:first-child{box-shadow:0 0 0 1px rgba(255,255,255,.25)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Tablette et paysage */
@@ -501,7 +502,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.10';
+const APP_VERSION='3.11';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -559,6 +560,7 @@ const MK={
   2:'<svg class="mk" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   3:'<svg class="mk full" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 8l8 8M16 8l-8 8"/></svg>'
 };
+const TIROIR='<a class="tiroir" href="https://tojgit.github.io/tiroir-des-habitudes/" target="_blank" rel="noopener"><span class="tiroir-logo" aria-hidden="true"><i style="background:#1f2a44"></i><i style="background:#3d5a45"></i><i style="background:#c9962f"></i><i style="background:#b8863a"></i></span><span><b>Une appli du Tiroir des Habitudes</b><small>Découvrir les autres applis ›</small></span></a>';
 const BRAND='<svg class="brand-mark" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#14201a"/><circle cx="16" cy="16" r="12" fill="#ede7d3"/><circle cx="16" cy="16" r="9" fill="#14201a"/><circle cx="16" cy="16" r="7" fill="#ede7d3"/><circle cx="16" cy="16" r="5" fill="#bd3126"/><circle cx="16" cy="16" r="3" fill="#2a7a4b"/><circle cx="16" cy="16" r="1.4" fill="#bd3126"/></svg>';
 
 /* ---------- Etat de l'interface ---------- */
@@ -867,7 +869,7 @@ function homeView(){
   const ks=Object.keys(MODES);
   h+='<h2 class="sec">Jeux</h2>'+ks.filter(k=>!MODES[k].train).map(modeCard).join('');
   h+='<h2 class="sec">Entraînement</h2>'+ks.filter(k=>MODES[k].train).map(modeCard).join('');
-  return h;
+  return h+TIROIR;
 }
 const segOpt=(k,vals,o,lab)=>`<div class="seg">${vals.map(v=>`<button data-act="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${lab?lab(v):v}</button>`).join('')}</div>`;
 const togOpt=(k,o,t,sub)=>`<button class="tog" data-act="tog" data-k="${k}" aria-pressed="${!!o[k]}"><span><span class="opt-label">${t}</span><span class="opt-sub">${sub}</span></span><span class="sw"></span></button>`;
@@ -1089,7 +1091,7 @@ function settingsView(){
     <button class="btn block" data-act="lier-code">Lier ce compte</button>
     ${(UI.liens||[]).length?(UI.liens||[]).map(l=>`<div class="row2"><span class="grow small">${esc(l.label)}</span><button class="btn sm" data-act="delier" data-id="${esc(l.uid)}">Retirer</button></div>`).join(''):'<p class="muted small">Aucun compte lié.</p>'}`:''}
   </section>
-  <p class="muted small" style="text-align:center">Fléchettes, version ${APP_VERSION}</p>`;
+  ${TIROIR}<p class="muted small" style="text-align:center">Fléchettes, version ${APP_VERSION}</p>`;
 }
 function turnText(t){return t.darts.map(d=>isVisit(d)?'volée '+d.v:lab(d)).join(' ');}
 function matchView(){
