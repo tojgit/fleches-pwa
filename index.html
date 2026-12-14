@@ -528,7 +528,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.14';
+const APP_VERSION='3.15';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1357,9 +1357,13 @@ function keepAwake(on){
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake(UI.screen==='game');});
+// Vue affichée : on garde la position de défilement seulement tant qu'on reste sur la même vue
+const vueCle=()=>[UI.screen||'',UI.tab,UI.playerId||'',UI.matchId||'',JSON.stringify(UI.h2h||''),UI.setup?UI.setup.mode:''].join('|');
+let derniereVue=null;
 function render(){
   const m=$app.querySelector('.main'),gb=$app.querySelector('.gboard');
-  const sm=m?m.scrollTop:0,sg=gb?gb.scrollTop:0;
+  const cle=vueCle(),memeVue=cle===derniereVue;derniereVue=cle;
+  const sm=m&&memeVue?m.scrollTop:0,sg=gb&&memeVue?gb.scrollTop:0;
   let h;
   if(UI.screen==='game'&&DB.current)h=gameView();
   else if(UI.screen==='setup'&&UI.setup)h=setupView();
