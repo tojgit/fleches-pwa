@@ -454,6 +454,14 @@ input[type=text],input[type=url],input[type=password],select{border-radius:14px;
 .mode .g-countup{background:var(--j-countup);color:#1b1a16} .mode .g-countup::after{border-color:rgba(27,26,22,.25)}
 .mode .g-atc::after{border-color:rgba(244,239,225,.28)}
 
+
+/* Glissement entre l'accueil et un mode de jeu */
+#app.glisse-g>*{animation:glisseG .38s cubic-bezier(.2,.8,.2,1) both}
+#app.glisse-d>*{animation:glisseD .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes glisseG{from{transform:translateX(70%);opacity:0}to{transform:none;opacity:1}}
+@keyframes glisseD{from{transform:translateX(-35%);opacity:0}to{transform:none;opacity:1}}
+html,body{overflow-x:hidden}
+@media (prefers-reduced-motion:reduce){#app.glisse-g>*,#app.glisse-d>*{animation:none}}
 </style>
 </head>
 <body>
@@ -666,7 +674,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.17';
+const APP_VERSION='3.18';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1499,8 +1507,9 @@ function keepAwake(on){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake(UI.screen==='game');});
 // Vue affichée : on garde la position de défilement seulement tant qu'on reste sur la même vue
 const vueCle=()=>[UI.screen||'',UI.tab,UI.playerId||'',UI.matchId||'',JSON.stringify(UI.h2h||''),UI.setup?UI.setup.mode:''].join('|');
-let derniereVue=null;
+let derniereVue=null,dernierEcran=null;
 function render(){
+  const ecranAvant=dernierEcran;
   const m=$app.querySelector('.main'),gb=$app.querySelector('.gboard');
   const cle=vueCle(),memeVue=cle===derniereVue;derniereVue=cle;
   const sm=m&&memeVue?m.scrollTop:0,sg=gb&&memeVue?gb.scrollTop:0;
@@ -1516,6 +1525,11 @@ function render(){
     h=`<header class="top">${BRAND}<h1 class="brand">Fléchettes</h1></header><main class="main">${body}</main>${tabs()}`;
   }
   $app.innerHTML=h;
+  // Glissement : le mode de jeu arrive par la droite, le retour à l'accueil revient par la gauche
+  dernierEcran=UI.screen;
+  const sens=ecranAvant==null&&UI.screen==='setup'?'glisse-g':ecranAvant==='setup'&&UI.screen==null?'glisse-d':'';
+  $app.classList.remove('glisse-g','glisse-d');
+  if(sens){void $app.offsetWidth;$app.classList.add(sens);}
   $app.classList.toggle('ingame',UI.screen==='game');
   $app.classList.toggle('wide',UI.screen!=='game');
   const m2=$app.querySelector('.main'),g2=$app.querySelector('.gboard');
