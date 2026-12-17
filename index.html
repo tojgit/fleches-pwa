@@ -256,6 +256,19 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
 .far .cricket .cc.sc{font-size:2.6rem}
 .far .cricket .cc.h{font-size:1.05rem}
 
+.pc-zone{position:relative;width:min(100%,340px);margin:0 auto;touch-action:manipulation;cursor:crosshair}
+.pc-zone .dboard{display:block;width:100%;height:auto}
+.pc-l{position:absolute;background:var(--amber,#e0a32e);box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none}
+.pc-l.v{top:0;bottom:0;width:3px;margin-left:-1.5px}.pc-l.h{left:0;right:0;height:3px;margin-top:-1.5px}
+.pc-d{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;border:3px solid #14201a;pointer-events:none;animation:pcPlante .25s ease-out}
+@keyframes pcPlante{from{transform:scale(2.4);opacity:0}to{transform:scale(1);opacity:1}}
+.pc-info{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-weight:700}
+.pc-info b{font:800 2.2rem/1 var(--f-display)}
+.pc-coups{display:flex;gap:8px;justify-content:center;min-height:34px}
+.pc-coups span{min-width:54px;padding:6px 8px;border-radius:10px;background:var(--surface2);text-align:center;font:800 1.1rem/1.2 var(--f-display)}
+.brand-mark.pc-tap{animation:pcTap .18s}
+@keyframes pcTap{50%{transform:scale(.85)}}
+@media (prefers-reduced-motion:reduce){.pc-d,.brand-mark.pc-tap{animation:none}}
 .overlay{position:fixed;inset:0;z-index:20;background:rgba(5,10,7,.6);display:flex;align-items:flex-end;justify-content:center;
   padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .sheet{width:min(100%,520px);max-height:100%;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px}
@@ -2009,6 +2022,74 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
 }
 /*ENDSW*/
 
+
+/* ---------- Surprise : « Plein centre », trois touches rapides sur la cible du logo ---------- */
+(()=>{
+  const CLE='fleches-plein-centre';
+  let touches=[];
+  $app.addEventListener('click',e=>{
+    const m=e.target.closest('.brand-mark');if(!m)return;
+    m.classList.remove('pc-tap');void m.getBoundingClientRect();m.classList.add('pc-tap');
+    const t=Date.now();touches=touches.filter(x=>t-x<1200);touches.push(t);
+    if(touches.length>=3){touches=[];ouvrir();}
+  });
+  // Score d'un point (x,y) dans le repère de la cible (-100..100)
+  const scorePoint=(x,y)=>{
+    const r=Math.hypot(x,y);
+    if(r<=R.B)return {v:50,t:'BULL'};
+    if(r<=R.OB)return {v:25,t:'25'};
+    if(r>R.D)return {v:0,t:'Raté'};
+    let a=Math.atan2(x,-y)*180/Math.PI;if(a<0)a+=360;
+    const n=BOARD[Math.round(a/18)%20];
+    const m=r<=R.I?1:r<=R.T?3:r<=R.O?1:2;
+    return {v:n*m,t:(m===3?'T':m===2?'D':'')+n};
+  };
+  function ouvrir(){
+    if(document.querySelector('.overlay[data-k="plein-centre"]'))return;
+    const record=+(localStorage.getItem(CLE)||0);
+    const f=ouvrirFond(`<h2>Plein centre</h2>
+      <p class="muted small">Touchez la cible pour figer le viseur vertical, puis le viseur horizontal. Trois fléchettes pour faire le meilleur score.</p>
+      <div class="pc-info"><span>Score <b class="pc-total">0</b></span><span class="muted">Record ${record}</span></div>
+      <div class="pc-zone" role="button" aria-label="Lancer la fléchette">${boardSVG(classicPaint,false,'Cible du mini-jeu')}<i class="pc-l v"></i><i class="pc-l h" hidden></i></div>
+      <div class="pc-coups" aria-live="polite"></div>
+      <div class="row" style="display:flex;gap:10px"><button class="btn block pc-fin">Fermer</button><button class="btn primary block pc-rejouer" hidden>Rejouer</button></div>`,'Mini-jeu Plein centre','plein-centre',()=>arret());
+    const zone=f.querySelector('.pc-zone'),lv=f.querySelector('.pc-l.v'),lh=f.querySelector('.pc-l.h');
+    const $tot=f.querySelector('.pc-total'),$coups=f.querySelector('.pc-coups'),$rej=f.querySelector('.pc-rejouer');
+    let phase,x,y,total,lances,t0,raf=null,vitesse;
+    const pos=(t,v)=>Math.asin(Math.sin((t-t0)/1000*v))/(Math.PI/2)*94; // aller-retour à vitesse constante, plus rapide à chaque fléchette
+    function boucle(t){
+      if(phase==='x'){x=pos(t,vitesse);lv.style.left=(50+x/2)+'%';}
+      else if(phase==='y'){y=pos(t,vitesse*1.1);lh.style.top=(50+y/2)+'%';}
+      raf=requestAnimationFrame(boucle);
+    }
+    function arret(){if(raf)cancelAnimationFrame(raf);raf=null;}
+    function partie(){
+      zone.querySelectorAll('.pc-d').forEach(d=>d.remove());
+      total=0;lances=0;$tot.textContent='0';$coups.innerHTML='';$rej.hidden=true;
+      vitesse=2.6;phase='x';t0=performance.now();lv.hidden=false;lh.hidden=true;
+      arret();raf=requestAnimationFrame(boucle);
+    }
+    zone.addEventListener('click',()=>{
+      if(phase==='x'){phase='y';t0=performance.now();lh.hidden=false;return;}
+      if(phase!=='y')return;
+      const d=document.createElement('i');d.className='pc-d';d.style.left=(50+x/2)+'%';d.style.top=(50+y/2)+'%';zone.appendChild(d);
+      const s=scorePoint(x,y);total+=s.v;lances++;
+      $tot.textContent=total;$coups.insertAdjacentHTML('beforeend',`<span>${s.t}</span>`);
+      if(navigator.vibrate)try{navigator.vibrate(s.v>=50?[30,40,30]:20);}catch(e){}
+      lv.hidden=true;lh.hidden=true;
+      if(lances<3){phase='pause';setTimeout(()=>{vitesse+=.7;phase='x';t0=performance.now();lv.hidden=false;},450);}
+      else{
+        phase='fin';arret();$rej.hidden=false;
+        const rec=+(localStorage.getItem(CLE)||0);
+        if(total>rec){try{localStorage.setItem(CLE,String(total));}catch(e){}f.querySelector('.pc-info .muted').textContent='Nouveau record !';}
+        else f.querySelector('.pc-info .muted').textContent='Record '+rec;
+      }
+    });
+    $rej.addEventListener('click',partie);
+    f.querySelector('.pc-fin').addEventListener('click',()=>{arret();fermerFond(f);});
+    partie();
+  }
+})();
 </script>
 </body>
 </html>
