@@ -331,11 +331,11 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 
 
 /* ===== Refonte 3.17 (test) : esprit pub britannique. Blanc cassé et encre, vert anglais (feutre de cible),
-   orange réservé à la progression et aux accents, Archivo en capitales + Figtree, boutons pilule encre ===== */
+   laiton patiné (variable --orange) réservé à la progression et aux accents, pas d'orange vif, Archivo en capitales + Figtree, boutons pilule encre ===== */
 :root{
   --bg:#f8f6f0; --surface:#ffffff; --surface2:#efece3; --fg:#141615; --muted:#686c68; --line:#e5e1d6;
-  --red:#a8322b; --green:#1f4d36; --amber:#e8692f; --ink:#141615; --white:#fff;
-  --orange:#e8692f; --onink:#f8f6f0; --brass:#b08a3e; --mark:#1f4d36; --onmark:#f4efe1;
+  --red:#a8322b; --green:#1f4d36; --amber:#9c7a35; --ink:#141615; --white:#fff;
+  --orange:#9c7a35; --onacc:#fff; --onink:#f8f6f0; --brass:#b08a3e; --mark:#1f4d36; --onmark:#f4efe1;
   --seg-dark:#191b1a; --seg-light:#efe7d0;
   --f-display:'Archivo',system-ui,sans-serif;
   --f-body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -344,13 +344,13 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#0e1311; --surface:#171d1a; --surface2:#212924; --fg:#f2eee4; --muted:#9aa39d; --line:#26302b;
-    --red:#d2473c; --green:#3f8a63; --amber:#f07a3e; --ink:#f2eee4; --orange:#f07a3e; --onink:#0e1311;
+    --red:#d2473c; --green:#3f8a63; --amber:#c4a062; --ink:#f2eee4; --orange:#c4a062; --onacc:#141615; --onink:#0e1311;
     --brass:#c9a35a; --mark:#2a6b4a; --onmark:#f4efe1; --seg-dark:#0a0d0c; --seg-light:#e2d8bc; --ombre:none; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0e1311; --surface:#171d1a; --surface2:#212924; --fg:#f2eee4; --muted:#9aa39d; --line:#26302b;
-  --red:#d2473c; --green:#3f8a63; --amber:#f07a3e; --ink:#f2eee4; --orange:#f07a3e; --onink:#0e1311;
+  --red:#d2473c; --green:#3f8a63; --amber:#c4a062; --ink:#f2eee4; --orange:#c4a062; --onacc:#141615; --onink:#0e1311;
   --brass:#c9a35a; --mark:#2a6b4a; --onmark:#f4efe1; --seg-dark:#0a0d0c; --seg-light:#e2d8bc; --ombre:none; color-scheme:dark;
 }
 body{font:500 16px/1.4 var(--f-body);-webkit-font-smoothing:antialiased;padding-block:16px 10px}
@@ -390,7 +390,7 @@ h2.sec{font:800 .72rem/1 var(--f-display);letter-spacing:.16em;color:var(--muted
 /* Boutons : pilule encre, vert anglais pour valider */
 .btn{border-radius:999px;border:1px solid var(--line);background:var(--surface);font:700 .95rem var(--f-body);padding:12px 20px}
 .btn.primary,.btn.armed{background:var(--ink);color:var(--onink);border-color:transparent;box-shadow:0 14px 26px -18px rgba(0,0,0,.6)}
-.btn.primary::after{content:"→";display:grid;place-items:center;width:28px;height:28px;margin-right:-10px;border-radius:50%;background:var(--orange);color:#fff;font-weight:600}
+.btn.primary::after{content:"→";display:grid;place-items:center;width:28px;height:28px;margin-right:-10px;border-radius:50%;background:var(--orange);color:var(--onacc);font-weight:600}
 .btn.green{background:var(--green);color:var(--onmark)}
 .btn.danger{color:var(--red)}
 .icon{border:0;background:var(--surface2);border-radius:50%}
@@ -408,14 +408,14 @@ input[type=text],input[type=url],input[type=password],select{border-radius:14px;
 .stepper button{border-radius:50%;border:0;background:var(--surface2)}
 .stepper b,.avatar,.stat b,.vs .sc,.chip b,.bdg .bi{font-family:var(--f-display);font-weight:800}
 .team,.stat,.bdg,.chip{background:var(--surface2);border:0}
-.bdg .bi{background:var(--orange);color:#fff}
+.bdg .bi{background:var(--orange);color:var(--onacc)}
 .guide-ios .n{background:var(--green)}
 /* Partie : ardoise et pavé */
 .gt b{font:900 1.15rem/1.05 var(--f-display);font-stretch:106%;letter-spacing:.01em}
 .tile{border:2px solid transparent;border-radius:18px;background:var(--surface)}
 .tile.cur{border-color:var(--orange);background:var(--surface);box-shadow:0 0 0 4px color-mix(in srgb,var(--orange) 16%,transparent)}
 .big{font:900 3.3rem/1 var(--f-display);font-stretch:108%;letter-spacing:-.02em}
-.tag{background:var(--orange);color:#fff;border-radius:999px;padding:1px 8px}
+.tag{background:var(--orange);color:var(--onacc);border-radius:999px;padding:1px 8px}
 .tag.red{background:var(--red)}
 .bar i{background:var(--orange)}
 .inn span.c{outline-color:var(--orange)}
