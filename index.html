@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f1712">
+<meta name="theme-color" content="#0e1311">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fléchettes">
@@ -17,7 +17,7 @@
 img{max-width:100%}
 </style>
 <title>Fléchettes</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Figtree:wght@400;500;600;700;800&display=swap">
 <style>
 :root{
   --bg:#ede7d3; --surface:#f7f2e4; --surface2:#e2dac2; --fg:#16201a; --muted:#5b685a; --line:#cbc2a6;
@@ -329,6 +329,122 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
   .big{font-size:2.6rem}
 }
 
+
+/* ===== Refonte 3.17 (test) : esprit pub britannique. Blanc cassé et encre, vert anglais (feutre de cible),
+   orange réservé à la progression et aux accents, Archivo en capitales + Figtree, boutons pilule encre ===== */
+:root{
+  --bg:#f8f6f0; --surface:#ffffff; --surface2:#efece3; --fg:#141615; --muted:#686c68; --line:#e5e1d6;
+  --red:#a8322b; --green:#1f4d36; --amber:#e8692f; --ink:#141615; --white:#fff;
+  --orange:#e8692f; --onink:#f8f6f0; --brass:#b08a3e; --mark:#1f4d36; --onmark:#f4efe1;
+  --seg-dark:#191b1a; --seg-light:#efe7d0;
+  --f-display:'Archivo',system-ui,sans-serif;
+  --f-body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --ombre:0 1px 0 rgba(0,0,0,.03),0 12px 26px -18px rgba(0,0,0,.28);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1311; --surface:#171d1a; --surface2:#212924; --fg:#f2eee4; --muted:#9aa39d; --line:#26302b;
+    --red:#d2473c; --green:#3f8a63; --amber:#f07a3e; --ink:#f2eee4; --orange:#f07a3e; --onink:#0e1311;
+    --brass:#c9a35a; --mark:#2a6b4a; --onmark:#f4efe1; --seg-dark:#0a0d0c; --seg-light:#e2d8bc; --ombre:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1311; --surface:#171d1a; --surface2:#212924; --fg:#f2eee4; --muted:#9aa39d; --line:#26302b;
+  --red:#d2473c; --green:#3f8a63; --amber:#f07a3e; --ink:#f2eee4; --orange:#f07a3e; --onink:#0e1311;
+  --brass:#c9a35a; --mark:#2a6b4a; --onmark:#f4efe1; --seg-dark:#0a0d0c; --seg-light:#e2d8bc; --ombre:none; color-scheme:dark;
+}
+body{font:500 16px/1.4 var(--f-body);-webkit-font-smoothing:antialiased;padding-block:16px 10px}
+:focus-visible{outline-color:var(--orange)}
+/* En-tête : cible du logo (anneau encre, feutre vert, mouche orange) */
+.brand{font:900 1.35rem/1 var(--f-display);font-stretch:108%;letter-spacing:.02em}
+.brand-mark{width:32px;height:32px}
+.bm-o{fill:var(--fg)} .bm-f{fill:var(--green)} .bm-c{fill:var(--bg)} .bm-v{fill:var(--fg)} .bm-b{fill:var(--orange)}
+/* Titre en deux temps, enseigne de pub */
+.titre2{display:flex;flex-direction:column;gap:6px;margin:6px 0 8px}
+.titre2 span{font:500 1.1rem/1.2 var(--f-body);color:var(--muted)}
+.titre2 b{font:900 2.15rem/1.05 var(--f-display);font-stretch:110%;letter-spacing:-.01em;text-transform:uppercase}
+.titre2 mark{background:var(--mark);color:var(--onmark);padding:2px 10px 0;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  box-shadow:inset 0 -3px 0 var(--brass)}
+/* Étiquettes de section */
+h2.sec{font:800 .72rem/1 var(--f-display);letter-spacing:.16em;color:var(--muted);margin-top:8px}
+.card h2.sec,.row2 h2.sec{margin-top:0}
+/* Cartes */
+.card{background:var(--surface);border:0;border-radius:20px;box-shadow:var(--ombre)}
+.stat,.bdg,.team,.note,.chip,.strip,.tile,.vdisp{box-shadow:none}
+.resume{border:0;box-shadow:inset 4px 0 0 var(--orange),var(--ombre)}
+.mode{grid-template-columns:72px 1fr;padding:12px 14px 12px 12px;transition:transform .25s}
+.mode:hover{transform:translateY(-2px)}
+.mode b{font:800 1.08rem/1.1 var(--f-display);letter-spacing:.02em}
+.mode span{font-size:.88rem}
+/* Pastilles des jeux : ardoise de pub, chiffres à la craie */
+.mode .glyph{
+  height:60px;border-radius:14px;border:0;background:var(--mark);color:var(--onmark);
+  font:800 1.15rem/1 var(--f-display);font-stretch:105%;letter-spacing:.01em;position:relative}
+.glyph::after{content:"";position:absolute;inset:4px;border:1px solid rgba(244,239,225,.28);border-radius:10px}
+.mode .g-atc,.mode .g-countup,.mode .g-finish{background:var(--fg);color:var(--bg)}
+.g-atc::after,.g-countup::after,.g-finish::after{border-color:color-mix(in srgb,var(--bg) 30%,transparent)}
+/* Navigation du bas : pilules */
+.tabs{background:var(--surface2);border:0;border-radius:999px;padding:4px}
+.tab{border-radius:999px;font:600 .74rem/1.1 var(--f-body);padding:7px 4px}
+.tab[aria-current="page"]{background:var(--ink);color:var(--onink)}
+/* Boutons : pilule encre, vert anglais pour valider */
+.btn{border-radius:999px;border:1px solid var(--line);background:var(--surface);font:700 .95rem var(--f-body);padding:12px 20px}
+.btn.primary,.btn.armed{background:var(--ink);color:var(--onink);border-color:transparent;box-shadow:0 14px 26px -18px rgba(0,0,0,.6)}
+.btn.primary::after{content:"→";display:grid;place-items:center;width:28px;height:28px;margin-right:-10px;border-radius:50%;background:var(--orange);color:#fff;font-weight:600}
+.btn.green{background:var(--green);color:var(--onmark)}
+.btn.danger{color:var(--red)}
+.icon{border:0;background:var(--surface2);border-radius:50%}
+.icon[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
+/* Réglages et formulaires */
+input[type=text],input[type=url],input[type=password],select{border-radius:14px;background:var(--surface2);border-color:transparent}
+.seg{background:var(--surface2);border:0;border-radius:999px;padding:4px}
+.seg button{border-radius:999px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
+.tog[aria-pressed="true"] .sw{background:var(--green)}
+.note{background:var(--surface2);border:0;border-radius:14px}
+.pick{border:2px solid transparent;background:var(--surface);border-radius:16px;box-shadow:var(--ombre)}
+.pick[aria-pressed="true"]{border-color:var(--green)}
+.badge{font-family:var(--f-display)}
+.stepper button{border-radius:50%;border:0;background:var(--surface2)}
+.stepper b,.avatar,.stat b,.vs .sc,.chip b,.bdg .bi{font-family:var(--f-display);font-weight:800}
+.team,.stat,.bdg,.chip{background:var(--surface2);border:0}
+.bdg .bi{background:var(--orange);color:#fff}
+.guide-ios .n{background:var(--green)}
+/* Partie : ardoise et pavé */
+.gt b{font:900 1.15rem/1.05 var(--f-display);font-stretch:106%;letter-spacing:.01em}
+.tile{border:2px solid transparent;border-radius:18px;background:var(--surface)}
+.tile.cur{border-color:var(--orange);background:var(--surface);box-shadow:0 0 0 4px color-mix(in srgb,var(--orange) 16%,transparent)}
+.big{font:900 3.3rem/1 var(--f-display);font-stretch:108%;letter-spacing:-.02em}
+.tag{background:var(--orange);color:#fff;border-radius:999px;padding:1px 8px}
+.tag.red{background:var(--red)}
+.bar i{background:var(--orange)}
+.inn span.c{outline-color:var(--orange)}
+.cricket{border:0;border-radius:18px}
+.cc.cur{background:color-mix(in srgb,var(--orange) 12%,var(--surface))}
+.cc,.dart,.key,.vdisp b,.pc-info b,.pc-coups span,.sheet h2{font-family:var(--f-display)}
+.mk.full{color:var(--green)}
+.strip{border:0;border-radius:18px}
+.dart{border-radius:999px;border-color:var(--line)}
+.dart.f{border-color:var(--orange);color:var(--fg)}
+.hint em{color:var(--orange)}
+.keys{gap:7px}
+.key{border:0;border-radius:14px;background:var(--surface);box-shadow:var(--ombre);font-weight:800;font-size:1.35rem}
+.key:active{background:var(--surface2)}
+.key.bull{background:var(--green);color:var(--onmark)}
+.key.ok{background:var(--ink);color:var(--onink);border-radius:999px;font-size:1rem}
+.pad[data-m="2"] .key.num{border:2px solid var(--green);color:var(--green)}
+.pad[data-m="3"] .key.num{border:2px solid var(--red);color:var(--red)}
+.vdisp{border:0;background:var(--surface);border-radius:16px}
+.dboard path,.dboard circle.s{stroke:#d9d2bc}
+.dboard text{font-family:var(--f-display);font-weight:800}
+/* Fenêtres, messages */
+.sheet{border:0;border-radius:26px}
+.sheet h2{font-weight:900;font-size:1.9rem;letter-spacing:-.01em}
+.toast,.update{border-radius:999px}
+.update button{background:var(--orange);border-radius:999px}
+.fete-titre,.fete-noms{font-family:var(--f-display)}
+.tiroir{background:var(--surface);border:0;border-radius:20px;box-shadow:var(--ombre)}
+@media (min-width:420px){.titre2 b{font-size:2.5rem}}
 </style>
 </head>
 <body>
@@ -541,7 +657,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.16';
+const APP_VERSION='3.17';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -600,7 +716,7 @@ const MK={
   3:'<svg class="mk full" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 8l8 8M16 8l-8 8"/></svg>'
 };
 const TIROIR='<a class="tiroir" href="https://tojgit.github.io/tiroir-des-habitudes/" target="_blank" rel="noopener"><span class="tiroir-logo" aria-hidden="true"><i style="background:#1f2a44"></i><i style="background:#3d5a45"></i><i style="background:#c9962f"></i><i style="background:#b8863a"></i></span><span><b>Une appli du Tiroir des Habitudes</b><small>Découvrir les autres applis ›</small></span></a>';
-const BRAND='<svg class="brand-mark" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#14201a"/><circle cx="16" cy="16" r="12" fill="#ede7d3"/><circle cx="16" cy="16" r="9" fill="#14201a"/><circle cx="16" cy="16" r="7" fill="#ede7d3"/><circle cx="16" cy="16" r="5" fill="#bd3126"/><circle cx="16" cy="16" r="3" fill="#2a7a4b"/><circle cx="16" cy="16" r="1.4" fill="#bd3126"/></svg>';
+const BRAND='<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle class="bm-o" cx="16" cy="16" r="14.5"/><circle class="bm-f" cx="16" cy="16" r="10.5"/><circle class="bm-c" cx="16" cy="16" r="7"/><circle class="bm-v" cx="16" cy="16" r="4.4"/><circle class="bm-b" cx="16" cy="16" r="2.1"/></svg>';
 
 /* ---------- Etat de l'interface ---------- */
 const UI={tab:'jouer',screen:null,setup:null,mult:1,matchId:null,playerId:null,addOpen:false,pcolor:COLORS[0],armed:null,
@@ -920,6 +1036,7 @@ function homeView(){
       <button class="btn ${UI.armed==='abandon'?'armed':'danger'}" data-act="abandon">${UI.armed==='abandon'?'Confirmer ?':'Abandonner'}</button></div></section>`;
   }
   const ks=Object.keys(MODES);
+  h='<h2 class="titre2"><span>Ce soir, une partie</span><b><mark>au pub</mark></b></h2>'+h;
   h+='<h2 class="sec">Jeux</h2>'+ks.filter(k=>!MODES[k].train).map(modeCard).join('');
   h+='<h2 class="sec">Entraînement</h2>'+ks.filter(k=>MODES[k].train).map(modeCard).join('');
   return h+TIROIR;
