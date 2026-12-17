@@ -374,7 +374,7 @@ h2.sec{font:800 .72rem/1 var(--f-display);letter-spacing:.16em;color:var(--muted
 .resume{border:0;box-shadow:inset 4px 0 0 var(--orange),var(--ombre)}
 .mode{grid-template-columns:72px 1fr;padding:12px 14px 12px 12px;transition:transform .25s}
 .mode:hover{transform:translateY(-2px)}
-.mode b{font:800 1.08rem/1.1 var(--f-display);letter-spacing:.02em}
+.mode b{font:800 1.08rem/1.1 var(--f-display);letter-spacing:.02em;color:var(--fg)}
 .mode span{font-size:.88rem}
 /* Pastilles des jeux : ardoise de pub, chiffres à la craie */
 .mode .glyph{
@@ -445,6 +445,15 @@ input[type=text],input[type=url],input[type=password],select{border-radius:14px;
 .fete-titre,.fete-noms{font-family:var(--f-display)}
 .tiroir{background:var(--surface);border:0;border-radius:20px;box-shadow:var(--ombre)}
 @media (min-width:420px){.titre2 b{font-size:2.5rem}}
+/* Une couleur de pub par jeu, dans le ton du vert anglais : bordeaux, prune, marine, acajou, pétrole, moutarde */
+:root{--j-x01:#1f4d36;--j-cricket:#7a2630;--j-killer:#4b2d52;--j-shanghai:#1e3858;--j-baseball:#6e3f1e;--j-atc:#1f4f55;--j-countup:#b5832a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--j-x01:#2a6b4a;--j-cricket:#8e3440;--j-killer:#61406a;--j-shanghai:#2a4b72;--j-baseball:#85512a;--j-atc:#2a6268;--j-countup:#c9973a}}
+:root[data-theme="dark"]{--j-x01:#2a6b4a;--j-cricket:#8e3440;--j-killer:#61406a;--j-shanghai:#2a4b72;--j-baseball:#85512a;--j-atc:#2a6268;--j-countup:#c9973a}
+.mode .g-x01{background:var(--j-x01)} .mode .g-cricket{background:var(--j-cricket)} .mode .g-killer{background:var(--j-killer)}
+.mode .g-shanghai{background:var(--j-shanghai)} .mode .g-baseball{background:var(--j-baseball)} .mode .g-atc{background:var(--j-atc);color:var(--onmark)}
+.mode .g-countup{background:var(--j-countup);color:#1b1a16} .mode .g-countup::after{border-color:rgba(27,26,22,.25)}
+.mode .g-atc::after{border-color:rgba(244,239,225,.28)}
+
 </style>
 </head>
 <body>
