@@ -732,7 +732,7 @@ const MK={
   2:'<svg class="mk" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   3:'<svg class="mk full" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 8l8 8M16 8l-8 8"/></svg>'
 };
-const TIROIR='<a class="tiroir" href="https://tojgit.github.io/tiroir-des-habitudes/" target="_blank" rel="noopener"><span class="tiroir-logo" aria-hidden="true"><i style="background:#1f2a44"></i><i style="background:#3d5a45"></i><i style="background:#c9962f"></i><i style="background:#b8863a"></i></span><span><b>Une appli du Tiroir des Habitudes</b><small>Découvrir les autres applis ›</small></span></a>';
+const TIROIR='<a class="tiroir" href="https://tiroirdeshabitudes.com/" target="_blank" rel="noopener"><span class="tiroir-logo" aria-hidden="true"><i style="background:#1f2a44"></i><i style="background:#3d5a45"></i><i style="background:#c9962f"></i><i style="background:#b8863a"></i></span><span><b>Une appli du Tiroir des Habitudes</b><small>Découvrir les autres applis ›</small></span></a>';
 const BRAND='<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle class="bm-o" cx="16" cy="16" r="14.5"/><circle class="bm-f" cx="16" cy="16" r="10.5"/><circle class="bm-c" cx="16" cy="16" r="7"/><circle class="bm-v" cx="16" cy="16" r="4.4"/><circle class="bm-b" cx="16" cy="16" r="2.1"/></svg>';
 
 /* ---------- Etat de l'interface ---------- */
@@ -1279,7 +1279,7 @@ function settingsView(){
     ${(UI.liens||[]).length?(UI.liens||[]).map(l=>`<div class="row2"><span class="grow small">${esc(l.label)}</span><button class="btn sm" data-act="delier" data-id="${esc(l.uid)}">Retirer</button></div>`).join(''):'<p class="muted small">Aucun compte lié.</p>'}`:''}
   </section>
   ${estInstallee()?'':`<section class="card stack"><h2 class="sec">Installer l’appli</h2><p class="muted small">Ajoutez l’appli à l’écran d’accueil : elle s’ouvre comme une application et marche hors connexion.</p><button class="btn green block" data-act="installer">Installer l’appli</button></section>`}
-  <a class="card prow" href="https://tojgit.github.io/tiroir-des-habitudes/carnet/?appli=flechettes" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="grow"><b>Le Carnet</b><span class="pmeta" style="display:block">Règles du 501, finishs et conseils</span></span><span aria-hidden="true">›</span></a>
+  <a class="card prow" href="https://tiroirdeshabitudes.com/carnet/?appli=flechettes" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="grow"><b>Le Carnet</b><span class="pmeta" style="display:block">Règles du 501, finishs et conseils</span></span><span aria-hidden="true">›</span></a>
   ${TIROIR}<p class="muted small" style="text-align:center">Fléchettes, version ${APP_VERSION}</p>`;
 }
 function turnText(t){return t.darts.map(d=>isVisit(d)?'volée '+d.v:lab(d)).join(' ');}
