@@ -674,7 +674,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.18';
+const APP_VERSION='3.19';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1731,8 +1731,14 @@ async function syncNow(manual){
       if(error)throw error;
     }
     // 2. réception : mes données, puis ce que mes amis partagent
-    const {data,error:e2}=await c.from('flechettes_donnees').select('kind,id,data,deleted').eq('user_id',me).limit(5000);
-    if(e2)throw e2;
+    // lecture par pages de 1000 (plafond d'une réponse Supabase) jusqu'à la dernière
+    const data=[];
+    for(let from=0;;from+=1000){
+      const {data:page,error:e2}=await c.from('flechettes_donnees').select('kind,id,data,deleted').eq('user_id',me).order('kind').order('id').range(from,from+999);
+      if(e2)throw e2;
+      data.push(...(page||[]));
+      if(!page||page.length<1000)break;
+    }
     const del={},own={players:[],matches:[]};
     for(const r of data||[]){
       if(r.deleted)del[r.id]=Date.now();
