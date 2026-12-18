@@ -93,7 +93,7 @@ h2.sec{font:800 1.15rem/1 var(--f-display);letter-spacing:.09em;text-transform:u
 .resume{border-color:var(--amber)}
 
 label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.9rem}
-input[type=text],input[type=url],input[type=password],select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-size:1rem;min-height:48px}
+input[type=text],input[type=email],input[type=url],input[type=password],select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-size:1rem;min-height:48px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 .seg button{padding:10px 6px;border-radius:9px;font-weight:700;min-height:44px}
 .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
@@ -396,7 +396,14 @@ h2.sec{font:800 .72rem/1 var(--f-display);letter-spacing:.16em;color:var(--muted
 .icon{border:0;background:var(--surface2);border-radius:50%}
 .icon[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
 /* Réglages et formulaires */
-input[type=text],input[type=url],input[type=password],select{border-radius:14px;background:var(--surface2);border-color:transparent}
+input[type=text],input[type=email],input[type=url],input[type=password],select{border-radius:14px;background:var(--surface2);border-color:transparent}
+input[type=text]:focus,input[type=email]:focus,input[type=url]:focus,input[type=password]:focus{outline:none;background:var(--surface);box-shadow:inset 0 0 0 2px var(--green)}
+input::placeholder{color:var(--muted);opacity:.8}
+/* Champ e-mail : enveloppe à gauche, dans le même champ arrondi */
+.champ-ico{position:relative;display:block;font-weight:500}
+.champ-ico svg{position:absolute;left:14px;top:50%;width:20px;height:20px;margin-top:-10px;color:var(--muted);pointer-events:none;transition:color .2s}
+.champ-ico input{padding-left:44px}
+.champ-ico:focus-within svg{color:var(--green)}
 .seg{background:var(--surface2);border:0;border-radius:999px;padding:4px}
 .seg button{border-radius:999px}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
@@ -674,7 +681,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.19';
+const APP_VERSION='3.20';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1266,7 +1273,7 @@ function settingsView(){
     <button class="btn green block" data-act="sync">Synchroniser maintenant</button>
     <button class="btn block" data-act="acc-out">Se déconnecter</button>`
     :`<p class="muted small">Le compte est optionnel. Il sauvegarde vos parties en ligne et les retrouve sur vos autres appareils. Aucune donnée n’est vendue.</p>
-    <label class="f">Adresse e-mail<input type="email" id="acc-mail" autocomplete="email" placeholder="vous@exemple.fr"></label>
+    <label class="f">Adresse e-mail<span class="champ-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input type="email" id="acc-mail" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="email" placeholder="vous@exemple.fr"></span></label>
     <button class="btn green block" data-act="acc-login">Recevoir le lien de connexion</button>`}
     <p class="muted small" id="acc-status">${sy.last?'Dernière synchronisation : '+dateFmt(sy.last):'Jamais synchronisé.'}</p>
     ${sbUser?`<h3 class="opt-label">Partage</h3>
@@ -1818,7 +1825,7 @@ function showWelcome(){
     <ul class="muted small" style="margin:0;padding-left:18px"><li>Vos joueurs et leur historique</li><li>Le classement entre amis</li></ul>
     <p class="muted small" style="margin:0">Connexion par e-mail, sans mot de passe. Gratuit, et l'appli marche aussi sans compte.</p>
     <label class="f">Votre nom de joueur<input type="text" id="w-nom" maxlength="20" autocomplete="nickname" placeholder="Votre prénom ou pseudo"></label>
-    <label class="f">Adresse e-mail<input type="email" id="w-mail" autocomplete="email" placeholder="vous@exemple.fr"></label>
+    <label class="f">Adresse e-mail<span class="champ-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input type="email" id="w-mail" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="email" placeholder="vous@exemple.fr"></span></label>
     <button class="btn green block" data-w="go">Recevoir mon lien</button>
     <p class="muted small" id="w-note" style="margin:0"></p>
     <button class="btn block" data-w="later">Plus tard</button>`,'Connexion','welcome',()=>reporter('fleches-welcome-reporte'));
