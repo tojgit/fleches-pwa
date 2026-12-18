@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Fléchettes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png?v=3.19" type="image/png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3.19">
+<link rel="icon" href="icons/icon-192.png?v=3.20" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3.20">
 <style>
 :root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light}
 [hidden]{display:none!important}
@@ -674,7 +674,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.19';
+const APP_VERSION='3.20';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1134,7 +1134,7 @@ function rankingView(){
   const rows=DB.players.filter(q=>!(q.ext&&targets.has(q.id))).map(q=>({q,c:chiffres(q)})).filter(x=>x.c.games>0);
   if(!rows.length)return '';
   rows.sort((a,b)=>(b.c.wins-a.c.wins)||(b.c.avg-a.c.avg));
-  return `<section class="card stack"><h2 class="sec">Classement</h2><ol class="ranking">${rows.map(({q,c})=>`<li><button class="prow" data-act="player" data-id="${q.id}"><span class="grow">${esc(q.name)}${q.ext?' <span class="muted small">(ami)</span>':''}</span><span class="pmeta">${plural(c.games,'partie')} · ${c.wins} victoire${c.wins>1?'s':''} · moy. ${fmt(c.avg)}</span></button></li>`).join('')}</ol></section>`;
+  return `<section class="card stack"><h2 class="sec">Classement</h2><ol class="ranking">${rows.map(({q,c})=>`<li><button class="prow" data-act="player" data-id="${q.id}"><span class="grow">${esc(q.name)}${q.ext&&!q.hom?' <span class="muted small">(ami)</span>':''}</span><span class="pmeta">${plural(c.games,'partie')} · ${c.wins} victoire${c.wins>1?'s':''} · moy. ${fmt(c.avg)}</span></button></li>`).join('')}</ol></section>`;
 }
 function playersView(){
   let h=rankingView();
@@ -1160,7 +1160,7 @@ function playersView(){
   for(const {p,s} of triees){
     const nb=Object.keys(s.badges).length;
     const meta=s.games?`${plural(s.games,'partie')} · ${plural(s.wins,'victoire')}${s.x.games?' · moy. '+fmt(s.x.darts?s.x.points/s.x.darts*3:0):''}${nb?' · '+plural(nb,'badge'):''}`:'Aucune partie';
-    h+=`<button class="card prow" data-act="player" data-id="${p.id}" data-nom="${esc(p.name.toLowerCase())}">${avatar(p)}<span class="grow"><span class="pname ell" style="display:block">${esc(p.name)}${p.ext?' <span class="muted small">· ami</span>':''}</span><span class="pmeta">${meta}</span></span></button>`;
+    h+=`<button class="card prow" data-act="player" data-id="${p.id}" data-nom="${esc(p.name.toLowerCase())}">${avatar(p)}<span class="grow"><span class="pname ell" style="display:block">${esc(p.name)}${p.ext&&!p.hom?' <span class="muted small">· ami</span>':''}</span><span class="pmeta">${meta}</span></span></button>`;
   }
   h+='</div>';
   return h;
@@ -1621,7 +1621,7 @@ function validName(v){return v.trim().replace(/\s+/g,' ').slice(0,20);}
 function addPlayer(name,color){
   const n=validName(name);
   if(!n){toast('Entrez un nom');return null;}
-  if(DB.players.some(p=>p.name.toLowerCase()===n.toLowerCase())){toast('Ce nom existe déjà');return null;}
+  if(DB.players.some(p=>(p.brut||p.name).toLowerCase()===n.toLowerCase())){toast('Ce nom existe déjà');return null;}
   const p={id:uid(),name:n,color:color||COLORS[DB.players.length%COLORS.length],upd:Date.now()};
   DB.players.push(p);changed();return p;
 }
@@ -1764,14 +1764,15 @@ async function syncNow(manual){
     }
     DB.matches.sort((x,y)=>y.date-x.date);
     DB.players.forEach(q=>{if(!q.ext&&q.lien&&!DB.players.some(x=>x.id===String(q.lien)))q.lien=null;});
+    marquerHomonymes();
     UI.liens=linked.map(uid=>{
       const nom=DB.players.find(q=>q.ext===uid);
-      return {uid,label:nom?'Ami : '+nom.name:'Ami (profil non partagé)'};
+      return {uid,label:nom?'Ami : '+(nom.brut||nom.name):'Ami (profil non partagé)'};
     });
     CACHE.clear();save();
     DB.settings.sync.last=Date.now();save();
     if(manual||res.nm||res.np)toast('Synchronisé'+(res.nm?' : '+plural(res.nm,'partie')+' reçue'+(res.nm>1?'s':''):''));
-    if(UI.screen!=='game')render();
+    if(UI.screen!=='game'){render();proposerHomonymes();}
   }catch(e){
     setAccStatus('Échec : '+(e.message||'réseau'));
     if(manual)toast('Synchronisation impossible : '+(e.message||'réseau'),3500);
@@ -1880,6 +1881,45 @@ function appliquerMoi(nom){
   changed();render();
   toast('Votre joueur : '+q.name);
   return true;
+}
+// Homonymes : un joueur d'un ami qui porte le même nom qu'un de mes joueurs
+function homonymes(){
+  const res=[];
+  DB.players.forEach(x=>{
+    if(!x.ext)return;
+    const n=(x.brut||x.name).toLowerCase();
+    DB.players.forEach(q=>{if(!q.ext&&q.name.toLowerCase()===n)res.push({q,x});});
+  });
+  return res;
+}
+// Le joueur de l'ami s'affiche « Nom (ami) » tant qu'il n'est pas réuni avec mon joueur du même nom
+function marquerHomonymes(){
+  DB.players.forEach(x=>{if(x.ext){if(!x.brut)x.brut=x.name;x.name=x.brut;x.hom=false;}});
+  for(const {q,x} of homonymes()){
+    if(String(q.lien||'')===x.id||x.hom)continue;
+    x.name=x.brut.slice(0,14)+' (ami)';x.hom=true;
+  }
+}
+// À l'arrivée d'un ami homonyme : demander si c'est la même personne
+function proposerHomonymes(){
+  if(UI.screen==='game'||document.querySelector('.overlay'))return;
+  const vus=(DB.settings.homonymes||[]).slice();
+  const h=homonymes().find(({q,x})=>!q.moi&&!q.lien&&!DB.players.some(y=>!y.ext&&String(y.lien||'')===x.id)&&!vus.includes(q.id+'|'+x.id));
+  if(!h)return;
+  const {q,x}=h;
+  const f=ouvrirFond(`<h2>Même personne ?</h2>
+    <p style="margin:0">Vous avez déjà un joueur « ${esc(q.name)} », et votre ami arrive avec un joueur du même nom.</p>
+    <p class="muted small" style="margin:0">Si c’est la même personne, les parties jouées chez vous et les siennes sont réunies dans les mêmes statistiques.</p>
+    <button class="btn green block" data-n="meme">Oui, c’est la même personne</button>
+    <button class="btn block" data-n="autre">Non, ce sont deux personnes</button>`,'Même personne ?','homonyme');
+  f.addEventListener('click',ev=>{
+    const b=ev.target.closest('[data-n]');if(!b)return;
+    if(b.dataset.n==='meme'){q.lien=x.id;q.upd=Date.now();}
+    else{vus.push(q.id+'|'+x.id);DB.settings.homonymes=vus;}
+    marquerHomonymes();changed();render();fermerFond(f);
+    toast(b.dataset.n==='meme'?'Joueurs réunis : '+q.name:'Le joueur de votre ami s’affiche « '+x.name+' »',3500);
+    setTimeout(proposerHomonymes,400);
+  });
 }
 function demanderNomMoi(){
   if(document.querySelector('.overlay[data-k=nom]'))return;
@@ -2065,7 +2105,7 @@ $app.addEventListener('click',e=>{
       const p=player(UI.playerId);
       const n=validName(document.getElementById('pn-edit').value);
       if(!n){toast('Entrez un nom');break;}
-      if(DB.players.some(q=>q.id!==p.id&&q.name.toLowerCase()===n.toLowerCase())){toast('Ce nom existe déjà');break;}
+      if(DB.players.some(q=>q.id!==p.id&&(q.brut||q.name).toLowerCase()===n.toLowerCase())){toast('Ce nom existe déjà');break;}
       p.name=n;p.upd=Date.now();changed();toast('Profil enregistré');render();break;}
     case 'mergep':{
       const sel=document.getElementById('merge-into'),dst=sel&&sel.value;
