@@ -70,6 +70,32 @@ img{max-width:100%}
 .vitrine .pile{display:flex;flex:none}.vitrine .pile .bock{width:46px}.vitrine .pile .bock+.bock{margin-left:-18px}
 .vitrine b{display:block;font:800 1.1rem/1.2 var(--f-display)}
 @media (prefers-reduced-motion:reduce){.tro-fiche.neuf .tro-gros{animation:none}}
+/* Défi de la semaine : la fléchette avance vers la cible */
+.defi{display:flex;flex-direction:column;gap:10px}
+.defi-but{font:800 1.15rem/1.2 var(--f-display)}
+.piste{position:relative;height:8px;margin:12px 34px 12px 0;border-radius:99px;background:var(--surface2)}
+.piste i{display:block;height:100%;border-radius:99px;background:var(--vert-f)}
+.piste .brand-mark{position:absolute;right:-34px;top:50%;margin-top:-16px}
+.piste .vole{position:absolute;top:50%;width:0;height:0}
+.piste .flechette{left:-10px;top:-7px;width:58px;height:14px}
+.defi.reussi .flechette{rotate:7deg}
+.defi-bas{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;font-weight:600;color:var(--muted)}.defi-bas b{white-space:nowrap;color:var(--fg);font-family:var(--f-display);font-weight:800}
+.defi.reussi .defi-bas span{color:var(--green)}
+/* Ardoise : craie sur noir, cadre en bois */
+.ardoise{border:9px solid #7a5230;border-radius:16px;background:#20272a;color:#f1ede1;padding:16px 16px 8px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),inset 0 0 60px rgba(255,255,255,.05),var(--ombre)}
+.ardoise h2{font:900 1.15rem/1.2 var(--f-display);text-transform:uppercase;letter-spacing:.04em;text-align:center;padding-bottom:12px;border-bottom:3px double rgba(241,237,225,.45)}
+.ardoise ul{list-style:none;margin:0;padding:0}
+.ardoise li{display:flex;align-items:center;gap:12px;padding:10px 0}.ardoise li+li{border-top:1px dashed rgba(241,237,225,.26)}
+.ardoise li span span{display:block;font-size:.84rem;color:#c3c8c0}.ardoise li b{font-weight:700;margin-right:8px}
+.ardoise small{font-size:.82rem;color:#aeb5ad}.ardoise em{font-style:normal;color:#f0c874;font-weight:700}
+.ardoise strong{font:900 1.7rem/1 var(--f-display);font-variant-numeric:tabular-nums;color:#f0c874;white-space:nowrap}.ardoise strong i{font:700 .82rem/1 var(--f-body);margin-left:3px;color:#c3c8c0}
+.mini-ardoise{flex:none;width:56px;height:46px;margin:0 17px;border:4px solid #7a5230;border-radius:7px;background:#20272a;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 8px}
+.mini-ardoise i{height:3px;border-radius:9px;background:#f1ede1;opacity:.85}.mini-ardoise i:nth-child(2){width:70%}.mini-ardoise i:nth-child(3){width:45%;background:#f0c874}
+.vitrine>span:last-child .small{display:block}
+/* Titres : une ailette par niveau */
+.galons{display:flex;gap:3px;flex:none}.galons i{width:14px;height:20px;background:var(--surface2);clip-path:polygon(50% 100%,0 62%,0 0,50% 22%,100% 0,100% 62%)}.galons i.on{background:var(--brass)}
+.titre-j .defi-but{display:block;margin-top:6px}
+#plist .pmeta b{color:var(--fg)}
 </style>
 <title>Fléchettes</title>
 <script>try{const t=localStorage.getItem('fleches-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -815,6 +841,7 @@ function load(){
   if(!DB.deleted||typeof DB.deleted!=='object')DB.deleted={};
   if(!DB.alias||typeof DB.alias!=='object')DB.alias={};
   if(DB.trophees&&typeof DB.trophees!=='object')DB.trophees=null;
+  if(!DB.defis||typeof DB.defis!=='object')DB.defis={};
   DB.settings=Object.assign({},DEF_SETTINGS,DB.settings||{});
   DB.settings.sync=Object.assign({},DEF_SETTINGS.sync,DB.settings.sync||{});
 }
@@ -1272,6 +1299,7 @@ const TROPHEES=[
   ...[10,50].map((n,i)=>['c'+n,'cumul','×'+n,n+' fois 180','Marquer '+n+' volées à 180',['cricket','countup'][i],'max',n]),
   ...[50,250].map((n,i)=>['b'+n,'cumul','B'+n,n+' Bulls','Toucher '+n+' fois le Bull, 25 ou 50',['x01','cricket'][i],'bulls',n]),
   ...[10,50,100,250].map((n,i)=>['g'+n,'pub',String(n),['Client régulier','Habitué','Pilier de comptoir','Patron du pub'][i],'Terminer '+n+' parties',['x01','shanghai','killer','countup'][i],'parties',n]),
+  ...[1,5,15].map((n,i)=>['d'+n,'pub',['OK','×5','×15'][i],['Pari tenu','Parieur','Jamais à court de défis'][i],n>1?'Réussir '+n+' défis de la semaine':'Réussir un défi de la semaine',['atc','baseball','cricket'][i],'defis',n]),
   ['soiree','pub','5','Longue soirée','Jouer 5 parties le même jour','baseball','jour',5],
   ['tablee','pub','6','Grande tablée','Jouer une partie à 6 ou plus','atc'],
   ['carte','pub','A-Z','Toute la carte','Terminer une partie de chaque jeu','cricket','jeux',Object.keys(MODES).length],
@@ -1284,7 +1312,7 @@ const TROPHEES=[
 function fmtK(n){return (n/1000).toLocaleString('fr-FR')+'K';}
 // Rejoue toutes les parties dans l'ordre : dates d'obtention et compteurs
 function bilanTrophees(){
-  const dates={},C={points:0,fleches:0,max:0,bulls:0,parties:0,jour:0,jeux:0,semaines:0};
+  const dates={},C={points:0,fleches:0,max:0,bulls:0,parties:0,jour:0,jeux:0,semaines:0,defis:Object.keys(DB.defis).length};
   const jeux=new Set(),lundi=t=>{const d=new Date(t);d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return Math.round(d/864e5);};
   let jour='',nJour=0,semaine=null,suite=0;
   const parties=DB.matches.filter(m=>!m.ext).sort((a,b)=>a.date-b.date);
@@ -1328,8 +1356,10 @@ function bilanTrophees(){
     C.parties++;jeux.add(m.mode);C.jeux=jeux.size;
     nJour=j===jour?nJour+1:1;jour=j;C.jour=Math.max(C.jour,nJour);
     const w=lundi(t);if(w!==semaine){suite=semaine!==null&&w-semaine===7?suite+1:1;semaine=w;C.semaines=Math.max(C.semaines,suite);}
-    for(const [id,,,,,,cle,seuil] of TROPHEES)if(cle&&C[cle]>=seuil)gagne(id);
+    for(const [id,,,,,,cle,seuil] of TROPHEES)if(cle&&cle!=='defis'&&C[cle]>=seuil)gagne(id);
   }
+  const reussis=Object.values(DB.defis).sort((a,b)=>a-b);
+  for(const [id,,,,,,cle,seuil] of TROPHEES)if(cle==='defis'&&C.defis>=seuil)dates[id]={t:reussis[seuil-1],qui:''};
   return {dates,C};
 }
 // Range les trophées gagnés. Renvoie les nouveaux, sauf la toute première fois : le passé est rangé sans bruit.
@@ -1367,13 +1397,120 @@ function voirTrophee(id){
   f.querySelector('[data-n=ok]').onclick=()=>fermerFond(f);
 }
 // Trophée gagné : le sous-bock tombe sur le comptoir, une fléchette le cloue
-function feterTrophees(neufs){
-  if(!neufs.length)return;
+function feterTrophees(neufs,apres){
+  if(!neufs.length){if(apres)apres();return;}
   const [t,...suite]=neufs;
-  const f=ouvrirFond(`<div class="tro-fiche neuf"><h2 class="sec">Nouveau trophée</h2>${detailTrophee(t,DB.trophees[t[0]])}</div><button class="btn primary block" data-n="ok">${suite.length?'Suivant ('+suite.length+')':'Santé !'}</button>`,'Nouveau trophée','trophee',()=>setTimeout(()=>feterTrophees(suite),250));
-  f.querySelector('[data-n=ok]').onclick=()=>{fermerFond(f);setTimeout(()=>feterTrophees(suite),250);};
+  const defi=t[1]==='defi',titre=defi?'Défi de la semaine':'Nouveau trophée',suivant=()=>setTimeout(()=>feterTrophees(suite,apres),250);
+  const f=ouvrirFond(`<div class="tro-fiche neuf"><h2 class="sec">${titre}</h2>${detailTrophee(t,defi?{t:Date.now(),qui:''}:DB.trophees[t[0]])}</div><button class="btn primary block" data-n="ok">${suite.length?'Suivant ('+suite.length+')':'Santé !'}</button>`,titre,'trophee',suivant);
+  f.querySelector('[data-n=ok]').onclick=()=>{fermerFond(f);suivant();};
   buzz([40,60,90]);
   setTimeout(()=>{const g=f.isConnected&&f.querySelector('.tro-gros');if(!g)return;const r=g.getBoundingClientRect();lancer(innerWidth+40,innerHeight*.75,r.left+r.width*.5,r.top+r.height*.26,{taille:104,angle:222,bull:true,tient:1500,couleur:'#c9a35a'});},420);
+}
+
+/* ---------- Défi de la semaine ----------
+   Le même pour tout le téléphone, du lundi au dimanche soir. DB.defis garde les semaines réussies, {lundi:date}. */
+// [sigle, but, combien, compteur, vrai s'il faut noter les fléchettes une par une]
+const DEFIS=[
+  ['BULL','Toucher 10 fois le Bull',10,'bulls',true],
+  ['100+','Marquer 5 volées à 100 ou plus',5,'cent'],
+  ['T×20','Mettre 20 triples',20,'triples',true],
+  ['3','Jouer à 3 jeux différents',3,'jeux'],
+  ['D×15','Toucher 15 doubles',15,'doubles',true],
+  ['5','Terminer 5 parties',5,'parties'],
+  ['T20','Toucher 10 fois le triple 20',10,'t20',true],
+  ['40+','Finir une manche de X01 à 40 ou plus',1,'sortie'],
+  ['3 J','Jouer 3 jours différents',3,'jours'],
+  ['300','Lancer 300 fléchettes',300,'fleches'],
+  ['15-20','Gagner 2 parties de Cricket',2,'cricket'],
+  ['3K','Marquer 3 000 points en X01 et Count-up',3000,'points'],
+  ['1→20','Faire 2 parties d’entraînement',2,'train'],
+];
+const lundiDe=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d;};
+const cleSemaine=t=>lundiDe(t).toLocaleDateString('sv-SE');
+function defiSemaine(t=Date.now()){
+  const debut=lundiDe(t),fin=new Date(debut);fin.setDate(fin.getDate()+7);
+  // Semaines comptées depuis le lundi 21 décembre 2026
+  const n=Math.round((Date.UTC(debut.getFullYear(),debut.getMonth(),debut.getDate())-Date.UTC(2026,11,21))/6048e5);
+  const [sigle,but,sur,cle,detail]=DEFIS[(n%DEFIS.length+DEFIS.length)%DEFIS.length];
+  const C={bulls:0,cent:0,triples:0,doubles:0,t20:0,parties:0,sortie:0,fleches:0,cricket:0,points:0,train:0},jeux=new Set(),jours=new Set();
+  for(const m of DB.matches){
+    if(m.ext||m.date<debut.getTime()||m.date>=fin.getTime())continue;
+    const S=cmp(m);C.parties++;jeux.add(m.mode);jours.add(new Date(m.date).toDateString());
+    if(m.mode==='cricket'&&m.players.length>1&&m.winners.length)C.cricket++;
+    if(MODES[m.mode]&&MODES[m.mode].train)C.train++;
+    S.ind.forEach(p=>{C.fleches+=p.darts;C.points+=p.points;C.cent+=p.h100;if(p.finish>=40)C.sortie++;});
+    m.darts.forEach(d=>{if(isVisit(d)||!d.n)return;if(d.n===25)C.bulls++;if(d.m===3)C.triples++;if(d.m===2)C.doubles++;if(d.n===20&&d.m===3)C.t20++;});
+  }
+  C.jeux=jeux.size;C.jours=jours.size;
+  const cleS=cleSemaine(t);
+  return {sigle,but,sur,detail,cle:cleS,fait:DB.defis[cleS]?sur:Math.min(sur,C[cle]),reussi:!!DB.defis[cleS],reste:Math.max(1,Math.ceil((fin.getTime()-t)/864e5))};
+}
+// Marque le défi réussi. Renvoie vrai la fois où il vient de l'être.
+function majDefi(){
+  const d=defiSemaine();if(d.reussi||d.fait<d.sur)return false;
+  DB.defis[d.cle]=Date.now();save();return true;
+}
+function defiCard(){
+  const d=defiSemaine(),part=d.fait/d.sur,nbR=Object.keys(DB.defis).length;
+  const quand=d.reussi?'Réussi, bravo ! Le prochain arrive lundi.':d.reste===1?'Dernier jour':'Encore '+d.reste+' jours, jusqu’à dimanche';
+  return `<section class="card defi ${d.reussi?'reussi':''}"><h2 class="sec">Défi de la semaine</h2>
+    <b class="defi-but">${esc(d.but)}</b>
+    <div class="piste" role="progressbar" aria-valuemin="0" aria-valuemax="${d.sur}" aria-valuenow="${d.fait}" aria-label="${esc(d.but)}"><i style="width:calc((100% - 30px)*${part.toFixed(3)})"></i><span class="vole" style="left:calc((100% - 30px)*${part.toFixed(3)})">${FLECHETTE}</span>${BRAND}</div>
+    <div class="defi-bas"><span>${quand}</span><b>${nb(d.fait)} / ${nb(d.sur)}</b></div>
+    ${d.detail&&!d.reussi?'<p class="muted small" style="margin:0">Compte les fléchettes notées une par une, pas les totaux de volée.</p>':''}${nbR?`<p class="muted small" style="margin:0">${plural(nbR,'défi')} ${nbR>1?'réussis':'réussi'} en tout</p>`:''}</section>`;
+}
+
+/* ---------- Ardoise des records : un tenant par ligne, sur ce téléphone ---------- */
+// [clé, libellé, unité, vrai si le plus petit gagne]
+const RECORDS=[
+  ['volee','Meilleure volée',''],['sortie','Plus grosse sortie',''],['moy','Meilleure moyenne X01',''],['manche','501 le plus court','fl.',true],
+  ['max','Le plus de 180 dans une partie',''],['cricket','Marques par tour, Cricket',''],['countup','Count-up',''],['cadran','Tour du cadran','fl.',true],
+  ['shanghai','Shanghai',''],['baseball','Baseball',''],['serie','Victoires d’affilée',''],
+];
+function ardoise(){
+  const A={},series={};
+  const pose=(k,v,id,nom,t)=>{if(!v)return;const r=RECORDS.find(x=>x[0]===k),a=A[k];if(!a||(r[3]?v<a.v:v>a.v))A[k]={v,id,nom,t};};
+  for(const m of DB.matches.filter(m=>!m.ext).sort((a,b)=>a.date-b.date)){
+    const S=cmp(m),t=m.date;
+    S.ind.forEach((p,i)=>{
+      const j=m.players[i],q=S.sd[S.sideOf[i]],seul=S.sides[S.sideOf[i]].length===1,x=(k,v)=>pose(k,v,j.id,j.name,t);
+      if(m.mode==='x01'||m.mode==='countup'){x('volee',p.best);x('max',p.h180);}
+      if(m.mode==='x01'){x('sortie',p.finish);if(p.darts>=9)x('moy',Math.round(avg3(p)*10)/10);x('manche',p.bestLeg);}
+      if(m.mode==='cricket'&&p.darts>=9)x('cricket',Math.round(p.marks/p.darts*300)/100);
+      if(seul){if(m.mode==='countup')x('countup',q.score);if(m.mode==='atc'&&q.done)x('cadran',q.doneDarts);if(m.mode==='shanghai')x('shanghai',q.score);if(m.mode==='baseball')x('baseball',q.score);}
+      if(m.players.length>1&&!(MODES[m.mode]||{}).train){series[j.id]=m.winners.includes(j.id)?(series[j.id]||0)+1:0;if(series[j.id]>1)x('serie',series[j.id]);}
+    });
+  }
+  return A;
+}
+const valRecord=(k,v)=>k==='moy'?fmt(v):k==='cricket'?fmt(v,2):nb(v);
+function ardoiseView(){
+  const A=ardoise(),recent=Date.now()-7*864e5;
+  let h=`<div class="top"><button class="icon" data-act="home" aria-label="Retour">${ICON.back}</button><h1 class="brand grow">Ardoise</h1></div><div class="main"><section class="ardoise"><h2>Records de la maison</h2><ul>`;
+  h+=RECORDS.map(([k,l,u])=>{const a=A[k],p=a&&player(a.id);
+    return `<li><span class="grow"><span>${l}</span>${a?`<b>${esc(p?p.name:a.nom)}</b><small>${dateShort(a.t)}${a.t>recent?' · <em>nouveau</em>':''}</small>`:'<small>À prendre</small>'}</span><strong>${a?valRecord(k,a.v):'–'}${a&&u?`<i>${u}</i>`:''}</strong></li>`;}).join('');
+  return h+'</ul></section><p class="muted small" style="text-align:center">Le premier qui atteint un record le garde tant que personne ne fait mieux.</p></div>';
+}
+function records2(avant,apres){
+  return RECORDS.filter(([k])=>avant[k]&&apres[k]&&apres[k].v!==avant[k].v).map(([k,l,u])=>l+' : '+valRecord(k,apres[k].v)+(u?' '+u:'')+', '+apres[k].nom);
+}
+
+/* ---------- Titres : l'expérience d'un joueur ne redescend jamais ---------- */
+const TITRES=[[0,'Apprenti'],[100,'Lanceur'],[300,'Bon bras'],[700,'Fine pointe'],[1400,'Tireur d’élite'],[2500,'Maître du triple'],[4500,'Légende du pub']];
+function titreDe(s){
+  const xp=s.games*10+s.wins*15+s.x.h100*2+s.x.h180*20+Object.keys(s.badges).length*40;
+  let i=0;while(TITRES[i+1]&&xp>=TITRES[i+1][0])i++;
+  const suiv=TITRES[i+1];
+  return {xp,i,nom:TITRES[i][1],suiv:suiv?suiv[1]:null,manque:suiv?suiv[0]-xp:0,part:suiv?(xp-TITRES[i][0])/(suiv[0]-TITRES[i][0]):1};
+}
+// Galons : une ailette par niveau gagné
+const galons=i=>`<span class="galons" aria-hidden="true">${TITRES.slice(1).map((_,k)=>`<i class="${k<i?'on':''}"></i>`).join('')}</span>`;
+function titreView(s){
+  const t=titreDe(s);
+  return `<section class="card stack titre-j"><div class="row2"><div class="grow"><h2 class="sec">Titre</h2><b class="defi-but">${t.nom}</b></div>${galons(t.i)}</div>
+    <div class="bar" style="--pc:var(--brass)"><i style="width:${(t.part*100).toFixed(1)}%"></i></div>
+    <p class="muted small" style="margin:0">${t.suiv?`${nb(t.xp)} points d’expérience, encore ${nb(t.manque)} avant « ${t.suiv} ».`:`${nb(t.xp)} points d’expérience, le plus haut titre du pub.`}</p>
+    <details><summary>Comment ça monte ?</summary><p class="muted small" style="margin:0">Une partie rapporte 10 points, une victoire 15 de plus, un badge 40, une volée à 180 en X01 20 et une volée à 100 ou plus 2. Un titre gagné ne se perd pas en jouant moins bien.</p></details></section>`;
 }
 
 /* ---------- Vues ---------- */
@@ -1391,6 +1528,10 @@ function vitrine(){
   const T=DB.trophees,eus=TROPHEES.filter(([id])=>T[id]).sort((a,b)=>T[b[0]].t-T[a[0]].t),pile=(eus.length?eus:TROPHEES).slice(0,3);
   return `<button class="card vitrine" data-act="trophees"><span class="pile">${pile.map(t=>sousBock(t,T[t[0]])).join('')}</span><span><b>Trophées</b><span class="muted small">${eus.length?eus.length+' sur '+TROPHEES.length+' dans la collection':'Exploits, cumuls et secrets à décrocher'}</span></span></button>`;
 }
+function carteArdoise(){
+  const n=Object.keys(ardoise()).length;
+  return `<button class="card vitrine" data-act="ardoise"><span class="mini-ardoise" aria-hidden="true"><i></i><i></i><i></i></span><span><b>Ardoise des records</b><span class="muted small">${n?plural(n,'record')+' à battre':'Tous les records sont à prendre'}</span></span></button>`;
+}
 function homeView(){
   let h='';
   const g=DB.current;
@@ -1402,10 +1543,10 @@ function homeView(){
       <button class="btn ${UI.armed==='abandon'?'armed':'danger'}" data-act="abandon">${UI.armed==='abandon'?'Confirmer ?':'Abandonner'}</button></div></section>`;
   }
   const ks=Object.keys(MODES);
-  h='<h2 class="titre2"><span>Ce soir, une partie</span><b><mark>au pub</mark></b></h2>'+h;
+  h='<h2 class="titre2"><span>Ce soir, une partie</span><b><mark>au pub</mark></b></h2>'+h+defiCard();
   h+='<h2 class="sec">Jeux</h2>'+ks.filter(k=>!MODES[k].train).map(modeCard).join('');
   h+='<h2 class="sec">Entraînement</h2>'+ks.filter(k=>MODES[k].train).map(modeCard).join('');
-  h+='<h2 class="sec">Collection</h2>'+vitrine();
+  h+='<h2 class="sec">Au mur</h2>'+vitrine()+carteArdoise();
   return h+TIROIR;
 }
 const segOpt=(k,vals,o,lab)=>`<div class="seg">${vals.map(v=>`<button data-act="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${lab?lab(v):v}</button>`).join('')}</div>`;
@@ -1509,7 +1650,7 @@ function playersView(){
   h+='<div id="plist">';
   for(const {p,s} of triees){
     const nb=Object.keys(s.badges).length;
-    const meta=s.games?`${plural(s.games,'partie')} · ${plural(s.wins,'victoire')}${s.x.games?' · moy. '+fmt(s.x.darts?s.x.points/s.x.darts*3:0):''}${nb?' · '+plural(nb,'badge'):''}`:'Aucune partie';
+    const meta=s.games?`<b>${titreDe(s).nom}</b> · ${plural(s.games,'partie')} · ${plural(s.wins,'victoire')}${s.x.games?' · moy. '+fmt(s.x.darts?s.x.points/s.x.darts*3:0):''}${nb?' · '+plural(nb,'badge'):''}`:'Aucune partie';
     h+=`<button class="card prow" data-act="player" data-id="${p.id}" data-nom="${esc(p.name.toLowerCase())}">${avatar(p)}<span class="grow"><span class="pname ell" style="display:block">${esc(p.name)}${p.ext&&!p.hom?' <span class="muted small">· ami</span>':''}</span><span class="pmeta">${meta}</span></span></button>`;
   }
   h+='</div>';
@@ -1526,8 +1667,9 @@ function playerView(){
   const others=DB.players.filter(q=>q.id!==p.id);
   return `<div class="top"><button class="icon" data-act="back-players" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">${esc(p.name)}</h1></div>
   <div class="main">
-    <section class="card stack"><div class="row2">${avatar(p,'lg')}<div class="grow"><b>${plural(s.games,'partie')}</b><div class="muted small">${plural(s.wins,'victoire')} · ${plural(Object.keys(s.badges).length,'badge')} sur ${BADGES.length}</div></div></div>
+    <section class="card stack"><div class="row2">${avatar(p,'lg')}<div class="grow"><b>${titreDe(s).nom}</b><div class="muted small">${plural(s.games,'partie')} · ${plural(s.wins,'victoire')} · ${plural(Object.keys(s.badges).length,'badge')} sur ${BADGES.length}</div></div></div>
       <div class="statgrid">${statTiles(s)}</div></section>
+    ${titreView(s)}
     <section class="card stack"><h2 class="sec">Doubles et finishs</h2><div class="statgrid">${finishTiles(s)}</div>
       <p class="muted small">Doubles : fléchettes lancées quand un seul double suffisait pour finir. Finishs : volées commencées sur un score finissable en 3 fléchettes.</p></section>
     <section class="card stack"><h2 class="sec">Moyenne dans le temps</h2>${avgChart(s.series,p.color)}</section>
@@ -1882,6 +2024,7 @@ function render(){
   else if(UI.screen==='player')h=playerView();
   else if(UI.screen==='h2h')h=h2hView();
   else if(UI.screen==='trophees')h=tropheesView();
+  else if(UI.screen==='ardoise')h=ardoiseView();
   else if(UI.screen==='match')h=matchView();
   else{
     UI.screen=null;
@@ -1981,16 +2124,23 @@ function undo(){
   g.darts.pop();UI.mult=1;UI.askDarts=null;save();render();
 }
 function recordMatch(){
-  majTrophees(); // ce qui vient d'une synchronisation est rangé avant, pour ne fêter que cette partie
+  majDefi();majTrophees(); // ce qui vient d'une synchronisation est rangé avant, pour ne fêter que cette partie
   const g=DB.current,S=compute(g);
   const ids=g.players.map(p=>p.id).filter(id=>player(id));
-  const before={};ids.forEach(id=>before[id]=badgeSet(id));
+  const before={},rangs={},avant=ardoise();ids.forEach(id=>{before[id]=badgeSet(id);rangs[id]=titreDe(statsFor(id)).i;});
   const rec={id:g.id,date:Date.now(),mode:g.mode,opts:g.opts,players:g.players,teams:g.teams||null,darts:g.darts,winners:winnerIds(g,S)};
   DB.matches.unshift(rec);DB.current=null;changed();
   const fresh=[];
   ids.forEach(id=>{const after=badgeSet(id);after.forEach(k=>{if(!before[id].has(k)){const b=BADGES.find(x=>x[0]===k);fresh.push(player(id).name+' : '+b[2]);}});});
-  const neufs=majTrophees();if(neufs.length)setTimeout(()=>feterTrophees(neufs),500);
-  if(fresh.length)setTimeout(()=>{if(!neufs.length)toast('Nouveau badge ! '+fresh.join(' · '),4500);say('Nouveau badge. '+fresh.join('. '));},400);
+  const defi=defiSemaine(),reussi=majDefi(),neufs=majTrophees();
+  if(reussi)neufs.unshift(['defi','defi',defi.sigle,'Défi réussi',defi.but,'x01']);
+  // Les fenêtres d'abord, puis un message par nouveauté : titre, record, badge
+  const mots=[];
+  ids.forEach(id=>{const t=titreDe(statsFor(id));if(t.i>rangs[id])mots.push(player(id).name+' passe '+t.nom+' !');});
+  const rec2=records2(avant,ardoise());if(rec2.length)mots.push((rec2.length>1?'Nouveaux records. ':'Nouveau record. ')+rec2.slice(0,2).join(' · '));
+  if(fresh.length)mots.push((fresh.length>1?'Nouveaux badges. ':'Nouveau badge. ')+fresh.join(' · '));
+  const dire=()=>{const m=mots.shift();if(!m)return;toast(m,3200);say(m);if(mots.length)setTimeout(dire,3500);};
+  setTimeout(()=>feterTrophees(neufs,dire),500);
   return rec;
 }
 function validName(v){return v.trim().replace(/\s+/g,' ').slice(0,20);}
@@ -2594,6 +2744,7 @@ $app.addEventListener('click',e=>{
     case 'player':UI.playerId=el.dataset.id;UI.screen='player';render();break;
     case 'h2h':UI.screen='h2h';render();break;
     case 'trophees':UI.screen='trophees';render();break;
+    case 'ardoise':UI.screen='ardoise';render();break;
     case 'trophee':voirTrophee(el.dataset.id);break;
     case 'back-players':UI.screen=null;UI.tab='joueurs';render();break;
     case 'ecolor':{const p=player(UI.playerId);const v=document.getElementById('pn-edit').value;p.color=el.dataset.c;p.upd=Date.now();changed();render();document.getElementById('pn-edit').value=v;break;}

@@ -182,7 +182,7 @@ test('un trophée gagné est fêté une fois, puis reste après suppression de l
   await expect(page.locator('.tro[data-id=t180]')).not.toHaveClass(/pas/);
   await page.waitForTimeout(150);
   await page.goBack();
-  await expect(page.locator('.vitrine')).toBeVisible();
+  await expect(page.locator('.vitrine[data-act=trophees]')).toBeVisible();
 });
 
 test('l’ouverture se joue une fois par session et s’efface seule', async ({ browser, baseURL }) => {
@@ -194,4 +194,38 @@ test('l’ouverture se joue une fois par session et s’efface seule', async ({ 
   await p.reload();
   await expect(p.locator('#ouverture')).toHaveCount(0);
   await c.close();
+});
+
+test('défi : seule la semaine compte, il se réussit une fois et reste acquis', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 24, 15));
+  await matchs(page, []);
+  const jouer = (jour, n) => page.evaluate(([jour, n]) => {
+    const g = { id: 'd' + jour + n, date: new Date(2026, 11, jour, 18).getTime(), mode: 'countup', opts: { ...DEF_OPTS.countup, rounds: n }, teams: null, players: [DB.players[0]], winners: [], darts: Array.from({ length: n * 3 }, () => ({ n: 25, m: 1 })) };
+    DB.matches.push(g);
+    return [defiSemaine().but, defiSemaine().fait, defiSemaine().reste];
+  }, [jour, n]);
+  expect(await jouer(20, 3)).toEqual(['Toucher 10 fois le Bull', 0, 4]);
+  expect((await jouer(21, 2))[1]).toBe(6);
+  expect(await page.evaluate(() => majDefi())).toBe(false);
+  expect((await jouer(24, 2))[1]).toBe(10);
+  expect(await page.evaluate(() => [majDefi(), majDefi(), Object.keys(DB.defis), !!bilanTrophees().dates.d1])).toEqual([true, false, ['2026-12-21'], true]);
+  await page.evaluate(() => { DB.matches = []; UI.tab = 'jouer'; render(); });
+  await expect(page.locator('.defi')).toContainText('Réussi');
+  // La semaine suivante, y compris au passage à l'année 2027, le défi change
+  expect(await page.evaluate(() => [new Date(2026, 11, 28), new Date(2027, 0, 3, 23, 59), new Date(2027, 0, 4)].map(d => defiSemaine(d.getTime()).sigle))).toEqual(['100+', '100+', 'T×20']);
+});
+
+test('ardoise et titres : le premier garde le record, un meilleur score le prend', async ({ page }) => {
+  await matchs(page, [
+    { mode: 'countup', opts: { rounds: 1 }, darts: [T(20), T(20), T(1, 1), T(20), T(20), T(1, 1)] },
+    { mode: 'countup', opts: { rounds: 1 }, darts: [T(1, 1), T(1, 1), T(1, 1), T(20), T(20), T(20)] },
+  ]);
+  const a = await page.evaluate(() => { const premiers = DB.matches.slice(0, 1), tous = DB.matches; DB.matches = premiers; const x = ardoise(); DB.matches = tous; const y = ardoise(); return [x.volee.nom, x.volee.v, y.volee.nom, y.volee.v, records2(x, y)[0]]; });
+  expect(a).toEqual(['Ana', 121, 'Bob', 180, 'Meilleure volée : 180, Bob']);
+  const s = (games, wins, badges, h180 = 0) => page.evaluate(([games, wins, badges, h180]) => titreDe({ games, wins, x: { h100: 0, h180 }, badges: Object.fromEntries(Array.from({ length: badges }, (_, i) => [i, 1])) }), [games, wins, badges, h180]);
+  expect((await s(0, 0, 0)).nom).toBe('Apprenti');
+  expect(await s(10, 0, 0)).toMatchObject({ nom: 'Lanceur', manque: 200, part: 0 });
+  expect(await s(300, 100, 19, 10)).toMatchObject({ nom: 'Légende du pub', suiv: null, part: 1 });
+  await page.evaluate(() => { UI.screen = 'ardoise'; render(); });
+  await expect(page.locator('.ardoise li').first()).toContainText('Bob');
 });
