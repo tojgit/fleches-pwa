@@ -17,8 +17,11 @@
 img{max-width:100%}
 </style>
 <title>Fléchettes</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Figtree:wght@400;500;600;700;800&display=swap">
+<script>try{const t=localStorage.getItem('fleches-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
+/* Polices hébergées avec l'appli (licence OFL, voir fonts/) */
+@font-face{font-family:Archivo;font-weight:500 900;font-stretch:100% 125%;font-display:swap;src:url(fonts/archivo-latin.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:400 800;font-display:swap;src:url(fonts/figtree-latin.woff2) format("woff2")}
 :root{
   --bg:#ede7d3; --surface:#f7f2e4; --surface2:#e2dac2; --fg:#16201a; --muted:#5b685a; --line:#cbc2a6;
   --red:#bd3126; --green:#2a7a4b; --amber:#d08c1a; --ink:#14201a; --white:#fff;
@@ -334,7 +337,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
    laiton patiné (variable --orange) réservé à la progression et aux accents, pas d'orange vif, Archivo en capitales + Figtree, boutons pilule encre ===== */
 :root{
   --bg:#f8f6f0; --surface:#ffffff; --surface2:#efece3; --fg:#141615; --muted:#686c68; --line:#e5e1d6;
-  --red:#a8322b; --green:#1f4d36; --amber:#9c7a35; --ink:#141615; --white:#fff;
+  --red:#a8322b; --green:#1f4d36; --vert-f:#1f4d36; --rouge-f:#a8322b; --amber:#9c7a35; --ink:#141615; --white:#fff;
   --orange:#9c7a35; --onacc:#fff; --onink:#f8f6f0; --brass:#b08a3e; --mark:#1f4d36; --onmark:#f4efe1;
   --seg-dark:#191b1a; --seg-light:#efe7d0;
   --f-display:'Archivo',system-ui,sans-serif;
@@ -344,13 +347,13 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#0e1311; --surface:#171d1a; --surface2:#212924; --fg:#f2eee4; --muted:#9aa39d; --line:#26302b;
-    --red:#d2473c; --green:#3f8a63; --amber:#c4a062; --ink:#f2eee4; --orange:#c4a062; --onacc:#141615; --onink:#0e1311;
+    --red:#ee7567; --green:#6cc496; --vert-f:#2b6a48; --rouge-f:#b53a30; --amber:#c4a062; --ink:#f2eee4; --orange:#c4a062; --onacc:#141615; --onink:#0e1311;
     --brass:#c9a35a; --mark:#2a6b4a; --onmark:#f4efe1; --seg-dark:#0a0d0c; --seg-light:#e2d8bc; --ombre:none; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0e1311; --surface:#171d1a; --surface2:#212924; --fg:#f2eee4; --muted:#9aa39d; --line:#26302b;
-  --red:#d2473c; --green:#3f8a63; --amber:#c4a062; --ink:#f2eee4; --orange:#c4a062; --onacc:#141615; --onink:#0e1311;
+  --red:#ee7567; --green:#6cc496; --vert-f:#2b6a48; --rouge-f:#b53a30; --amber:#c4a062; --ink:#f2eee4; --orange:#c4a062; --onacc:#141615; --onink:#0e1311;
   --brass:#c9a35a; --mark:#2a6b4a; --onmark:#f4efe1; --seg-dark:#0a0d0c; --seg-light:#e2d8bc; --ombre:none; color-scheme:dark;
 }
 body{font:500 16px/1.4 var(--f-body);-webkit-font-smoothing:antialiased;padding-block:16px 10px}
@@ -475,6 +478,61 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 @keyframes glisseD{from{transform:translateX(-35%);opacity:0}to{transform:none;opacity:1}}
 html,body{overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){#app.glisse-g>*,#app.glisse-d>*{animation:none}}
+/* 3.24 : textes lisibles, scores visibles sur petit téléphone */
+.btn.green,.key.bull,.tog[aria-pressed="true"] .sw,.guide-ios .n,.pick[aria-pressed="true"] .badge,.pad .seg button[aria-pressed="true"][data-m="2"]{background:var(--vert-f);color:#f4efe1}
+.tag.red,.pad .seg button[aria-pressed="true"][data-m="3"]{background:var(--rouge-f);color:#fff}
+.avatar{color:#141615}.avatar.fonce{color:#fff}
+h2.sec{font-size:.84rem;letter-spacing:.12em}.tab{font-size:.8rem}
+.stat small,.bdg span,.tag,.legs,.inn{font-size:.8rem}.stat span,table.t th{font-size:.82rem}
+.lien-c{display:flex;align-items:center;min-height:44px;color:inherit;font-weight:700;font-size:.92rem;text-underline-offset:3px}
+/* Laiton assombri pour les textes sur fond clair */
+.hint em,.laiton{color:#80602a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.hint em,.laiton){color:var(--orange)}}
+:root[data-theme="dark"] :is(.hint em,.laiton){color:var(--orange)}
+/* Classement : le nom sur sa ligne, les chiffres dessous */
+.ranking{list-style:none;margin:0;padding:0;counter-reset:rang}
+.ranking li{counter-increment:rang}.ranking li+li{border-top:1px solid var(--line)}
+.ranking .prow{min-height:56px;padding:6px 0}
+.ranking .prow::before{content:counter(rang);width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--surface2);font:800 1rem/1 var(--f-display)}
+.ranking li:first-child .prow::before{background:var(--orange);color:var(--onacc)}
+.ranking .pname,.ranking .pmeta{display:block}
+#plist{display:flex;flex-direction:column;gap:10px}
+/* Partie : le tableau des scores mesure la place qui lui reste et s'y adapte */
+.gboard{container-type:size}
+.cricket{--h:clamp(23px,calc((100cqh - 2px)/9),44px)}
+.cc,.cc.h,.far .cricket .cc{min-height:var(--h);padding-block:0}
+.cricket .cc{font-size:min(1.5rem,calc(var(--h)*.62))}.cricket .cc.sc{font-size:min(1.9rem,calc(var(--h)*.74))}
+.cricket .cc.h{font:700 .85rem/1.1 var(--f-body)}
+.mk{width:min(28px,calc(var(--h) - 3px));height:min(28px,calc(var(--h) - 3px))}
+@container (max-height:300px){
+  .tiles{gap:6px;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+  .tile{padding:5px 10px;border-radius:14px;gap:0}
+  .tile .nm{font-size:.9rem;gap:6px}.tile .dot{width:10px;height:10px}
+  .tile .big{font-size:min(2.6rem,calc((100cqh/var(--rangs) - 6px)*.42))}
+  .tile .sub{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .inn{margin-top:1px;line-height:1.1}.tile .bar{margin-top:2px}
+  .tile .lives i{width:10px;height:10px}
+  .tile .tag{position:absolute;right:8px;top:6px}.tile{position:relative}
+  .far .tile.cur{grid-column:1/-1;padding:4px 10px}.far .tile.cur .nm{font-size:1.1rem}
+  .far .tile.cur .big{font-size:min(8rem,calc(100cqh - 132px))}.far .tile:not(.cur) .big{font-size:1.4rem}
+}
+@container (max-height:380px){.tiles[style*="--cols:3"]{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles[style*="--cols:3"] .tile{padding-inline:9px}.tiles[style*="--cols:3"] .tile:not(.far *) .big{font-size:min(2.3rem,calc((100cqh/var(--rangs) - 6px)*.42))}}
+/* Trop de joueurs pour tout montrer : le score d'abord */
+@container (max-height:215px){.tile .sub:has(~ .lives),.tile .sub:has(~ .inn){display:none}}
+@container (max-height:215px){.tiles[style*="--rangs:3"] .sub,.tiles[style*="--rangs:3"] .legs{display:none}}
+@container (max-height:150px){.tile .sub,.tile .inn{display:none}}
+@media (max-height:740px) and (orientation:portrait){
+  body{padding-block:10px 8px}.game{gap:7px}.game .pad{gap:6px}
+  .game .key{min-height:42px;border-radius:12px}.keys{gap:6px}
+  .game .seg{padding:3px}.game .seg button{min-height:38px;padding:4px}
+  .game .icon{width:40px;height:40px}
+  .strip{padding:7px 12px;gap:3px}.dart{height:30px}
+  .far .hint{font-size:1.15rem}
+  /* Cricket : seuls 15 à 20 et le Bull comptent, le reste se note « Raté » */
+  .pad.cr .keys{grid-template-columns:repeat(6,1fr)}.pad.cr .key.dim{display:none}.pad.cr .key.wide,.pad.cr .key.wide+.key:last-child{grid-column:span 2}
+}
+@media (max-height:640px) and (orientation:portrait){.game .key{min-height:38px;font-size:1.2rem}.game .seg button{min-height:34px}.dboard{width:min(100%,38vh)}}
+@media (orientation:landscape) and (min-width:640px){.gboard{min-height:0}}
 </style>
 </head>
 <body>
@@ -687,7 +745,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.23';
+const APP_VERSION='3.24';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -703,7 +761,7 @@ function load(){
   DB.settings=Object.assign({},DEF_SETTINGS,DB.settings||{});
   DB.settings.sync=Object.assign({},DEF_SETTINGS.sync,DB.settings.sync||{});
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){toast('Mémoire du navigateur pleine : exportez une sauvegarde');}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){toast('Mémoire du navigateur pleine : fais une sauvegarde dans Réglages');}}
 function changed(){save();scheduleSync();}
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -711,7 +769,7 @@ const COLORS=['#d9453a','#3f9c68','#d99a2b','#3f7fc4','#8a63c4','#2fa3a0','#cf5b
 const MODES={
   x01:{name:'X01',glyph:'501',cls:'g-x01',desc:'301, 501 ou 701, en manches et sets. Handicap et équipes possibles.',teams:true},
   cricket:{name:'Cricket',glyph:'15-20',cls:'g-cricket',desc:'Fermer le 15 au 20 et le Bull. Variante cut-throat incluse.',teams:true},
-  killer:{name:'Killer',glyph:'K.O.',cls:'g-killer',desc:'Chacun son numéro. Devenez killer, puis éliminez les autres.'},
+  killer:{name:'Killer',glyph:'K.O.',cls:'g-killer',desc:'Chacun son numéro. Deviens killer, puis élimine les autres.'},
   shanghai:{name:'Shanghai',glyph:'S·D·T',cls:'g-shanghai',desc:'Un numéro par tour. Simple, double et triple en une volée : victoire.'},
   baseball:{name:'Baseball',glyph:'1-9',cls:'g-baseball',desc:'9 manches, une cible par manche. Le plus de points gagne.'},
   atc:{name:'Tour du cadran',glyph:'1→20',cls:'g-atc',desc:'Toucher chaque numéro dans l’ordre, de 1 à 20, puis le Bull.',train:true},
@@ -766,7 +824,7 @@ function celebrer(noms,egalite){
   const f=document.createElement('div');f.className='fete';f.setAttribute('role','status');
   const rayons=Array.from({length:12},(_,i)=>`<path d="M180 180 L${(180+200*Math.cos((i*30-4)*Math.PI/180)).toFixed(1)} ${(180+200*Math.sin((i*30-4)*Math.PI/180)).toFixed(1)} L${(180+200*Math.cos((i*30+4)*Math.PI/180)).toFixed(1)} ${(180+200*Math.sin((i*30+4)*Math.PI/180)).toFixed(1)} Z" fill="#ffc233" opacity=".28"/>`).join('');
   const coupe='<svg class="fete-coupe" viewBox="0 0 120 120" aria-hidden="true"><path d="M36 26H20v8a16 16 0 0 0 18 16" fill="none" stroke="#1d3557" stroke-width="5" stroke-linecap="round"/><path d="M84 26h16v8a16 16 0 0 1-18 16" fill="none" stroke="#1d3557" stroke-width="5" stroke-linecap="round"/><path d="M34 18h52v26a26 26 0 0 1-52 0z" fill="#ffc233" stroke="#1d3557" stroke-width="5" stroke-linejoin="round"/><path d="M60 28l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#fffdf8"/><rect x="53" y="70" width="14" height="14" fill="#ffc233" stroke="#1d3557" stroke-width="5"/><rect x="38" y="84" width="44" height="14" rx="4" fill="#e63946" stroke="#1d3557" stroke-width="5"/></svg>';
-  f.innerHTML=`<svg class="fete-rayons" viewBox="0 0 360 360" aria-hidden="true">${rayons}</svg><div class="fete-boite">${coupe}<div class="fete-titre">${egalite?'Égalité !':'Victoire !'}</div><div class="fete-noms">${noms.map(n=>String(n).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))).join(' & ')}</div><small>Touchez pour continuer</small></div>`;
+  f.innerHTML=`<svg class="fete-rayons" viewBox="0 0 360 360" aria-hidden="true">${rayons}</svg><div class="fete-boite">${coupe}<div class="fete-titre">${egalite?'Égalité !':'Victoire !'}</div><div class="fete-noms">${noms.map(n=>String(n).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))).join(' & ')}</div><small>Touche pour continuer</small></div>`;
   const cols=['#e63946','#ffc233','#219ebc','#2a9d8f','#8e5bd0','#fffdf8'];
   for(let i=0;i<70;i++){const c=document.createElement('i');c.style.left=Math.random()*100+'%';c.style.background=cols[i%cols.length];c.style.animationDuration=(1.8+Math.random()*1.6)+'s';c.style.animationDelay=(Math.random()*.8)+'s';f.appendChild(c);}
   let fini=false;const fermer=()=>{if(fini)return;fini=true;f.classList.add('fin');setTimeout(()=>f.remove(),300);};
@@ -777,7 +835,9 @@ function celebrer(noms,egalite){
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}}
 const player=id=>DB.players.find(p=>p.id===id);
 const initial=n=>(n.trim()[0]||'?').toUpperCase();
-const avatar=(p,cls='')=>`<span class="avatar ${cls}" style="--pc:${esc(p.color)}">${esc(initial(p.name))}</span>`;
+// Initiale claire sur les couleurs foncées, foncée sur les autres
+const fonce=c=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return false;const l=[16,8,0].map(d=>(parseInt(m[1],16)>>d&255)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*l[0]+.7152*l[1]+.0722*l[2]<.18;};
+const avatar=(p,cls='')=>`<span class="avatar ${cls}${fonce(p.color)?' fonce':''}" style="--pc:${esc(p.color)}">${esc(initial(p.name))}</span>`;
 const fmt=(x,d=1)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
 const plural=(n,w)=>n+' '+w+(n>1?'s':'');
@@ -822,6 +882,14 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 const CACHE=new Map();
 function cmp(m){let S=CACHE.get(m.id);if(!S){S=compute(m);CACHE.set(m.id,S);}return S;}
 
+/* ---------- Thème : Auto (suit le téléphone), Clair ou Sombre ---------- */
+const theme=()=>document.documentElement.dataset.theme||'auto';
+function choisirTheme(t){
+  if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
+  try{localStorage.setItem('fleches-theme',t);}catch(e){}
+  render();
+}
+
 /* ---------- Voix ---------- */
 function say(text){
   if(!DB.settings.voice||!text||!('speechSynthesis' in window))return;
@@ -864,8 +932,8 @@ function announce(g,S){
   }
   // annonce du joueur suivant
   const q=S.sd[S.cur],next=nm(S.thrower);
-  if((g.mode==='x01')&&q.started&&q.rem<=170&&hint(q.rem,3,!!g.opts.dOut))parts.push(next+', il vous reste '+q.rem+'.');
-  else if(g.mode==='finish')parts.push(next+', finissez '+g.opts.targets[S.round-1]+'.');
+  if((g.mode==='x01')&&q.started&&q.rem<=170&&hint(q.rem,3,!!g.opts.dOut))parts.push(next+', il te reste '+q.rem+'.');
+  else if(g.mode==='finish')parts.push(next+', finis '+g.opts.targets[S.round-1]+'.');
   else if(g.mode==='atc'&&ev.legWin===false&&sidesOf(g).length>1)parts.push(next+'.');
   else if(sidesOf(g).length>1&&g.mode!=='x01')parts.push('À '+next+'.');
   return parts.join(' ');
@@ -1086,7 +1154,7 @@ function setupView(){
     ${matchOpts()}
     ${togOpt('handicap',o,'Handicap','Un score de départ différent par joueur')}`;
   }else if(st.mode==='cricket'){
-    opts+=`${togOpt('cut',o,'Cut-throat','Vos points vont aux adversaires qui n’ont pas fermé. Le score le plus bas gagne.')}${matchOpts()}`;
+    opts+=`${togOpt('cut',o,'Cut-throat','Tes points vont aux adversaires qui n’ont pas fermé. Le score le plus bas gagne.')}${matchOpts()}`;
   }else if(st.mode==='atc'){
     opts+=togOpt('multi',o,'Double et triple avancent','Un double saute 2 numéros, un triple 3');
   }else if(st.mode==='countup'){
@@ -1094,7 +1162,7 @@ function setupView(){
   }else if(st.mode==='killer'){
     opts+=`<div class="stack"><span class="opt-label">Vies</span>${segOpt('lives',[3,5],o)}</div>
     ${togOpt('zone',o,'Zone complète','Simple = 1, double = 2, triple = 3. Sinon, seuls les doubles comptent.')}
-    <p class="note">Chaque joueur reçoit un numéro au hasard. Touchez <b>${o.zone?'3 fois votre numéro':'le double de votre numéro'}</b> pour devenir killer, puis visez ${o.zone?'les numéros':'les doubles'} des autres pour leur retirer des vies. Attention : un killer qui touche son propre numéro perd une vie. Le dernier en vie gagne.</p>`;
+    <p class="note">Chaque joueur reçoit un numéro au hasard. Touche <b>${o.zone?'3 fois ton numéro':'le double de ton numéro'}</b> pour devenir killer, puis vise ${o.zone?'les numéros':'les doubles'} des autres pour leur retirer des vies. Attention : un killer qui touche son propre numéro perd une vie. Le dernier en vie gagne.</p>`;
   }else if(st.mode==='shanghai'){
     opts+=`<div class="stack"><span class="opt-label">Nombre de tours</span>${segOpt('rounds',[7,10,20],o)}</div>
     <p class="note">Au tour 1 on vise le 1, au tour 2 le 2, etc. Seul le numéro du tour marque (simple, double ou triple). Simple + double + triple du numéro dans la même volée : <b>Shanghai</b>, victoire immédiate.</p>`;
@@ -1119,15 +1187,15 @@ function setupView(){
     if(teamsOK(st)){
       const k=st.sel.length/2;
       extra+=`<section class="card stack"><h2 class="sec">Équipes</h2><div class="teams">${Array.from({length:k},(_,t)=>`<div class="team"><b>Équipe ${String.fromCharCode(65+t)}</b>${[st.sel[t],st.sel[t+k]].map(id=>esc((player(id)||{}).name||'?')).join(' & ')}</div>`).join('')}</div>
-      <p class="muted small">Ordre de passage : ${st.sel.map(id=>esc((player(id)||{}).name)).join(' → ')}. Changez l’ordre de sélection ou mélangez pour refaire les équipes.</p></section>`;
-    }else extra+='<p class="note">Sélectionnez <b>4 ou 6 joueurs</b> pour jouer en équipes de deux.</p>';
+      <p class="muted small">Ordre de passage : ${st.sel.map(id=>esc((player(id)||{}).name)).join(' → ')}. Change l’ordre de sélection ou mélange pour refaire les équipes.</p></section>`;
+    }else extra+='<p class="note">Sélectionne <b>4 ou 6 joueurs</b> pour jouer en équipes de deux.</p>';
   }
   const valid=st.sel.length&&(!(m.teams&&o.teams)||teamsOK(st))&&(st.mode!=='killer'||st.sel.length>=2);
   return `<div class="top"><button class="icon" data-act="home" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">${m.name}</h1></div>
   <div class="main">
     <section class="card stack"><h2 class="sec">Réglages</h2>${opts}</section>
     <section class="card stack"><h2 class="sec">Joueurs (dans l’ordre de passage)</h2>
-      ${list||'<p class="muted">Aucun profil pour le moment. Ajoutez le premier joueur ci-dessous.</p>'}
+      ${list||'<p class="muted">Aucun profil pour le moment. Ajoute le premier joueur ci-dessous.</p>'}
       <div class="row2"><input type="text" id="qa-name" maxlength="20" placeholder="Nouveau joueur" autocomplete="off" aria-label="Nom du nouveau joueur"><button class="btn" data-act="quickadd">Ajouter</button></div>
       ${st.sel.length>1?'<button class="btn" data-act="shuffle">Mélanger l’ordre</button>':''}
     </section>${extra}
@@ -1147,14 +1215,14 @@ function rankingView(){
   const rows=DB.players.filter(q=>!(q.ext&&targets.has(q.id))).map(q=>({q,c:chiffres(q)})).filter(x=>x.c.games>0);
   if(!rows.length)return '';
   rows.sort((a,b)=>(b.c.wins-a.c.wins)||(b.c.avg-a.c.avg));
-  return `<section class="card stack"><h2 class="sec">Classement</h2><ol class="ranking">${rows.map(({q,c})=>`<li><button class="prow" data-act="player" data-id="${q.id}"><span class="grow">${esc(q.name)}${q.ext&&!q.hom?' <span class="muted small">(ami)</span>':''}</span><span class="pmeta">${plural(c.games,'partie')} · ${c.wins} victoire${c.wins>1?'s':''} · moy. ${fmt(c.avg)}</span></button></li>`).join('')}</ol></section>`;
+  return `<section class="card stack"><h2 class="sec">Classement</h2><ol class="ranking">${rows.map(({q,c})=>`<li><button class="prow" data-act="player" data-id="${q.id}"><span class="grow"><span class="pname ell">${esc(q.name)}${q.ext&&!q.hom?' <span class="muted small">(ami)</span>':''}</span><span class="pmeta">${plural(c.games,'partie')} · ${c.wins} victoire${c.wins>1?'s':''} · moy. ${fmt(c.avg)}</span></span></button></li>`).join('')}</ol></section>`;
 }
 function playersView(){
   let h=rankingView();
   if(sbUser){
     const amis=UI.liens||[];
     h+=`<section class="card stack"><h2 class="sec">Amis</h2>
-      <p class="muted small" style="margin:0">Entrez le code d’un ami : ses joueurs apparaissent directement ici et dans les parties.</p>
+      <p class="muted small" style="margin:0">Entre le code d’un ami : ses joueurs apparaissent directement ici et dans les parties.</p>
       <div class="row2"><input type="text" id="ami-code" maxlength="8" placeholder="Code de l’ami" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="btn green" data-act="ajout-ami">Ajouter</button></div>
       ${amis.length?amis.map(l=>`<div class="row2"><span class="grow small">${esc(l.label)}</span><button class="btn sm" data-act="delier" data-id="${esc(l.uid)}">Retirer</button></div>`).join(''):'<p class="muted small" style="margin:0">Aucun ami pour l’instant.</p>'}
     </section>`;
@@ -1165,7 +1233,7 @@ function playersView(){
     <div class="swatches" role="group" aria-label="Couleur">${COLORS.map(c=>`<button class="sw-c" style="--pc:${c}" data-act="pcolor" data-c="${c}" aria-label="Couleur ${c}" aria-pressed="${UI.pcolor===c}"></button>`).join('')}</div>
     <button class="btn green block" data-act="savep">Créer le profil</button></section>`;
   }
-  if(!DB.players.length&&!UI.addOpen)h+='<div class="card empty">Créez un profil par joueur pour suivre ses victoires, sa moyenne et ses records.</div>';
+  if(!DB.players.length&&!UI.addOpen)h+='<div class="card empty">Crée un profil par joueur pour suivre ses victoires, sa moyenne et ses records.</div>';
   h+=`<span class="champ-ico" style="margin:4px 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="p-search" placeholder="Rechercher un joueur" aria-label="Rechercher un joueur" autocomplete="off" enterkeyhint="search"></span>`;
   // Tri : d'abord le nombre de parties (décroissant), puis le nom (alphabétique)
   const triees=DB.players.map(p=>({p,s:statsFor(p.id)})).sort((a,b)=>(b.s.games-a.s.games)||a.p.name.localeCompare(b.p.name,'fr'));
@@ -1200,7 +1268,7 @@ function playerView(){
       <label class="f">Nom<input type="text" id="pn-edit" maxlength="20" value="${esc(p.name)}" autocomplete="off"></label>
       <div class="swatches" role="group" aria-label="Couleur">${COLORS.map(c=>`<button class="sw-c" style="--pc:${c}" data-act="ecolor" data-c="${c}" aria-label="Couleur ${c}" aria-pressed="${p.color===c}"></button>`).join('')}</div>
       <button class="btn green block" data-act="editp">Enregistrer</button>
-      ${sbUser?`<h3 class="opt-label">Lier ce joueur à un compte</h3><p class="muted small">Entrez le code de la personne : son compte est lié au vôtre et ce joueur prend son profil.</p>
+      ${sbUser?`<h3 class="opt-label">Lier ce joueur à un compte</h3><p class="muted small">Entre le code de la personne : son compte est lié au tien et ce joueur prend son profil.</p>
       <label class="f">Code du compte<input type="text" id="lien-code-j" maxlength="8" autocomplete="off" style="text-transform:uppercase"></label>
       <button class="btn block" data-act="linkcode">Lier avec ce code</button>`:''}
       ${(DB.players.some(q=>q.ext))?`<label class="f">Profil du compte lié<select id="lien-sel"><option value="">Aucun</option>${DB.players.filter(q=>q.ext).map(q=>`<option value="${q.id}" ${String(p.lien||'')===q.id?'selected':''}>${esc(q.name)}</option>`).join('')}</select></label><button class="btn block" data-act="linkp">Enregistrer le lien</button>`:''}
@@ -1261,40 +1329,48 @@ function settingsView(){
   const st=DB.settings,sy=st.sync;
   const persisted=UI.persisted;
   const inputs=[['keys','Touches'],['board','Cible'],['visit','Volée']];
+  const th=theme();
   return `<h2 class="sec">Réglages</h2>
+  <section class="card stack"><h2 class="sec">Thème</h2><div class="seg" role="group" aria-label="Thème">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-act="theme" data-k="${k}" aria-pressed="${th===k}">${l}</button>`).join('')}</div></section>
   <section class="card stack"><h2 class="sec">Pendant la partie</h2>
     <div class="stack"><span class="opt-label">Saisie par défaut</span><div class="seg">${inputs.map(([k,l])=>`<button data-act="set-input" data-k="${k}" aria-pressed="${st.input===k}">${l}</button>`).join('')}</div>
-    <span class="opt-sub">Touches : numéro + simple/double/triple. Cible : touchez la zone. Volée : tapez le total des 3 fléchettes (X01 et Count-up). Modifiable aussi en cours de partie.</span></div>
+    <span class="opt-sub">Touches : numéro + simple/double/triple. Cible : touche la zone. Volée : tape le total des 3 fléchettes (X01 et Count-up). Modifiable aussi en cours de partie.</span></div>
     <button class="tog" data-act="set-tog" data-k="far" aria-pressed="${!!st.far}"><span><span class="opt-label">Lisible de loin</span><span class="opt-sub">Score du joueur en énorme, pour un téléphone posé à 2 mètres</span></span><span class="sw"></span></button>
     <button class="tog" data-act="set-tog" data-k="voice" aria-pressed="${!!st.voice}"><span><span class="opt-label">Annonce vocale</span><span class="opt-sub">Le score de chaque volée et le reste à finir, comme à la télé</span></span><span class="sw"></span></button>
     ${'speechSynthesis' in window?'<button class="btn sm" data-act="voice-test">Tester la voix</button>':'<p class="muted small">La synthèse vocale n’est pas disponible sur ce navigateur.</p>'}
   </section>
   <section class="card stack"><h2 class="sec">Stockage</h2>
-    <p class="small">${persisted===true?'<b class="win">Protégé</b> : le navigateur ne videra pas les données de l’appli.':persisted===false?'<b style="color:var(--amber)">Non protégé</b> : le navigateur peut effacer les données s’il manque de place (surtout sur iPhone si l’appli n’est pas ouverte pendant des semaines).':'Le navigateur ne permet pas de vérifier la protection des données.'}</p>
-    ${persisted===false?'<button class="btn sm" data-act="persist">Demander la protection</button><p class="muted small">Sur iPhone, ajoutez l’appli à l’écran d’accueil : c’est ce qui protège le mieux les données.</p>':''}
+    <p class="small">${persisted===true?'<b class="win">Protégé</b> : le navigateur ne videra pas les données de l’appli.':persisted===false?'<b class="laiton">Non protégé</b> : le navigateur peut effacer les données s’il manque de place (surtout sur iPhone si l’appli n’est pas ouverte pendant des semaines).':'Le navigateur ne permet pas de vérifier la protection des données.'}</p>
+    ${persisted===false?'<button class="btn sm" data-act="persist">Demander la protection</button><p class="muted small">Sur iPhone, ajoute l’appli à l’écran d’accueil : c’est ce qui protège le mieux les données.</p>':''}
+  </section>
+  <section class="card stack"><h2 class="sec">Sauvegarde</h2>
+    <p class="muted small">Un fichier avec tes joueurs et tes parties, à garder où tu veux. Le restaurer ajoute ce qui manque, sans rien effacer.</p>
+    <div class="row2 wrap"><button class="btn sm grow" data-act="sauver">Enregistrer un fichier</button><button class="btn sm grow" data-act="restaurer">Restaurer</button></div>
   </section>
   <section class="card stack"><h2 class="sec">Compte et synchronisation</h2>
     ${sbUser?`<p class="small">Connecté : <b>${esc(sbUser.email||'')}</b></p>
-    <p class="muted small">Vos parties sont sauvegardées en ligne et reprises sur vos autres appareils.</p>
+    <p class="muted small">Tes parties sont sauvegardées en ligne et reprises sur tes autres appareils.</p>
     <button class="btn green block" data-act="sync">Synchroniser maintenant</button>
-    <button class="btn block" data-act="acc-out">Se déconnecter</button>`
+    <button class="btn block" data-act="acc-out">Se déconnecter</button>
+    <button class="btn block danger" data-act="acc-suppr">Supprimer mon compte</button>`
     :codeAttendu()?`<p class="small">E-mail envoyé à <b>${esc(codeAttendu())}</b>. Il contient un code à recopier ici.</p>
     <button class="btn green block" data-act="acc-code">Entrer mon code</button>
     <button class="btn block" data-act="acc-autre">Changer d’adresse</button>`
-    :`<p class="muted small">Le compte est optionnel. Il sauvegarde vos parties en ligne et les retrouve sur vos autres appareils. Aucune donnée n’est vendue.</p>
-    <label class="f">Adresse e-mail<span class="champ-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input type="email" id="acc-mail" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="email" placeholder="vous@exemple.fr"></span></label>
+    :`<p class="muted small">Le compte est optionnel. Il sauvegarde tes parties en ligne et les retrouve sur tes autres appareils. Aucune donnée n’est vendue.</p>
+    <label class="f">Adresse e-mail<span class="champ-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input type="email" id="acc-mail" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="email" placeholder="toi@exemple.fr"></span></label>
     <button class="btn green block" data-act="acc-login">Recevoir mon code de connexion</button>`}
     <p class="muted small" id="acc-status">${sy.last?'Dernière synchronisation : '+dateFmt(sy.last):'Jamais synchronisé.'}</p>
+    <a class="lien-c" href="confidentialite.html">Confidentialité : ce qui est enregistré, et où</a>
     ${sbUser?`<h3 class="opt-label">Partage</h3>
-    <button class="tog" data-act="partage" aria-pressed="${!!UI.partage}"><span><span class="opt-label">Partager mon historique avec mes amis</span><span class="opt-sub">Désactivé : vos amis ne voient que vos statistiques simples</span></span><span class="sw"></span></button>
-    <h3 class="opt-label">Votre code</h3>
+    <button class="tog" data-act="partage" aria-pressed="${!!UI.partage}"><span><span class="opt-label">Partager mon historique avec mes amis</span><span class="opt-sub">Désactivé : tes amis ne voient que tes statistiques simples</span></span><span class="sw"></span></button>
+    <h3 class="opt-label">Ton code</h3>
     <p><b>${esc(UI.monCode||'…')}</b></p>
-    <p class="muted small">Donnez ce code à une personne pour lier vos statistiques. Un lien se fait dans les deux sens.</p>
+    <p class="muted small">Donne ce code à une personne pour lier vos statistiques. Un lien se fait dans les deux sens.</p>
     <label class="f">Code d’un autre compte<input type="text" id="lien-code" maxlength="8" autocomplete="off" style="text-transform:uppercase"></label>
     <button class="btn block" data-act="lier-code">Lier ce compte</button>
     ${(UI.liens||[]).length?(UI.liens||[]).map(l=>`<div class="row2"><span class="grow small">${esc(l.label)}</span><button class="btn sm" data-act="delier" data-id="${esc(l.uid)}">Retirer</button></div>`).join(''):'<p class="muted small">Aucun compte lié.</p>'}`:''}
   </section>
-  ${estInstallee()?'':`<section class="card stack"><h2 class="sec">Installer l’appli</h2><p class="muted small">Ajoutez l’appli à l’écran d’accueil : elle s’ouvre comme une application et marche hors connexion.</p><button class="btn green block" data-act="installer">Installer l’appli</button></section>`}
+  ${estInstallee()?'':`<section class="card stack"><h2 class="sec">Installer l’appli</h2><p class="muted small">Ajoute l’appli à l’écran d’accueil : elle s’ouvre comme une application et marche hors connexion.</p><button class="btn green block" data-act="installer">Installer l’appli</button></section>`}
   <a class="card prow" href="https://tiroirdeshabitudes.com/carnet/?appli=flechettes" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="grow"><b>Le Carnet</b><span class="pmeta" style="display:block">Règles du 501, finishs et conseils</span></span><span aria-hidden="true">›</span></a>
   ${TIROIR}<p class="muted small" style="text-align:center">Fléchettes, version ${APP_VERSION}</p>`;
 }
@@ -1379,7 +1455,9 @@ function gameView(){
     cells+=`<div class="cc n">Pts</div>`+S.sd.map((q,s)=>`<div class="cc sc ${s===S.cur?'cur':''}" style="--pc:${col(s)}">${q.score}</div>`).join('');
     board=`<div class="cricket" style="--np:${ns}">${cells}</div>`;
   }else{
-    board='<div class="tiles">'+sides.map((_,s)=>{
+    // Petit écran : trois colonnes à partir de cinq scores, pour tout voir sans faire défiler
+    const cols=ns===1?1:ns<5?2:3;
+    board=`<div class="tiles" style="--cols:${cols};--rangs:${Math.ceil(ns/cols)}">`+sides.map((_,s)=>{
       const q=S.sd[s],ip=sides[s].map(i=>S.ind[i]);
       const sumAvg=()=>{const d=ip.reduce((a,x)=>a+x.darts,0),p=ip.reduce((a,x)=>a+x.points,0);return d?p/d*3:0;};
       let big='',sub='',extra='',cls='';
@@ -1390,7 +1468,7 @@ function gameView(){
         big=q.idx>20?'Bull':q.idx;sub=`Cible · ${q.darts} fl.`;
         extra=`<div class="bar"><i style="width:${Math.min(100,(q.idx-1)/21*100)}%"></i></div>`;
       }else if(g.mode==='killer'){
-        big=q.num;sub=q.out?'Éliminé':q.killer?'Killer':o.zone?`Charge ${q.charge}/3`:'Touchez le double '+q.num;
+        big=q.num;sub=q.out?'Éliminé':q.killer?'Killer':o.zone?`Charge ${q.charge}/3`:'Touche le double '+q.num;
         extra=`<span class="lives" aria-label="${plural(q.lives,'vie')}">${Array.from({length:o.lives},(_,j)=>`<i class="${j<q.lives?'':'x'}"></i>`).join('')}</span>${q.killer&&!q.out?'<span class="tag red">KILLER</span>':''}`;
         if(q.out)cls='out';
       }else if(g.mode==='shanghai'){
@@ -1416,25 +1494,25 @@ function gameView(){
   }else if(g.mode==='finish'){
     const tg=o.targets[Math.min(S.round,o.targets.length)-1];
     const hs=hint(S.turn.length?cq.rem:tg,3-S.turn.length,true);
-    line2=`<div class="hint">Finissez <em>${tg}</em>${S.turn.length?' · reste '+cq.rem:''}${hs?` <span class="muted small">(${hs.map(lab).join(' · ')})</span>`:''}</div>`;
+    line2=`<div class="hint">Finis <em>${tg}</em>${S.turn.length?' · reste '+cq.rem:''}${hs?` <span class="muted small">(${hs.map(lab).join(' · ')})</span>`:''}</div>`;
   }else if(g.mode==='atc'){
-    line2=`<div class="hint">Visez le <em>${cq.idx>20?'Bull':cq.idx}</em></div>`;
+    line2=`<div class="hint">Vise le <em>${cq.idx>20?'Bull':cq.idx}</em></div>`;
   }else if(g.mode==='countup'){
     line2=`<div class="muted small">Volée en cours : ${plural(S.turnScore,'point')}</div>`;
   }else if(g.mode==='shanghai'){
-    line2=`<div class="hint">Visez le <em>${Math.min(S.round,o.rounds)}</em> <span class="muted small">· volée : ${S.turnScore}</span></div>`;
+    line2=`<div class="hint">Vise le <em>${Math.min(S.round,o.rounds)}</em> <span class="muted small">· volée : ${S.turnScore}</span></div>`;
   }else if(g.mode==='baseball'){
-    line2=`<div class="hint">Visez le <em>${S.round<=9?S.round:'Bull'}</em> <span class="muted small">· volée : ${S.turnScore}</span></div>`;
+    line2=`<div class="hint">Vise le <em>${S.round<=9?S.round:'Bull'}</em> <span class="muted small">· volée : ${S.turnScore}</span></div>`;
   }else if(g.mode==='killer'){
-    line2=cq.killer?`<div class="hint">Killer : visez ${o.zone?'les numéros':'les doubles'} <em>${S.sd.filter((q,j)=>j!==S.cur&&!q.out).map(q=>q.num).join(', ')}</em></div>`
-      :`<div class="hint">Touchez ${o.zone?'le':'le double'} <em>${cq.num}</em> pour devenir killer</div>`;
+    line2=cq.killer?`<div class="hint">Killer : vise ${o.zone?'les numéros':'les doubles'} <em>${S.sd.filter((q,j)=>j!==S.cur&&!q.out).map(q=>q.num).join(', ')}</em></div>`
+      :`<div class="hint">Touche ${o.zone?'le':'le double'} <em>${cq.num}</em> pour devenir killer</div>`;
   }
   const chips=Array.from({length:3},(_,i)=>{const d=S.turn[i];return `<span class="dart ${d?'f':''}">${d?lab(d):''}</span>`;}).join('');
   const strip=`<div class="strip"><div class="l1"><span class="nm" style="display:flex;align-items:center;gap:8px;font-weight:700;min-width:0"><span class="dot" style="--pc:${esc(cp.color)}"></span><span class="ell">${esc(cp.name)}</span></span><span class="darts" aria-label="Fléchettes de la volée">${chips}</span></div>${line2}</div>`;
   const im=inputMode(g,S);
   let pad='';
   if(im==='board'){
-    pad=`<div class="pad"><div class="bwrap">${boardSVG(classicPaint,true,'Cible : touchez la zone atteinte')}</div>
+    pad=`<div class="pad"><div class="bwrap">${boardSVG(classicPaint,true,'Cible : touche la zone atteinte')}</div>
       <div class="keys k3"><button class="key wide miss" data-act="key" data-n="0">Raté</button><button class="key wide" data-act="key" data-n="0" data-x="3" ${S.turn.length?'disabled':''}>3 ratés</button><button class="key" data-act="undo" aria-label="Annuler la dernière fléchette" ${g.darts.length?'':'disabled'}>↶</button></div></div>`;
   }else if(im==='visit'){
     const v=UI.visit;
@@ -1448,7 +1526,7 @@ function gameView(){
       const dim=(g.mode==='cricket'&&n<15)||(g.mode==='shanghai'&&n!==S.round)||(g.mode==='baseball'&&n!==S.round)||(g.mode==='atc'&&cq.idx<=20&&n!==cq.idx);
       nums.push(`<button class="key num ${dim?'dim':''}" data-act="key" data-n="${n}">${n}</button>`);
     }
-    pad=`<div class="pad" data-m="${UI.mult}">
+    pad=`<div class="pad${g.mode==='cricket'?' cr':''}" data-m="${UI.mult}">
       <div class="seg">${[[1,'Simple'],[2,'Double'],[3,'Triple']].map(([m,l])=>`<button data-act="mult" data-m="${m}" aria-pressed="${UI.mult===m}">${l}</button>`).join('')}</div>
       <div class="keys">${nums.join('')}
         <button class="key wide miss" data-act="key" data-n="0">Raté</button>
@@ -1552,6 +1630,7 @@ function render(){
   if(m2)m2.scrollTop=sm;
   if(g2)g2.scrollTop=sg;
   keepAwake(UI.screen==='game');
+  bientotRetour();
 }
 
 /* ---------- Actions de jeu ---------- */
@@ -1580,7 +1659,7 @@ function startGame(){
   save();UI.screen='game';UI.mult=1;UI.visit='';UI.askDarts=null;render();
   if(st.mode==='killer')toast('Numéros : '+pl.map((p,i)=>p.name+' '+o.numbers[i]).join(' · '),4500);
   const S=compute(DB.current);
-  if(st.mode==='finish')say(pl[0].name+', finissez '+o.targets[0]+'.');
+  if(st.mode==='finish')say(pl[0].name+', finis '+o.targets[0]+'.');
   else say('Le jeu commence. À '+pl[S.thrower].name+'.');
 }
 function pushEntry(d){
@@ -1636,7 +1715,7 @@ function recordMatch(){
 function validName(v){return v.trim().replace(/\s+/g,' ').slice(0,20);}
 function addPlayer(name,color){
   const n=validName(name);
-  if(!n){toast('Entrez un nom');return null;}
+  if(!n){toast('Entre un nom');return null;}
   if(DB.players.some(p=>(p.brut||p.name).toLowerCase()===n.toLowerCase())){toast('Ce nom existe déjà');return null;}
   const p={id:uid(),name:n,color:color||COLORS[DB.players.length%COLORS.length],upd:Date.now()};
   DB.players.push(p);changed();return p;
@@ -1657,6 +1736,27 @@ function unpackDarts(s){
 }
 function exportObj(){
   return {app:'fleches',version:2,players:DB.players.filter(p=>!p.ext),matches:DB.matches.filter(m=>!m.ext).map(m=>Object.assign({},m,{darts:packDarts(m.darts)})),deleted:DB.deleted,alias:DB.alias};
+}
+async function sauvegarder(){
+  const nom='flechettes-'+new Date().toLocaleDateString('sv-SE')+'.json';
+  const f=new File([JSON.stringify(exportObj())],nom,{type:'application/json'});
+  // Sur iPhone, l'appli installée ne sait pas télécharger : on passe par la feuille de partage (Enregistrer dans Fichiers)
+  if(estIos()&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});}catch(e){if(e.name!=='AbortError')toast('Sauvegarde impossible');}return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nom;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast('Fichier enregistré : '+nom,3500);
+}
+function restaurer(){
+  const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+  i.onchange=async()=>{
+    const f=i.files&&i.files[0];if(!f)return;
+    try{
+      const d=JSON.parse(await f.text());if(!d||d.app!=='fleches')throw new Error('format');
+      // Ce qui a été supprimé ou fusionné depuis la sauvegarde le reste
+      const r=mergeData({players:d.players,matches:d.matches});scheduleSync();render();
+      toast(r.np||r.nm?'Restauré : '+plural(r.np,'joueur')+' et '+plural(r.nm,'partie'):'Tout était déjà là',3500);
+    }catch(e){toast('Ce fichier n’est pas une sauvegarde de Fléchettes',3500);}
+  };
+  i.click();
 }
 function resolveAlias(id){let k=0;while(DB.alias[id]&&k++<20)id=DB.alias[id];return id;}
 function applyAliases(){
@@ -1699,7 +1799,7 @@ const SB_URL='https://hixtbrwowdwakgfgfudy.supabase.co';
 const SB_KEY='sb_publishable_KYvGRMUD-PLFOS8tV37jYw_qSRP4pxc';
 let sb=null,sbUser=null,syncTimer=null,syncing=false,accBusy=false;
 async function getSB(){
-  if(!sb){const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');sb=m.createClient(SB_URL,SB_KEY);}
+  if(!sb){const m=await import('./vendor/supabase.js');sb=m.createClient(SB_URL,SB_KEY);}
   return sb;
 }
 function setAccStatus(t){const el=document.getElementById('acc-status');if(el)el.textContent=t;}
@@ -1814,8 +1914,8 @@ const estIos=()=>/iPhone|iPod/.test(navigator.userAgent)||estIpad();
 const navInterne=()=>/FBAN|FBAV|Instagram|Line\/|GSA\/|Snapchat|LinkedInApp/.test(navigator.userAgent);
 const partageEnHaut=()=>estIpad()||/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
 function guideIos(){
-  if(navInterne())return '<p style="margin:0">Cette page est ouverte dans une autre appli. Ouvrez-la d’abord dans Safari : touchez le menu ⋯ puis « Ouvrir dans Safari ».</p>';
-  return '<ol class="guide-ios"><li><span class="n">1</span><span>Touchez le bouton <b>Partager</b> <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> '+(partageEnHaut()?'en haut à droite':'en bas de l’écran')+'.</span></li><li><span class="n">2</span><span>Faites défiler et touchez <b>« Sur l’écran d’accueil »</b> <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>.</span></li><li><span class="n">3</span><span>Touchez <b>Ajouter</b> : l’appli apparaît sur votre écran d’accueil.</span></li></ol>';
+  if(navInterne())return '<p style="margin:0">Cette page est ouverte dans une autre appli. Ouvre-la d’abord dans Safari : touche le menu ⋯ puis « Ouvrir dans Safari ».</p>';
+  return '<ol class="guide-ios"><li><span class="n">1</span><span>Touche le bouton <b>Partager</b> <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> '+(partageEnHaut()?'en haut à droite':'en bas de l’écran')+'.</span></li><li><span class="n">2</span><span>Fais défiler et touche <b>« Sur l’écran d’accueil »</b> <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>.</span></li><li><span class="n">3</span><span>Touche <b>Ajouter</b> : l’appli apparaît sur ton écran d’accueil.</span></li></ol>';
 }
 function flecheIos(parent){
   if(navInterne())return;
@@ -1837,10 +1937,10 @@ function codeAttendu(){
 function oublierCode(){try{localStorage.removeItem(CODE_CLE);}catch(e){}}
 function erreurConnexion(e){
   const c=(e&&e.code)||'';
-  if(c==='otp_expired')return 'Ce code n’est pas le bon, ou il a expiré. Vérifiez-le, ou demandez un nouvel e-mail.';
-  if(c==='over_email_send_rate_limit'||c==='over_request_rate_limit'||(e&&e.status===429))return 'Trop de demandes à la suite. Attendez une minute, puis réessayez.';
+  if(c==='otp_expired')return 'Ce code n’est pas le bon, ou il a expiré. Vérifie-le, ou demande un nouvel e-mail.';
+  if(c==='over_email_send_rate_limit'||c==='over_request_rate_limit'||(e&&e.status===429))return 'Trop de demandes à la suite. Attends une minute, puis réessaie.';
   if(c==='email_address_invalid'||c==='validation_failed')return 'Cette adresse e-mail n’est pas valable.';
-  if(!navigator.onLine)return 'Pas de réseau pour l’instant. Réessayez une fois connecté à Internet.';
+  if(!navigator.onLine)return 'Pas de réseau pour l’instant. Réessaie une fois connecté à Internet.';
   return 'Connexion impossible : '+((e&&e.message)||'réseau');
 }
 async function envoyerConnexion(m){
@@ -1852,8 +1952,8 @@ async function envoyerConnexion(m){
 function fenetreCode(){
   const m=codeAttendu();
   if(DEMANDE_INSTALL||sbUser||!m||document.querySelector('.overlay[data-k=code]'))return;
-  const f=ouvrirFond(`<h2>Entrez votre code</h2>
-    <p class="muted small" style="margin:0">E-mail envoyé à <b>${esc(m)}</b>. ${estIos()&&estInstallee()?'Recopiez ici le code qu’il contient. Son lien, lui, s’ouvrirait dans Safari.':'Recopiez ici le code qu’il contient, ou ouvrez son lien sur cet appareil.'}</p>
+  const f=ouvrirFond(`<h2>Entre ton code</h2>
+    <p class="muted small" style="margin:0">E-mail envoyé à <b>${esc(m)}</b>. ${estIos()&&estInstallee()?'Recopie ici le code qu’il contient. Son lien, lui, s’ouvrirait dans Safari.':'Recopie ici le code qu’il contient, ou ouvre son lien sur cet appareil.'}</p>
     <form class="stack" novalidate>
       <input type="text" id="c-code" class="champ-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Code reçu" aria-label="Code reçu par e-mail" aria-describedby="c-note">
       <p class="small" id="c-note" role="alert" style="margin:0"></p>
@@ -1867,7 +1967,7 @@ function fenetreCode(){
     ev.preventDefault();
     if(go.disabled)return;
     const code=champ.value.replace(/\D/g,'');
-    if(code.length<6){note.textContent='Recopiez tous les chiffres du code.';champ.focus();return;}
+    if(code.length<6){note.textContent='Recopie tous les chiffres du code.';champ.focus();return;}
     go.disabled=true;note.textContent='Vérification…';
     try{
       const c=await getSB();
@@ -1902,11 +2002,11 @@ function showWelcome(){
   if(DEMANDE_INSTALL)return;
   if(sbUser||reporte('fleches-welcome-reporte')||document.querySelector('.overlay[data-k=welcome]'))return;
   const f=ouvrirFond(`
-    <h2>Gardez vos parties sur tous vos appareils</h2>
-    <ul class="muted small" style="margin:0;padding-left:18px"><li>Vos joueurs et leur historique</li><li>Le classement entre amis</li></ul>
+    <h2>Garde tes parties sur tous tes appareils</h2>
+    <ul class="muted small" style="margin:0;padding-left:18px"><li>Tes joueurs et leur historique</li><li>Le classement entre amis</li></ul>
     <p class="muted small" style="margin:0">Connexion par e-mail, sans mot de passe. Gratuit, et l'appli marche aussi sans compte.</p>
-    <label class="f">Votre nom de joueur<input type="text" id="w-nom" maxlength="20" autocomplete="nickname" placeholder="Votre prénom ou pseudo"></label>
-    <label class="f">Adresse e-mail<span class="champ-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input type="email" id="w-mail" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="email" placeholder="vous@exemple.fr"></span></label>
+    <label class="f">Ton nom de joueur<input type="text" id="w-nom" maxlength="20" autocomplete="nickname" placeholder="Ton prénom ou pseudo"></label>
+    <label class="f">Adresse e-mail<span class="champ-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input type="email" id="w-mail" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="email" placeholder="toi@exemple.fr"></span></label>
     <button class="btn green block" data-w="go">Recevoir mon code</button>
     <p class="muted small" id="w-note" style="margin:0"></p>
     <button class="btn block" data-w="later">Plus tard</button>`,'Connexion','welcome',()=>reporter('fleches-welcome-reporte'));
@@ -1915,8 +2015,8 @@ function showWelcome(){
     if(b.dataset.w==='later'){reporter('fleches-welcome-reporte');fermerFond(f);return;}
     const note=f.querySelector('#w-note'),m=(f.querySelector('#w-mail').value||'').trim();
     const nom=validName(f.querySelector('#w-nom').value||'');
-    if(!nom){note.textContent='Entrez votre nom de joueur';return;}
-    if(!/^\S+@\S+\.\S+$/.test(m)){note.textContent='Entrez une adresse e-mail valable';return;}
+    if(!nom){note.textContent='Entre ton nom de joueur';return;}
+    if(!/^\S+@\S+\.\S+$/.test(m)){note.textContent='Entre une adresse e-mail valable';return;}
     try{localStorage.setItem('fleches-pseudo-attente',nom);}catch(e){}
     b.disabled=true;note.textContent='Envoi…';
     try{await envoyerConnexion(m);fermerFond(f);render();fenetreCode();}
@@ -1930,9 +2030,9 @@ function afficherInstall(force){
   if(!force&&(reporte('fleches-install-reporte')||document.querySelector('.overlay')))return;
   const iphone=!installPrompt&&estIphone();
   if(!installPrompt&&!iphone&&!force)return;
-  const texte=installPrompt?'<p class="muted small" style="margin:0">Ajoutez l’appli sur l’écran d’accueil pour l’ouvrir en un geste, même hors connexion.</p>'
+  const texte=installPrompt?'<p class="muted small" style="margin:0">Ajoute l’appli sur l’écran d’accueil pour l’ouvrir en un geste, même hors connexion.</p>'
     :iphone?guideIos()
-    :'<p class="muted small" style="margin:0">Dans le menu ⋮ du navigateur, choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ». Après une désinstallation, le navigateur peut mettre un moment avant de proposer à nouveau l’installation automatiquement.</p>';
+    :'<p class="muted small" style="margin:0">Dans le menu ⋮ du navigateur, choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ». Après une désinstallation, le navigateur peut mettre un moment avant de proposer à nouveau l’installation automatiquement.</p>';
   const f=ouvrirFond(`<h2>Installer l’appli</h2>${texte}
     ${installPrompt?'<button class="btn green block" data-i="oui">Installer</button>':''}
     <button class="btn block" data-i="non">${force?'Fermer':'Plus tard'}</button>`,'Installer l’application','install',()=>reporter('fleches-install-reporte'));
@@ -1963,7 +2063,7 @@ function appliquerMoi(nom){
   if(!q)return false;
   DB.players.forEach(x=>{if(!x.ext){const was=!!x.moi;x.moi=x.id===q.id;if(was!==x.moi)x.upd=Date.now();}});
   changed();render();
-  toast('Votre joueur : '+q.name);
+  toast('Ton joueur : '+q.name);
   return true;
 }
 // Homonymes : un joueur d'un ami qui porte le même nom qu'un de mes joueurs
@@ -1992,8 +2092,8 @@ function proposerHomonymes(){
   if(!h)return;
   const {q,x}=h;
   const f=ouvrirFond(`<h2>Même personne ?</h2>
-    <p style="margin:0">Vous avez déjà un joueur « ${esc(q.name)} », et votre ami arrive avec un joueur du même nom.</p>
-    <p class="muted small" style="margin:0">Si c’est la même personne, les parties jouées chez vous et les siennes sont réunies dans les mêmes statistiques.</p>
+    <p style="margin:0">Tu as déjà un joueur « ${esc(q.name)} », et ton ami arrive avec un joueur du même nom.</p>
+    <p class="muted small" style="margin:0">Si c’est la même personne, les parties jouées chez toi et les siennes sont réunies dans les mêmes statistiques.</p>
     <button class="btn green block" data-n="meme">Oui, c’est la même personne</button>
     <button class="btn block" data-n="autre">Non, ce sont deux personnes</button>`,'Même personne ?','homonyme');
   f.addEventListener('click',ev=>{
@@ -2001,15 +2101,15 @@ function proposerHomonymes(){
     if(b.dataset.n==='meme'){q.lien=x.id;q.upd=Date.now();}
     else{vus.push(q.id+'|'+x.id);DB.settings.homonymes=vus;}
     marquerHomonymes();changed();render();fermerFond(f);
-    toast(b.dataset.n==='meme'?'Joueurs réunis : '+q.name:'Le joueur de votre ami s’affiche « '+x.name+' »',3500);
+    toast(b.dataset.n==='meme'?'Joueurs réunis : '+q.name:'Le joueur de ton ami s’affiche « '+x.name+' »',3500);
     setTimeout(proposerHomonymes,400);
   });
 }
 function demanderNomMoi(){
   if(document.querySelector('.overlay[data-k=nom]'))return;
   const f=ouvrirFond(`
-    <h2>Votre nom de joueur</h2>
-    <p class="muted small" style="margin:0">Ce nom sera votre joueur dans l’appli. Vos statistiques et votre historique seront à ce nom.</p>
+    <h2>Ton nom de joueur</h2>
+    <p class="muted small" style="margin:0">Ce nom sera ton joueur dans l’appli. Tes statistiques et ton historique seront à ce nom.</p>
     <label class="f">Nom<input type="text" id="nom-moi" maxlength="20" autocomplete="nickname"></label>
     <button class="btn green block" data-n="ok">Valider</button>
     <button class="btn block" data-n="plus">Plus tard</button>`,'Nom de joueur','nom');
@@ -2053,16 +2153,16 @@ async function initAccount(){
 async function accSendLink(){
   const el=document.getElementById('acc-mail');
   const m=((el&&el.value)||'').trim();
-  if(!/^\S+@\S+\.\S+$/.test(m)){toast('Entrez une adresse e-mail valable');return;}
+  if(!/^\S+@\S+\.\S+$/.test(m)){toast('Entre une adresse e-mail valable');return;}
   if(accBusy)return;accBusy=true;setAccStatus('Envoi…');
   try{await envoyerConnexion(m);render();fenetreCode();}
   catch(e){setAccStatus(erreurConnexion(e));}
   finally{accBusy=false;}
 }
 async function accLier(code){
-  if(!sbUser){toast('Connectez-vous d’abord');return;}
+  if(!sbUser){toast('Connecte-toi d’abord');return;}
   const k=String(code||'').trim().toUpperCase();
-  if(!k){toast('Entrez un code');return;}
+  if(!k){toast('Entre un code');return;}
   try{
     const cl=await getSB();
     const {data:autre,error}=await cl.rpc('flechettes_lier',{p_code:k});
@@ -2102,12 +2202,38 @@ async function accDelier(uid_){
   CACHE.clear();save();render();toast('Compte retiré');
 }
 async function accPartage(v){
-  try{const cl=await getSB();const {error}=await cl.from('flechettes_comptes').update({partage:v}).eq('user_id',sbUser.id);if(error)throw error;toast(v?'Historique partagé avec vos amis':'Historique privé');}
+  try{const cl=await getSB();const {error}=await cl.from('flechettes_comptes').update({partage:v}).eq('user_id',sbUser.id);if(error)throw error;toast(v?'Historique partagé avec tes amis':'Historique privé');}
   catch(e){UI.partage=!v;render();toast('Réglage impossible : '+(e.message||'erreur'),3500);}
 }
 async function accSignOut(){
   try{const c=await getSB();await c.auth.signOut();}catch(e){}
   sbUser=null;DB.players=DB.players.filter(p=>!p.ext);DB.matches=DB.matches.filter(m=>!m.ext);UI.liens=[];CACHE.clear();save();render();toast('Déconnecté. Les parties restent sur cet appareil.');
+}
+
+// Le compte est commun aux applis du Tiroir : le supprimer efface aussi les données en ligne des deux autres
+function supprimerCompte(){
+  if(!sbUser)return;
+  const f=ouvrirFond(`<h2>Supprimer mon compte</h2>
+    <p style="margin:0">Ton compte <b>${esc(sbUser.email||'')}</b> sert à toutes les applis du Tiroir des Habitudes. Le supprimer efface aussi ce que <b>Séances poids du corps et Score de jeux</b> ont enregistré en ligne.</p>
+    <p class="muted small" style="margin:0">Tes amis ne verront plus ton profil. Les parties gardées sur cet appareil restent ici. C’est définitif.</p>
+    <p class="small" id="s-note" role="alert" style="margin:0"></p>
+    <button class="btn block danger" data-s="oui">Supprimer définitivement</button>
+    <button class="btn block" data-s="non">Garder mon compte</button>`,'Supprimer mon compte','suppr');
+  f.addEventListener('click',async ev=>{
+    const b=ev.target.closest('[data-s]');if(!b)return;
+    if(b.dataset.s==='non'){fermerFond(f);return;}
+    const note=f.querySelector('#s-note');b.disabled=true;note.textContent='Suppression…';
+    try{
+      while(syncing)await new Promise(r=>setTimeout(r,200));
+      clearTimeout(syncTimer);
+      const c=await getSB(),{error}=await c.rpc('delete_my_account');if(error)throw error;
+      // La session n'existe plus côté serveur : on l'oublie seulement ici
+      try{await c.auth.signOut({scope:'local'});}catch(e){}
+      sbUser=null;UI.monCode=null;UI.partage=false;UI.liens=[];
+      DB.players=DB.players.filter(p=>!p.ext);DB.matches=DB.matches.filter(m=>!m.ext);DB.settings.sync.last=0;CACHE.clear();
+      save();fermerFond(f);render();toast('Ton compte est supprimé. Tes parties restent sur cet appareil.',4000);
+    }catch(e){note.textContent=navigator.onLine?'Suppression impossible : '+((e&&e.message)||'réseau'):'Pas de réseau pour l’instant. Réessaie une fois connecté à Internet.';b.disabled=false;}
+  });
 }
 
 /* ---------- Stockage persistant ---------- */
@@ -2191,12 +2317,12 @@ $app.addEventListener('click',e=>{
     case 'editp':{
       const p=player(UI.playerId);
       const n=validName(document.getElementById('pn-edit').value);
-      if(!n){toast('Entrez un nom');break;}
+      if(!n){toast('Entre un nom');break;}
       if(DB.players.some(q=>q.id!==p.id&&(q.brut||q.name).toLowerCase()===n.toLowerCase())){toast('Ce nom existe déjà');break;}
       p.name=n;p.upd=Date.now();changed();toast('Profil enregistré');render();break;}
     case 'mergep':{
       const sel=document.getElementById('merge-into'),dst=sel&&sel.value;
-      if(!dst){toast('Choisissez le profil à garder');UI.armed=null;break;}
+      if(!dst){toast('Choisis le profil à garder');UI.armed=null;break;}
       UI.mergeDst=dst;
       if(arm('merge')){
         const src=UI.playerId,d2=UI.mergeDst;
@@ -2206,20 +2332,23 @@ $app.addEventListener('click',e=>{
       }else{const s2=document.getElementById('merge-into');if(s2)s2.value=dst;}
       break;}
     case 'delp':
-      if(player(UI.playerId)&&player(UI.playerId).ext){toast('Un ami ne se supprime pas : retirez-le dans Réglages');break;}
+      if(player(UI.playerId)&&player(UI.playerId).ext){toast('Un ami ne se supprime pas : retire-le dans Réglages');break;}
       if(arm('delp')){DB.deleted[UI.playerId]=Date.now();DB.players=DB.players.filter(p=>p.id!==UI.playerId);DB.lastSel=DB.lastSel.filter(id=>id!==UI.playerId);changed();UI.screen=null;UI.tab='joueurs';render();}
       break;
     case 'match':UI.matchId=el.dataset.id;UI.screen='match';render();break;
     case 'back-hist':UI.screen=null;UI.tab='historique';render();break;
     case 'delm':
       const dm=DB.matches.find(m=>m.id===UI.matchId);
-      if(dm&&dm.ext){toast('Seules vos propres parties peuvent être supprimées');break;}
+      if(dm&&dm.ext){toast('Seules tes propres parties peuvent être supprimées');break;}
       if(arm('delm')){DB.deleted[UI.matchId]=Date.now();DB.matches=DB.matches.filter(m=>m.id!==UI.matchId);CACHE.delete(UI.matchId);changed();UI.screen=null;UI.tab='historique';render();}
       break;
+    case 'theme':choisirTheme(el.dataset.k);break;
+    case 'sauver':sauvegarder();break;
+    case 'restaurer':restaurer();break;
     case 'set-input':DB.settings.input=el.dataset.k;save();render();break;
     case 'set-tog':{const k=el.dataset.k;DB.settings[k]=!DB.settings[k];save();if(k==='voice'&&DB.settings.voice)say('Annonce vocale activée');render();break;}
-    case 'voice-test':{const was=DB.settings.voice;DB.settings.voice=true;say('Cent quatre-vingts ! Thomas, il vous reste trente-deux.');DB.settings.voice=was;break;}
-    case 'persist':checkPersist(true).then(()=>{toast(UI.persisted?'Données protégées':'Le navigateur a refusé, ajoutez l’appli à l’écran d’accueil');render();});break;
+    case 'voice-test':{const was=DB.settings.voice;DB.settings.voice=true;say('Cent quatre-vingts ! Thomas, il te reste trente-deux.');DB.settings.voice=was;break;}
+    case 'persist':checkPersist(true).then(()=>{toast(UI.persisted?'Données protégées':'Le navigateur a refusé, ajoute l’appli à l’écran d’accueil');render();});break;
     case 'sync':syncNow(true);break;
     case 'installer':afficherInstall(true);break;
     case 'setmoi':{const id=el.dataset.id;DB.players.forEach(q=>{const was=!!q.moi;q.moi=q.id===id;if(was!==q.moi)q.upd=Date.now();});changed();render();break;}
@@ -2227,6 +2356,7 @@ $app.addEventListener('click',e=>{
     case 'acc-code':fenetreCode();break;
     case 'acc-autre':changerAdresse();break;
     case 'acc-out':accSignOut();break;
+    case 'acc-suppr':supprimerCompte();break;
     case 'partage':{const v=!UI.partage;UI.partage=v;render();accPartage(v);break;}
     case 'lier-code':accLier((document.getElementById('lien-code')||{}).value);break;
     case 'delier':accDelier(el.dataset.id);break;
@@ -2260,6 +2390,45 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Enter'){submitVisit(Number(UI.visit||'0'));}
 });
 if('speechSynthesis' in window){try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{};}catch(e){}}
+
+/* ---------- Touche « retour » du téléphone : elle remonte d'un écran au lieu de fermer l'appli ---------- */
+// Même principe que dans Séances : une entrée d'historique par écran ouvert au-dessus de l'accueil.
+let bientotRetour=()=>{};
+(()=>{
+  const fenetres=()=>[...document.querySelectorAll('.overlay.open')];
+  // Les fenêtres de fin de partie et de finish font partie de l'écran de jeu : « retour » y met la partie en pause
+  const profondeur=()=>(UI.screen?(['player','h2h','match'].includes(UI.screen)?2:1):UI.tab!=='jouer'?1:0)+(UI.screen==='game'&&UI.askDarts?1:0)+fenetres().length;
+  function reculer(){
+    const f=fenetres().pop();
+    if(f)f.click();
+    else if(UI.screen==='game'&&UI.askDarts){UI.askDarts=null;render();}
+    else if(UI.screen){
+      if(UI.screen==='game'){UI.tab='jouer';try{speechSynthesis.cancel();}catch(e){}}
+      UI.screen=null;render();
+    }else if(UI.tab!=='jouer'){UI.tab='jouer';render();}
+  }
+  let pose=(history.state&&history.state.niveau)||0,attente=false,prevu=0,secours=0;
+  function accorder(){
+    if(attente)return;
+    const n=profondeur();
+    if(n<pose){
+      attente=true;history.go(n-pose);
+      // Sans réponse du navigateur, on repart de ce que dit l'historique
+      clearTimeout(secours);secours=setTimeout(()=>{attente=false;pose=(history.state&&history.state.niveau)||0;},800);
+      return;
+    }
+    while(pose<n)history.pushState({niveau:++pose},'');
+  }
+  bientotRetour=()=>{clearTimeout(prevu);prevu=setTimeout(accorder,60);};
+  addEventListener('popstate',e=>{
+    pose=(e.state&&e.state.niveau)||0;
+    if(attente){attente=false;clearTimeout(secours);bientotRetour();return;}
+    for(let i=0;i<8&&profondeur()>pose;i++)reculer();
+    bientotRetour();
+  });
+  document.addEventListener('click',()=>bientotRetour());
+  new MutationObserver(()=>bientotRetour()).observe(document.body,{childList:true});
+})();
 
 load();
 applyAliases();
@@ -2323,7 +2492,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
     if(document.querySelector('.overlay[data-k="plein-centre"]'))return;
     const record=+(localStorage.getItem(CLE)||0);
     const f=ouvrirFond(`<h2>Plein centre</h2>
-      <p class="muted small">Touchez la cible pour figer le viseur vertical, puis le viseur horizontal. Trois fléchettes pour faire le meilleur score.</p>
+      <p class="muted small">Touche la cible pour figer le viseur vertical, puis le viseur horizontal. Trois fléchettes pour faire le meilleur score.</p>
       <div class="pc-info"><span>Score <b class="pc-total">0</b></span><span class="muted">Record ${record}</span></div>
       <div class="pc-zone" role="button" aria-label="Lancer la fléchette">${boardSVG(classicPaint,false,'Cible du mini-jeu')}<i class="pc-l v"></i><i class="pc-l h" hidden></i></div>
       <div class="pc-coups" aria-live="polite"></div>

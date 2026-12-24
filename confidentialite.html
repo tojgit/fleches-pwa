@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Politique de confidentialité · Fléchettes</title>
+<style>
+:root{color-scheme:light dark;--fond:#f8f6f0;--txt:#141615;--mut:#686c68;--lien:#1f4d36}
+@media (prefers-color-scheme:dark){:root{--fond:#0e1311;--txt:#f2eee4;--mut:#9aa39d;--lien:#6cc496}}
+body{margin:0;background:var(--fond);color:var(--txt);font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 18px 60px}
+h1{font-size:26px;line-height:1.2;margin:8px 0 4px} h2{font-size:19px;margin:28px 0 8px} a{color:var(--lien)}
+.retour{display:inline-flex;align-items:center;min-height:44px;font-weight:700} .petit{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<a class="retour" id="retour" href="./">‹ Retour à l’appli</a>
+<h1>Politique de confidentialité</h1>
+<p class="petit">Application « Fléchettes ». Dernière mise à jour : 24 décembre 2026.</p>
+
+<h2>1. Qui est responsable</h2>
+<p>L’application est éditée par <strong>Thomas</strong>. Pour toute question sur tes données, écris à <strong>contact@tiroirdeshabitudes.com</strong>.</p>
+
+<h2>2. Quelles données sont enregistrées</h2>
+<p>L’application fonctionne sans compte. Dans ce cas, tout reste sur ton appareil. Si tu choisis de te connecter, elle enregistre en ligne :</p>
+<ul>
+<li><strong>Ton adresse e-mail</strong>, utilisée uniquement pour te connecter par un code ou un lien, sans mot de passe.</li>
+<li><strong>Tes joueurs</strong> : leur nom et leur couleur.</li>
+<li><strong>Tes parties</strong> : la date, le jeu, les joueurs, les fléchettes notées et le résultat.</li>
+<li><strong>Tes liens d’amitié</strong> avec d’autres comptes, ton code d’ami et ton choix de partager ou non ton historique.</li>
+</ul>
+<p>Les joueurs que tu ajoutes sont de simples noms : un prénom ou un surnom suffit. Demande leur accord aux personnes dont tu notes les parties.</p>
+<p>L’application n’utilise ni publicité, ni outil de suivi, ni statistiques d’audience.</p>
+
+<h2>3. Ce que voient tes amis</h2>
+<p>Un ami est un compte auquel tu as donné ton code, ou dont tu as entré le code. Il voit ton nom de joueur, ta couleur, tes statistiques simples, et les parties où son profil a joué avec toi. Il voit le reste des parties de ton profil seulement si tu actives le partage de ton historique dans Réglages. Retirer un ami met fin à cet accès.</p>
+
+<h2>4. Pourquoi et sur quelle base</h2>
+<p>Ces données servent uniquement à te fournir le service : retrouver tes parties sur tous tes appareils et les partager avec tes amis. Le traitement repose sur ton consentement, que tu donnes en demandant à te connecter.</p>
+
+<h2>5. Où sont stockées les données</h2>
+<p>Les données du compte sont hébergées par <strong>Supabase</strong> dans la région Europe (Irlande). Ce prestataire assure aussi l’envoi des e-mails de connexion. L’application est publiée sur GitHub Pages : comme tout hébergeur, GitHub reçoit l’adresse IP de ton appareil quand tu ouvres l’application.</p>
+<p>Les polices d’écriture et l’outil de connexion sont livrés avec l’application : aucun autre service n’est contacté pour l’afficher.</p>
+
+<h2>6. Durée de conservation</h2>
+<p>Tes données restent enregistrées tant que ton compte existe. Dès que tu le supprimes, elles sont effacées.</p>
+
+<h2>7. Supprimer ton compte</h2>
+<p>Dans l’application : Réglages, puis « Supprimer mon compte ». La suppression est définitive. Le compte est commun aux applis du Tiroir des Habitudes : le supprimer efface aussi ce que <strong>Séances poids du corps et Score de jeux</strong> ont enregistré en ligne. Les parties gardées sur ton appareil ne sont pas touchées.</p>
+
+<h2>8. Tes droits</h2>
+<p>Tu disposes d’un droit d’accès, de rectification, d’effacement, de limitation et de portabilité de tes données. Tu peux exercer ces droits en écrivant à <strong>contact@tiroirdeshabitudes.com</strong>. Tu peux aussi introduire une réclamation auprès de la CNIL (<a href="https://www.cnil.fr">cnil.fr</a>).</p>
+
+<h2>9. Mineurs</h2>
+<p>Le compte n’est pas destiné aux enfants de moins de 13 ans, et l’application ne collecte pas sciemment de données les concernant.</p>
+
+<h2>10. Modifications</h2>
+<p>Cette politique peut évoluer. La date de mise à jour en haut de page indique la dernière modification.</p>
+</main>
+<script>
+// Venu de l'appli : on y revient sans l'ouvrir une deuxième fois
+document.getElementById('retour').onclick=e=>{if(document.referrer.startsWith(location.origin)&&history.length>1){e.preventDefault();history.back();}};
+</script>
+</body>
+</html>
