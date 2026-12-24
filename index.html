@@ -404,6 +404,8 @@ input::placeholder{color:var(--muted);opacity:.8}
 .champ-ico svg{position:absolute;left:14px;top:50%;width:20px;height:20px;margin-top:-10px;color:var(--muted);pointer-events:none;transition:color .2s}
 .champ-ico input{padding-left:44px}
 .champ-ico:focus-within svg{color:var(--green)}
+.champ-code[type=text]{text-align:center;font-size:1.5rem;font-weight:800;letter-spacing:.22em}
+.champ-code[type=text]::placeholder{font-size:1rem;font-weight:500;letter-spacing:0}
 input[type=search]{-webkit-appearance:none;appearance:none}
 input[type=search]::-webkit-search-decoration{-webkit-appearance:none}
 input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;cursor:pointer;
@@ -685,7 +687,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.22';
+const APP_VERSION='3.23';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1276,9 +1278,12 @@ function settingsView(){
     <p class="muted small">Vos parties sont sauvegardées en ligne et reprises sur vos autres appareils.</p>
     <button class="btn green block" data-act="sync">Synchroniser maintenant</button>
     <button class="btn block" data-act="acc-out">Se déconnecter</button>`
+    :codeAttendu()?`<p class="small">E-mail envoyé à <b>${esc(codeAttendu())}</b>. Il contient un code à recopier ici.</p>
+    <button class="btn green block" data-act="acc-code">Entrer mon code</button>
+    <button class="btn block" data-act="acc-autre">Changer d’adresse</button>`
     :`<p class="muted small">Le compte est optionnel. Il sauvegarde vos parties en ligne et les retrouve sur vos autres appareils. Aucune donnée n’est vendue.</p>
     <label class="f">Adresse e-mail<span class="champ-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input type="email" id="acc-mail" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="email" placeholder="vous@exemple.fr"></span></label>
-    <button class="btn green block" data-act="acc-login">Recevoir le lien de connexion</button>`}
+    <button class="btn green block" data-act="acc-login">Recevoir mon code de connexion</button>`}
     <p class="muted small" id="acc-status">${sy.last?'Dernière synchronisation : '+dateFmt(sy.last):'Jamais synchronisé.'}</p>
     ${sbUser?`<h3 class="opt-label">Partage</h3>
     <button class="tog" data-act="partage" aria-pressed="${!!UI.partage}"><span><span class="opt-label">Partager mon historique avec mes amis</span><span class="opt-sub">Désactivé : vos amis ne voient que vos statistiques simples</span></span><span class="sw"></span></button>
@@ -1822,6 +1827,77 @@ const estIphone=estIos;
 const DEMANDE_INSTALL=new URLSearchParams(location.search).has('installer');
 if(DEMANDE_INSTALL){try{const u=new URLSearchParams(location.search);u.delete('installer');history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:''));}catch(e){}}
 
+// Connexion par e-mail : il contient un lien et un code. Sur iPhone, le lien s'ouvre dans Safari et pas dans l'appli
+// installée : c'est le code, recopié ici, qui la connecte. La demande est gardée une heure, car le téléphone peut
+// recharger l'appli pendant qu'on lit son e-mail.
+const CODE_CLE='fleches-code',CODE_DELAI=60*60000;
+function codeAttendu(){
+  try{const d=JSON.parse(localStorage.getItem(CODE_CLE)||'null');return d&&d.mail&&Date.now()-d.t<CODE_DELAI?d.mail:null;}catch(e){return null;}
+}
+function oublierCode(){try{localStorage.removeItem(CODE_CLE);}catch(e){}}
+function erreurConnexion(e){
+  const c=(e&&e.code)||'';
+  if(c==='otp_expired')return 'Ce code n’est pas le bon, ou il a expiré. Vérifiez-le, ou demandez un nouvel e-mail.';
+  if(c==='over_email_send_rate_limit'||c==='over_request_rate_limit'||(e&&e.status===429))return 'Trop de demandes à la suite. Attendez une minute, puis réessayez.';
+  if(c==='email_address_invalid'||c==='validation_failed')return 'Cette adresse e-mail n’est pas valable.';
+  if(!navigator.onLine)return 'Pas de réseau pour l’instant. Réessayez une fois connecté à Internet.';
+  return 'Connexion impossible : '+((e&&e.message)||'réseau');
+}
+async function envoyerConnexion(m){
+  const c=await getSB();
+  const {error}=await c.auth.signInWithOtp({email:m,options:{emailRedirectTo:location.origin+location.pathname}});
+  if(error)throw error;
+  try{localStorage.setItem(CODE_CLE,JSON.stringify({mail:m,t:Date.now()}));}catch(e){}
+}
+function fenetreCode(){
+  const m=codeAttendu();
+  if(DEMANDE_INSTALL||sbUser||!m||document.querySelector('.overlay[data-k=code]'))return;
+  const f=ouvrirFond(`<h2>Entrez votre code</h2>
+    <p class="muted small" style="margin:0">E-mail envoyé à <b>${esc(m)}</b>. ${estIos()&&estInstallee()?'Recopiez ici le code qu’il contient. Son lien, lui, s’ouvrirait dans Safari.':'Recopiez ici le code qu’il contient, ou ouvrez son lien sur cet appareil.'}</p>
+    <form class="stack" novalidate>
+      <input type="text" id="c-code" class="champ-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="Code reçu" aria-label="Code reçu par e-mail" aria-describedby="c-note">
+      <p class="small" id="c-note" role="alert" style="margin:0"></p>
+      <button class="btn green block" id="c-go">Me connecter</button>
+    </form>
+    <div class="row2"><button class="btn sm grow" data-c="renvoi">Renvoyer</button><button class="btn sm grow" data-c="autre" style="white-space:nowrap">Changer d’adresse</button></div>
+    <button class="btn block" data-c="non">Plus tard</button>`,'Code de connexion','code');
+  const champ=f.querySelector('#c-code'),note=f.querySelector('#c-note'),go=f.querySelector('#c-go');
+  champ.focus();
+  f.querySelector('form').addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    if(go.disabled)return;
+    const code=champ.value.replace(/\D/g,'');
+    if(code.length<6){note.textContent='Recopiez tous les chiffres du code.';champ.focus();return;}
+    go.disabled=true;note.textContent='Vérification…';
+    try{
+      const c=await getSB();
+      // La suite (fermeture, synchronisation) est faite par connexionFaite, à l'ouverture de la session
+      const {error}=await c.auth.verifyOtp({email:m,token:code,type:'email'});
+      if(error)throw error;
+    }catch(e){note.textContent=erreurConnexion(e);go.disabled=false;}
+  });
+  f.addEventListener('click',async ev=>{
+    const b=ev.target.closest('[data-c]');if(!b)return;
+    if(b.dataset.c==='non'){fermerFond(f);return;}
+    if(b.dataset.c==='autre'){fermerFond(f);changerAdresse();return;}
+    b.disabled=true;note.textContent='Envoi…';
+    try{await envoyerConnexion(m);champ.value='';note.textContent='Nouvel e-mail envoyé. Seul le dernier code fonctionne.';}
+    catch(e){note.textContent=erreurConnexion(e);}
+    b.disabled=false;
+  });
+}
+function changerAdresse(){
+  const m=codeAttendu();oublierCode();
+  UI.tab='reglages';UI.screen=null;render();
+  const el=document.getElementById('acc-mail');if(el){el.value=m||'';el.focus();}
+}
+// Session ouverte par le code, ou par le lien dans un autre onglet du même navigateur
+function connexionFaite(){
+  oublierCode();
+  fermerFond(document.querySelector('.overlay[data-k=code]'));
+  render();toast('Connecté : '+(sbUser.email||''));
+  chargerCompte().catch(()=>{});
+}
 function showWelcome(){
   if(DEMANDE_INSTALL)return;
   if(sbUser||reporte('fleches-welcome-reporte')||document.querySelector('.overlay[data-k=welcome]'))return;
@@ -1831,7 +1907,7 @@ function showWelcome(){
     <p class="muted small" style="margin:0">Connexion par e-mail, sans mot de passe. Gratuit, et l'appli marche aussi sans compte.</p>
     <label class="f">Votre nom de joueur<input type="text" id="w-nom" maxlength="20" autocomplete="nickname" placeholder="Votre prénom ou pseudo"></label>
     <label class="f">Adresse e-mail<span class="champ-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input type="email" id="w-mail" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="email" placeholder="vous@exemple.fr"></span></label>
-    <button class="btn green block" data-w="go">Recevoir mon lien</button>
+    <button class="btn green block" data-w="go">Recevoir mon code</button>
     <p class="muted small" id="w-note" style="margin:0"></p>
     <button class="btn block" data-w="later">Plus tard</button>`,'Connexion','welcome',()=>reporter('fleches-welcome-reporte'));
   f.addEventListener('click',async ev=>{
@@ -1842,12 +1918,9 @@ function showWelcome(){
     if(!nom){note.textContent='Entrez votre nom de joueur';return;}
     if(!/^\S+@\S+\.\S+$/.test(m)){note.textContent='Entrez une adresse e-mail valable';return;}
     try{localStorage.setItem('fleches-pseudo-attente',nom);}catch(e){}
-    try{
-      const c=await getSB();
-      const {error}=await c.auth.signInWithOtp({email:m,options:{emailRedirectTo:location.origin+location.pathname}});
-      if(error)throw error;
-      note.textContent='Lien envoyé à '+m+'. Ouvrez-le sur ce téléphone.';
-    }catch(e){note.textContent='Impossible d’envoyer le lien : '+(e.message||'réseau');}
+    b.disabled=true;note.textContent='Envoi…';
+    try{await envoyerConnexion(m);fermerFond(f);render();fenetreCode();}
+    catch(e){note.textContent=erreurConnexion(e);b.disabled=false;}
   });
 }
 
@@ -1954,6 +2027,14 @@ function assurerMoi(){
   demanderNomMoi();
 }
 
+async function chargerCompte(){
+  const c=await getSB();
+  c.from('flechettes_comptes').select('partage').eq('user_id',sbUser.id).maybeSingle().then(r=>{if(!r.error&&r.data){UI.partage=!!r.data.partage;render();}});
+  c.rpc('flechettes_mon_code').then(r=>{if(!r.error){UI.monCode=r.data;render();}});
+  // Une synchronisation déjà lancée doit finir avant de chercher « mon » joueur
+  while(syncing)await new Promise(r=>setTimeout(r,250));
+  await syncNow(false);assurerMoi();
+}
 async function initAccount(){
   try{
     const c=await getSB();
@@ -1962,25 +2043,20 @@ async function initAccount(){
     if(th&&ty){await c.auth.verifyOtp({token_hash:th,type:ty});history.replaceState(null,'',location.pathname);}
     const {data}=await c.auth.getSession();
     sbUser=data.session?data.session.user:null;
-    c.auth.onAuthStateChange((ev,sess)=>{sbUser=sess?sess.user:null;render();if(sbUser)syncNow(false);});
+    if(sbUser)oublierCode();
+    c.auth.onAuthStateChange((ev,sess)=>{sbUser=sess?sess.user:null;render();if(sbUser){syncNow(false);if(codeAttendu())connexionFaite();}});
     render();
-    if(!sbUser)setTimeout(showWelcome,600);
-    if(sbUser){c.from('flechettes_comptes').select('partage').eq('user_id',sbUser.id).maybeSingle().then(r=>{if(!r.error&&r.data){UI.partage=!!r.data.partage;render();}});}
-    if(sbUser){c.rpc('flechettes_mon_code').then(r=>{if(!r.error){UI.monCode=r.data;render();}});await syncNow(false);assurerMoi();}
+    if(!sbUser){setTimeout(codeAttendu()?fenetreCode:showWelcome,600);return;}
+    await chargerCompte();
   }catch(e){/* hors ligne : l'appli reste utilisable sans compte */}
 }
 async function accSendLink(){
   const el=document.getElementById('acc-mail');
   const m=((el&&el.value)||'').trim();
   if(!/^\S+@\S+\.\S+$/.test(m)){toast('Entrez une adresse e-mail valable');return;}
-  if(accBusy)return;accBusy=true;
-  try{
-    const c=await getSB();
-    const {error}=await c.auth.signInWithOtp({email:m,options:{emailRedirectTo:location.origin+location.pathname}});
-    if(error)throw error;
-    setAccStatus('Lien envoyé. Ouvrez l’e-mail sur ce téléphone.');
-    toast('Lien envoyé par e-mail');
-  }catch(e){setAccStatus('Échec : '+(e.message||'réseau'));}
+  if(accBusy)return;accBusy=true;setAccStatus('Envoi…');
+  try{await envoyerConnexion(m);render();fenetreCode();}
+  catch(e){setAccStatus(erreurConnexion(e));}
   finally{accBusy=false;}
 }
 async function accLier(code){
@@ -2148,6 +2224,8 @@ $app.addEventListener('click',e=>{
     case 'installer':afficherInstall(true);break;
     case 'setmoi':{const id=el.dataset.id;DB.players.forEach(q=>{const was=!!q.moi;q.moi=q.id===id;if(was!==q.moi)q.upd=Date.now();});changed();render();break;}
     case 'acc-login':accSendLink();break;
+    case 'acc-code':fenetreCode();break;
+    case 'acc-autre':changerAdresse();break;
     case 'acc-out':accSignOut();break;
     case 'partage':{const v=!UI.partage;UI.partage=v;render();accPartage(v);break;}
     case 'lier-code':accLier((document.getElementById('lien-code')||{}).value);break;
