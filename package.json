@@ -1,0 +1,11 @@
+{
+  "name": "fleches-pwa",
+  "private": true,
+  "description": "Tests de l’appli (l’appli elle-même est dans index.html, sans étape de construction)",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

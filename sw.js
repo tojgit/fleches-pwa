@@ -1,9 +1,10 @@
 // Service worker : l'appli fonctionne hors ligne après la première visite.
 // À CHAQUE NOUVELLE VERSION : changer le numéro ci-dessous (fleches-v3, v4...),
 // sinon les téléphones gardent l'ancienne version en cache.
-const CACHE = 'fleches-v36';
+const CACHE = 'fleches-v37';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
-  './icons/apple-touch-icon.png'];
+  './icons/apple-touch-icon.png', './confidentialite.html', './vendor/supabase.js',
+  './fonts/archivo-latin.woff2', './fonts/figtree-latin.woff2'];
 
 // Installation : on prépare le cache sans prendre le contrôle tout de suite.
 // La nouvelle version attend que la page demande l'activation (bannière « Mettre à jour »), comme l'appli Séances.
@@ -26,12 +27,11 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const same = url.origin === self.location.origin;
-  const fonts = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
-  if (!same && !fonts) return; // Supabase et autres : jamais mis en cache
+  if (!same) return; // Supabase et autres : jamais mis en cache
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const hit = await cache.match(req, { ignoreSearch: same }) || (req.mode === 'navigate' ? await cache.match('./index.html') : undefined);
-    if (fonts && hit) return hit;
+    const hit = await cache.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? await cache.match('./index.html') : undefined);
+    if (hit && /\/(fonts|vendor)\//.test(url.pathname)) return hit; // ne changent qu'avec une nouvelle version
     const net = fetch(req).then(res => {
       if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
       return res;
