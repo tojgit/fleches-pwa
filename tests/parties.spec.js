@@ -93,3 +93,139 @@ test('supprimer son compte prévient pour les autres applis et garde les parties
   await expect(page.locator('#acc-mail')).toBeVisible();
   expect(await page.evaluate(() => [JSON.parse(localStorage.getItem('faux-sb')).supprime, DB.players.length])).toEqual([true, 1]);
 });
+
+// Suit les effets d'appui : on note chaque animation lancée, avec l'élément et ce qu'elle change
+const suivreAppuis = page => page.evaluate(() => {
+  window.appuis = [];
+  const d = Element.prototype.animate;
+  Element.prototype.animate = function (k, o) { window.appuis.push({ el: this, act: this.dataset.act, n: k.length, k }); return d.call(this, k, o); };
+});
+const milieu = async l => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+
+test('une touche s’enfonce, puis rebondit même si l’écran est redessiné', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await partie(page, 'x01', 2);
+  await page.waitForTimeout(600); // la page finit de glisser
+  await suivreAppuis(page);
+  const touche = page.locator('.key.num[data-n="20"]');
+  await page.mouse.move(...(await milieu(touche)));
+  await page.mouse.down();
+  await expect.poll(() => touche.evaluate(e => Number(getComputedStyle(e).scale))).toBeLessThan(0.95);
+  await page.mouse.up();
+  expect(await page.evaluate(() => { const a = window.appuis.filter(x => x.act === 'key').pop(); return [a.n, a.el.isConnected]; })).toEqual([3, true]);
+  await expect.poll(() => touche.evaluate(e => e.getAnimations().length)).toBe(0);
+  await expect(page.locator('.tile.cur .big')).toHaveText('481');
+});
+
+test('sans animations, l’appui change seulement la teinte', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await suivreAppuis(page);
+  await page.click('[data-act=tab][data-k=joueurs]');
+  const k = await page.evaluate(() => window.appuis.map(x => JSON.stringify(x.k)).join());
+  expect(k).toContain('brightness');
+  expect(k).not.toContain('scale');
+});
+
+const T = (n, m = 3) => ({ n, m });
+const matchs = (page, liste) => page.evaluate(liste => {
+  const noms = ['Ana', 'Bob', 'Cléo', 'Dan', 'Eva', 'Félix'];
+  DB.players = noms.map((name, i) => ({ id: 'j' + i, name, color: COLORS[i], upd: 1 }));
+  DB.matches = liste.map((m, i) => {
+    const g = { id: 'm' + i, date: new Date(2026, 5, 1, 20).getTime() + i * 864e5, mode: 'x01', teams: null, ...m, opts: { ...DEF_OPTS[m.mode || 'x01'], ...m.opts }, players: DB.players.slice(0, m.nb || 2).map(q => ({ ...q })) };
+    g.winners = winnerIds(g, compute(g)); return g;
+  });
+  CACHE.clear();
+  return Object.fromEntries(Object.entries(bilanTrophees().dates).map(([k, v]) => [k, v.qui]));
+}, liste);
+
+test('trophées : les exploits sont reconnus, au bon joueur', async ({ page }) => {
+  const seul = m => ({ nb: 1, ...m });
+  // Neuf fléchettes : 180, 180, 141
+  let g = await matchs(page, [seul({ darts: [T(20), T(20), T(20), T(20), T(20), T(20), T(20), T(19), T(12, 2)] })]);
+  expect(g).toMatchObject({ t180: 'Ana', d180: 'Ana', leg15: 'Ana', nine: 'Ana', fin100: 'Ana' });
+  expect(g.fin170).toBeUndefined();
+  // 301 : 131 puis Big Fish
+  g = await matchs(page, [seul({ opts: { start: 301 }, darts: [T(20), T(20), T(11, 1), T(20), T(20), T(25, 2)] })]);
+  expect(g).toMatchObject({ fin170: 'Ana', bull: 'Ana' });
+  expect(g.nine).toBeUndefined();
+  // Sortie Shanghai, double 1 et petit-déjeuner
+  g = await matchs(page, [seul({ opts: { start: 120 }, darts: [T(20), T(20, 1), T(20, 2)] }), seul({ opts: { start: 28 }, darts: [T(20, 1), T(5, 1), T(1, 1), T(1, 2)] })]);
+  expect(g).toMatchObject({ fin120: 'Ana', folie: 'Ana', dejeuner: 'Ana' });
+  // Remontée : Bob a 360 points, Ana revient de loin
+  const r = [T(0, 1), T(0, 1), T(0, 1)], b = [T(20), T(20), T(20)];
+  g = await matchs(page, [{ opts: { start: 501 }, darts: [...r, ...b, ...r, ...b, ...b, ...r, ...b, ...r, T(20), T(19), T(12, 2)] }]);
+  expect(g).toMatchObject({ remontada: 'Ana', mur: 'Ana' });
+});
+
+test('trophées : compteurs, soirées et autres jeux', async ({ page }) => {
+  const g = await matchs(page, [
+    ...Array.from({ length: 10 }, (_, i) => ({ mode: 'countup', opts: { rounds: 1 }, darts: [T(20), T(20), T(20), T(25), T(25, 1), T(25, 1)].map(d => (d.m === 3 && d.n === 25 ? T(25, 2) : d)) })),
+    { mode: 'baseball', nb: 6, darts: [T(1), T(1), T(1)] },
+    { mode: 'killer', opts: { numbers: [7, 12], lives: 1 }, darts: [T(7, 2), T(12, 2)] },
+  ]);
+  expect(g).toMatchObject({ p1000: '', c10: '', hat: 'Bob', g10: '', tablee: '', chelem: 'Ana', invincible: 'Ana' });
+  expect(g.p10000).toBeUndefined();
+  expect(g.soiree).toBeUndefined();
+});
+
+test('un trophée gagné est fêté une fois, puis reste après suppression de la partie', async ({ page }) => {
+  await partie(page, 'x01', 1);
+  await page.evaluate(() => { DB.current.opts.start = 180; DB.current.opts.dOut = false; render(); });
+  for (let i = 0; i < 3; i++) { await page.click('[data-act=mult][data-m="3"]'); await page.click('.key.num[data-n="20"]'); }
+  await page.locator('.fete').click();
+  await page.click('[data-act=finish]');
+  await expect(page.locator('.overlay .tro-fiche h2').last()).toHaveText('Le maximum');
+  while (await page.locator('.overlay.open').count()) { await page.locator('.overlay.open [data-n=ok]').click(); await page.waitForTimeout(500); }
+  expect(await page.evaluate(() => { DB.matches = []; CACHE.clear(); return [!!DB.trophees.t180, DB.trophees.t180.qui, majTrophees().length]; })).toEqual([true, 'Ana', 0]);
+  await page.evaluate(() => { UI.screen = null; UI.tab = 'jouer'; render(); });
+  await page.click('[data-act=trophees]');
+  await expect(page.locator('.tro[data-id=t180]')).not.toHaveClass(/pas/);
+  await page.waitForTimeout(150);
+  await page.goBack();
+  await expect(page.locator('.vitrine[data-act=trophees]')).toBeVisible();
+});
+
+test('l’ouverture se joue une fois par session et s’efface seule', async ({ browser, baseURL }) => {
+  const c = await browser.newContext({ baseURL, reducedMotion: 'no-preference', serviceWorkers: 'allow' }), p = await c.newPage();
+  await p.goto('/');
+  await expect(p.locator('#ouverture')).toBeVisible();
+  await expect(p.locator('#ouverture')).toHaveCount(0, { timeout: 4000 });
+  await expect(p.locator('.tabs')).toBeVisible();
+  await p.reload();
+  await expect(p.locator('#ouverture')).toHaveCount(0);
+  await c.close();
+});
+
+test('défi : seule la semaine compte, il se réussit une fois et reste acquis', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 24, 15));
+  await matchs(page, []);
+  const jouer = (jour, n) => page.evaluate(([jour, n]) => {
+    const g = { id: 'd' + jour + n, date: new Date(2026, 11, jour, 18).getTime(), mode: 'countup', opts: { ...DEF_OPTS.countup, rounds: n }, teams: null, players: [DB.players[0]], winners: [], darts: Array.from({ length: n * 3 }, () => ({ n: 25, m: 1 })) };
+    DB.matches.push(g);
+    return [defiSemaine().but, defiSemaine().fait, defiSemaine().reste];
+  }, [jour, n]);
+  expect(await jouer(20, 3)).toEqual(['Toucher 10 fois le Bull', 0, 4]);
+  expect((await jouer(21, 2))[1]).toBe(6);
+  expect(await page.evaluate(() => majDefi())).toBe(false);
+  expect((await jouer(24, 2))[1]).toBe(10);
+  expect(await page.evaluate(() => [majDefi(), majDefi(), Object.keys(DB.defis), !!bilanTrophees().dates.d1])).toEqual([true, false, ['2026-12-21'], true]);
+  await page.evaluate(() => { DB.matches = []; UI.tab = 'jouer'; render(); });
+  await expect(page.locator('.defi')).toContainText('Réussi');
+  // La semaine suivante, y compris au passage à l'année 2027, le défi change
+  expect(await page.evaluate(() => [new Date(2026, 11, 28), new Date(2027, 0, 3, 23, 59), new Date(2027, 0, 4)].map(d => defiSemaine(d.getTime()).sigle))).toEqual(['100+', '100+', 'T×20']);
+});
+
+test('ardoise et titres : le premier garde le record, un meilleur score le prend', async ({ page }) => {
+  await matchs(page, [
+    { mode: 'countup', opts: { rounds: 1 }, darts: [T(20), T(20), T(1, 1), T(20), T(20), T(1, 1)] },
+    { mode: 'countup', opts: { rounds: 1 }, darts: [T(1, 1), T(1, 1), T(1, 1), T(20), T(20), T(20)] },
+  ]);
+  const a = await page.evaluate(() => { const premiers = DB.matches.slice(0, 1), tous = DB.matches; DB.matches = premiers; const x = ardoise(); DB.matches = tous; const y = ardoise(); return [x.volee.nom, x.volee.v, y.volee.nom, y.volee.v, records2(x, y)[0]]; });
+  expect(a).toEqual(['Ana', 121, 'Bob', 180, 'Meilleure volée : 180, Bob']);
+  const s = (games, wins, badges, h180 = 0) => page.evaluate(([games, wins, badges, h180]) => titreDe({ games, wins, x: { h100: 0, h180 }, badges: Object.fromEntries(Array.from({ length: badges }, (_, i) => [i, 1])) }), [games, wins, badges, h180]);
+  expect((await s(0, 0, 0)).nom).toBe('Apprenti');
+  expect(await s(10, 0, 0)).toMatchObject({ nom: 'Lanceur', manque: 200, part: 0 });
+  expect(await s(300, 100, 19, 10)).toMatchObject({ nom: 'Légende du pub', suiv: null, part: 1 });
+  await page.evaluate(() => { UI.screen = 'ardoise'; render(); });
+  await expect(page.locator('.ardoise li').first()).toContainText('Bob');
+});
