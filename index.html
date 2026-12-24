@@ -97,7 +97,12 @@ img{max-width:100%}
 .titre-j .defi-but{display:block;margin-top:6px}
 #plist .pmeta b{color:var(--fg)}
 </style>
-<title>Fléchettes</title>
+<title>Compteur de fléchettes en ligne gratuit : 501, Cricket, Killer</title>
+<meta name="description" content="Compteur de points pour les fléchettes : 301, 501, 701, Cricket, Killer, Shanghai et entraînements. Finishs proposés, statistiques, sans publicité, même hors connexion.">
+<link rel="canonical" href="https://flechettes.tiroirdeshabitudes.com/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Fléchettes"><meta property="og:title" content="Compteur de fléchettes en ligne gratuit : 501, Cricket, Killer"><meta property="og:description" content="Compteur de points pour les fléchettes : 301, 501, 701, Cricket, Killer, Shanghai et entraînements. Finishs proposés, statistiques, sans publicité, même hors connexion."><meta property="og:url" content="https://flechettes.tiroirdeshabitudes.com/"><meta property="og:image" content="https://tiroirdeshabitudes.com/applis/og/flechettes.png"><meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Fléchettes", "alternateName": "Fléchettes, Tiroir des Habitudes", "url": "https://flechettes.tiroirdeshabitudes.com/", "inLanguage": "fr", "description": "Compteur de points pour les fléchettes : 301, 501, 701, Cricket, Killer, Shanghai et entraînements. Finishs proposés, statistiques, sans publicité, même hors connexion."}</script>
 <script>try{const t=localStorage.getItem('fleches-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 /* Polices hébergées avec l'appli (licence OFL, voir fonts/) */
@@ -614,9 +619,19 @@ h2.sec{font-size:.84rem;letter-spacing:.12em}.tab{font-size:.8rem}
 @media (max-height:640px) and (orientation:portrait){.game .key{min-height:38px;font-size:1.2rem}.game .seg button{min-height:34px}.dboard{width:min(100%,38vh)}}
 @media (orientation:landscape) and (min-width:640px){.gboard{min-height:0}}
 </style>
+<!-- Texte lu par les moteurs de recherche et affiché si JavaScript est coupé ; l’appli le remplace au démarrage -->
+<style>.presentation{box-sizing:border-box;max-width:min(640px,calc(100vw - 32px));margin:0 auto;padding:16px;line-height:1.55;overflow:auto}.presentation :is(h1,h2,p,ul){margin:0 0 12px}.avec-js .presentation{display:none}html:not(.avec-js) #ouverture{display:none}</style>
+<script>document.documentElement.classList.add('avec-js')</script>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><main class="presentation">
+<h1>Fléchettes, le compteur de points gratuit</h1>
+<p>Touchez la case atteinte par chaque fléchette : l’appli calcule le score, propose le finish et garde les statistiques de chaque joueur. Sans publicité, sans compte obligatoire, même hors connexion.</p>
+<h2>Les jeux</h2>
+<ul><li>X01 : 301, 501 ou 701, en manches et sets, avec sortie double</li><li>Cricket, avec la variante cut-throat</li><li>Killer, Shanghai et Baseball</li><li>Entraînements : tour du cadran, count-up et finishs</li></ul>
+<p>L’appli a besoin de JavaScript pour compter les points.</p>
+<p><a href="https://tiroirdeshabitudes.com/applis/flechettes/">Présentation de l’appli Fléchettes</a> · <a href="https://tiroirdeshabitudes.com/carnet/regles-501-flechettes/">Règles du 501</a> · <a href="https://tiroirdeshabitudes.com/">Tiroir des Habitudes</a></p>
+</main></div>
 <div id="ouverture" aria-hidden="true"><div class="o-cible"><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="bm-o" cx="16" cy="16" r="14.5"/><circle class="bm-f" cx="16" cy="16" r="10.5"/><circle class="bm-c" cx="16" cy="16" r="7"/><circle class="bm-v" cx="16" cy="16" r="4.4"/><circle class="bm-b" cx="16" cy="16" r="2.1"/></svg><svg class="flechette" viewBox="0 0 100 24" aria-hidden="true"><path class="fl-pointe" d="M78 12H99"/><path class="fl-tige" d="M22 12H48"/><path class="fl-aile b" d="M26 12L17 1H2L7 12Z"/><path class="fl-aile" d="M26 12L17 23H2L7 12Z"/><rect class="fl-corps" x="46" y="8.2" width="34" height="7.6" rx="3.4"/><path class="fl-grip" d="M54 8.4v7.2M59 8.4v7.2M64 8.4v7.2M69 8.4v7.2"/></svg></div><b>Fléchettes</b></div>
 <div id="vols" aria-hidden="true"></div>
 <div id="modal"></div>
@@ -827,7 +842,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.25';
+const APP_VERSION='3.26';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1783,7 +1798,7 @@ function settingsView(){
   </section>
   ${estInstallee()?'':`<section class="card stack"><h2 class="sec">Installer l’appli</h2><p class="muted small">Ajoute l’appli à l’écran d’accueil : elle s’ouvre comme une application et marche hors connexion.</p><button class="btn green block" data-act="installer">Installer l’appli</button></section>`}
   <a class="card prow" href="https://tiroirdeshabitudes.com/carnet/?appli=flechettes" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="grow"><b>Le Carnet</b><span class="pmeta" style="display:block">Règles du 501, finishs et conseils</span></span><span aria-hidden="true">›</span></a>
-  ${TIROIR}<p class="muted small" style="text-align:center">Fléchettes, version ${APP_VERSION}</p>`;
+  ${TIROIR}<p class="muted small" style="text-align:center">Fléchettes, version ${APP_VERSION} · <a href="https://tiroirdeshabitudes.com/applis/flechettes/" target="_blank" rel="noopener" style="color:inherit">Présentation de l’appli</a></p>`;
 }
 function turnText(t){return t.darts.map(d=>isVisit(d)?'volée '+d.v:lab(d)).join(' ');}
 function matchView(){
