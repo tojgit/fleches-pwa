@@ -245,3 +245,45 @@ test('changer de page ou d’onglet ne fait voler aucune fléchette', async ({ p
   await expect(page.locator('.defi')).toBeVisible();
   expect(await page.evaluate(() => window.vols)).toBe(0);
 });
+
+test('au changement de joueur, un appui de trop ne compte pas pour le suivant', async ({ page }) => {
+  await partie(page, 'x01', 2);
+  const saisies = () => page.evaluate(() => DB.current.darts.length);
+  // Vrais appuis au même endroit, sans attendre que la touche redevienne active
+  const b = await page.locator('.key.num[data-n="20"]').boundingBox();
+  const appui = () => page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  for (let i = 0; i < 5; i++) await appui();
+  expect(await saisies()).toBe(3);
+  await page.evaluate(() => document.querySelector('.key.num[data-n="20"]').click());
+  expect(await saisies()).toBe(3);
+  await page.waitForTimeout(900);
+  await expect(page.locator('.pad.repos')).toHaveCount(0);
+  await appui();
+  expect(await saisies()).toBe(4);
+  // Annuler marche pendant la pause et rend les touches tout de suite
+  await appui(); await appui();
+  await expect(page.locator('.pad.repos')).toHaveCount(1);
+  await page.click('[data-act=undo]');
+  expect(await saisies()).toBe(5);
+  await expect(page.locator('.pad.repos')).toHaveCount(0);
+});
+
+test('la pause vaut pour la cible et la volée, pas pour un joueur seul', async ({ page }) => {
+  await partie(page, 'x01', 2);
+  await page.evaluate(() => { DB.settings.input = 'visit'; render(); });
+  await page.click('[data-act=vquick][data-v="60"]');
+  await expect(page.locator('.pad.repos')).toHaveCount(1);
+  await page.keyboard.press('5');
+  expect(await page.evaluate(() => UI.visit)).toBe('');
+  await page.waitForTimeout(900);
+  await page.keyboard.press('5');
+  expect(await page.evaluate(() => UI.visit)).toBe('5');
+  await page.evaluate(() => { DB.settings.input = 'board'; UI.visit = ''; render(); });
+  await page.click('[data-act=key][data-x="3"]');
+  await expect(page.locator('.pad.repos .bwrap')).toHaveCount(1);
+  await page.waitForTimeout(900);
+  await partie(page, 'x01', 1);
+  await page.click('[data-act=key][data-x="3"]');
+  expect(await page.evaluate(() => DB.current.darts.length)).toBe(3);
+  await expect(page.locator('.pad.repos')).toHaveCount(0);
+});

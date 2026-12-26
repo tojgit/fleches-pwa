@@ -309,6 +309,8 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
 .hint{font-weight:700;font-size:.95rem}
 .hint em{font-style:normal;color:var(--green)}
 .pad{display:flex;flex-direction:column;gap:6px}
+.pad :is(.key,.seg,.bwrap,.vdisp){transition:opacity .18s}
+.pad.repos{pointer-events:none}.pad.repos :is(.key:not([data-act=undo]),.seg,.bwrap,.vdisp){opacity:.35}.pad.repos [data-act=undo]{pointer-events:auto}
 .keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .keys.k3{grid-template-columns:repeat(3,1fr)}
 .key{min-height:50px;border-radius:11px;background:var(--surface);border:2px solid var(--line);font:800 1.5rem/1 var(--f-display);font-variant-numeric:tabular-nums}
@@ -1917,13 +1919,14 @@ function gameView(){
   const chips=Array.from({length:3},(_,i)=>{const d=S.turn[i];return `<span class="dart ${d?'f':''}">${d?lab(d):''}</span>`;}).join('');
   const strip=`<div class="strip"><div class="l1"><span class="nm" style="display:flex;align-items:center;gap:8px;font-weight:700;min-width:0"><span class="dot" style="--pc:${esc(cp.color)}"></span><span class="ell">${esc(cp.name)}</span></span><span class="darts" aria-label="Fléchettes de la volée">${chips}</span></div>${line2}</div>`;
   const im=inputMode(g,S);
+  const enRepos=repos?' repos':'';
   let pad='';
   if(im==='board'){
-    pad=`<div class="pad"><div class="bwrap">${boardSVG(classicPaint,true,'Cible : touche la zone atteinte')}</div>
+    pad=`<div class="pad${enRepos}"><div class="bwrap">${boardSVG(classicPaint,true,'Cible : touche la zone atteinte')}</div>
       <div class="keys k3"><button class="key wide miss" data-act="key" data-n="0">Raté</button><button class="key wide" data-act="key" data-n="0" data-x="3" ${S.turn.length?'disabled':''}>3 ratés</button><button class="key" data-act="undo" aria-label="Annuler la dernière fléchette" ${g.darts.length?'':'disabled'}>↶</button></div></div>`;
   }else if(im==='visit'){
     const v=UI.visit;
-    pad=`<div class="pad"><div class="vdisp"><span class="muted small">Total de la volée</span><b>${v||'0'}</b></div>
+    pad=`<div class="pad${enRepos}"><div class="vdisp"><span class="muted small">Total de la volée</span><b>${v||'0'}</b></div>
       <div class="keys k3">${[7,8,9,4,5,6,1,2,3].map(n=>`<button class="key" data-act="vkey" data-n="${n}">${n}</button>`).join('')}
       <button class="key" data-act="vdel" aria-label="Effacer">⌫</button><button class="key" data-act="vkey" data-n="0">0</button><button class="key ok" data-act="vok">OK</button></div>
       <div class="keys k3"><button class="key wide" data-act="vquick" data-v="26">26</button><button class="key wide" data-act="vquick" data-v="60">60</button><button class="key" data-act="undo" aria-label="Annuler la dernière volée" ${g.darts.length?'':'disabled'}>↶</button></div></div>`;
@@ -1933,7 +1936,7 @@ function gameView(){
       const dim=(g.mode==='cricket'&&n<15)||(g.mode==='shanghai'&&n!==S.round)||(g.mode==='baseball'&&n!==S.round)||(g.mode==='atc'&&cq.idx<=20&&n!==cq.idx);
       nums.push(`<button class="key num ${dim?'dim':''}" data-act="key" data-n="${n}">${n}</button>`);
     }
-    pad=`<div class="pad${g.mode==='cricket'?' cr':''}" data-m="${UI.mult}">
+    pad=`<div class="pad${enRepos}${g.mode==='cricket'?' cr':''}" data-m="${UI.mult}">
       <div class="seg">${[[1,'Simple'],[2,'Double'],[3,'Triple']].map(([m,l])=>`<button data-act="mult" data-m="${m}" aria-pressed="${UI.mult===m}">${l}</button>`).join('')}</div>
       <div class="keys">${nums.join('')}
         <button class="key wide miss" data-act="key" data-n="0">Raté</button>
@@ -2078,6 +2081,11 @@ function startGame(){
   if(st.mode==='finish')say(pl[0].name+', finis '+o.targets[0]+'.');
   else say('Le jeu commence. À '+pl[S.thrower].name+'.');
 }
+// Au changement de joueur, les touches se reposent un court instant : un appui de trop ne compte pas pour le suivant.
+// Annuler reste possible tout de suite.
+const REPOS=800;
+let repos=null;
+function finRepos(){clearTimeout(repos);repos=null;const p=$app.querySelector('.pad.repos');if(p)p.classList.remove('repos');}
 function pushEntry(d){
   const g=DB.current;if(!g)return;
   if(compute(g).over)return;
@@ -2095,6 +2103,7 @@ function pushEntry(d){
   else if(ev&&ev.note==='ok'){toast('Réussi !');buzz(80);}
   else buzz(12);
   say(announce(g,S));
+  clearTimeout(repos);repos=!S.over&&g.players.length>1&&(S.thrower!==before.thrower||ev&&ev.legWin)?setTimeout(finRepos,REPOS):null;
   render();
   montrerLancer(d,before,g,ev);
   if(ev&&ev.endTurn&&S.lastTurn&&S.lastTurn.total===180&&!S.over&&(g.mode==='x01'||g.mode==='countup'))enseigne180(g.players[before.thrower].color);
@@ -2117,7 +2126,7 @@ function submitVisit(v){
 }
 function undo(){
   const g=DB.current;if(!g||!g.darts.length)return;
-  g.darts.pop();UI.mult=1;UI.askDarts=null;save();render();
+  finRepos();g.darts.pop();UI.mult=1;UI.askDarts=null;save();render();
 }
 function recordMatch(){
   majDefi();majTrophees(); // ce qui vient d'une synchronisation est rangé avant, pour ne fêter que cette partie
@@ -2681,6 +2690,7 @@ $app.addEventListener('click',e=>{
   if(!el)return;
   const a=el.dataset.act;
   if(UI.armed&&!['abandon','delp','delm','mergep'].includes(a))UI.armed=null;
+  if(repos&&el.dataset.act!=='undo'&&el.closest('.pad'))return;
   switch(a){
     case 'tab':UI.tab=el.dataset.k;UI.addOpen=false;if(UI.tab==='reglages')checkPersist(false).then(render);render();break;
     case 'mode':{
@@ -2814,7 +2824,7 @@ $app.addEventListener('keydown',e=>{
 // Saisie au clavier physique pour la volée (tablette avec clavier, ordinateur)
 document.addEventListener('keydown',e=>{
   if(UI.screen!=='game'||!DB.current||e.target.closest('input,select'))return;
-  const g=DB.current,S=compute(g);if(S.over||inputMode(g,S)!=='visit'||UI.askDarts)return;
+  const g=DB.current,S=compute(g);if(repos||S.over||inputMode(g,S)!=='visit'||UI.askDarts)return;
   if(/^\d$/.test(e.key)&&UI.visit.length<3){UI.visit=(UI.visit+e.key).replace(/^0+(?=\d)/,'');render();}
   else if(e.key==='Backspace'){UI.visit=UI.visit.slice(0,-1);render();}
   else if(e.key==='Enter'){submitVisit(Number(UI.visit||'0'));}
