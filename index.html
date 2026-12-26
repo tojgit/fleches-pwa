@@ -557,6 +557,19 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .mode .g-countup{background:var(--j-countup);color:#1b1a16} .mode .g-countup::after{border-color:rgba(27,26,22,.25)}
 .mode .g-atc::after{border-color:rgba(244,239,225,.28)}
 .mode .g-secteur{background:#59602f;color:#f4efe1}
+.mode .g-moitie{background:#2f4a63}.mode .g-gotcha{background:#8a4a1f}.mode .g-golf{background:#3f6b2f}.mode .g-bobs{background:#6b2a4a}.mode .g-cent21{background:#35545a}.mode .g-tournoi{background:var(--j-x01)}
+.mode :is(.g-moitie,.g-gotcha,.g-golf,.g-bobs,.g-cent21,.g-tournoi){color:#f4efe1}.g-tournoi svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.seg.seg3{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);border-radius:24px}
+.cibles.robots{grid-template-columns:repeat(5,1fr)}.robots button{font-size:.92rem}.robots button:disabled{opacity:.4}
+.rep b small{display:block;font-weight:500;color:var(--muted);font-size:.76rem}.dbls{border-top:1px solid var(--line);padding-top:14px}
+/* Tournois */
+.formules{display:flex;flex-direction:column;gap:8px}.formules button{text-align:left;padding:11px 14px;border-radius:14px;background:var(--surface2)}
+.formules b{display:block}.formules span{color:var(--muted);font-size:.88rem}.formules [aria-pressed="true"]{background:var(--ink);color:var(--onink)}.formules [aria-pressed="true"] span{color:inherit;opacity:.8}
+.tms{list-style:none;margin:0;padding:0}.tm{display:flex;align-items:center;gap:12px;padding:9px 0}.tm+.tm{border-top:1px solid var(--line)}.tm .grow{min-width:0}
+.tj{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-weight:600}.tj b{font-variant-numeric:tabular-nums}.fait .tj:not(.g){color:var(--muted);font-weight:500}.fait .tj.g{font-weight:800}
+.tm small{color:var(--muted);margin-left:auto}.qualif td:first-child{font-weight:800}
+.champion .glyph{width:64px;border-radius:16px;position:relative}.g-tournoi{background:var(--j-x01);color:#f4efe1}
+.champion small{color:var(--muted)}.prochain .defi-but .muted{font-size:.75em}
 /* Accueil : les chiffres du jeu et le bouton des règles */
 .mode-l{position:relative}.mode-l .mode{height:100%}
 .mode>span:last-child{padding-right:30px}.mode .mode-ch{margin-right:-26px}
@@ -655,7 +668,7 @@ h2.sec{font-size:.84rem;letter-spacing:.12em}.tab{font-size:.8rem}
 <h1>Fléchettes, le compteur de points gratuit</h1>
 <p>Touchez la case atteinte par chaque fléchette : l’appli calcule le score, propose le finish et garde les statistiques de chaque joueur. Sans publicité, sans compte obligatoire, même hors connexion.</p>
 <h2>Les jeux</h2>
-<ul><li>X01 : 301, 501 ou 701, en manches et sets, avec sortie double</li><li>Cricket, avec la variante cut-throat</li><li>Killer, Shanghai et Baseball</li><li>Entraînements : tour du cadran, count-up, finishs et tir par secteur</li><li>Seul, contre un robot à cinq niveaux</li></ul>
+<ul><li>X01 : de 101 à 1001, en manches et sets, avec sortie double, triple ou libre</li><li>Cricket : normal, cut-throat, sans points ou avec des numéros au hasard</li><li>Killer, Shanghai, Baseball, Halve-It, Gotcha et Golf</li><li>Entraînements : Bob’s 27, 121, tour du cadran, count-up, finishs et tir par secteur</li><li>Tournois en tableau ou en poules</li><li>Seul, contre un robot à huit niveaux ou à votre niveau</li></ul>
 <p>L’appli a besoin de JavaScript pour compter les points.</p>
 <p><a href="https://tiroirdeshabitudes.com/applis/flechettes/">Présentation de l’appli Fléchettes</a> · <a href="https://tiroirdeshabitudes.com/carnet/regles-501-flechettes/">Règles du 501</a> · <a href="https://tiroirdeshabitudes.com/">Tiroir des Habitudes</a></p>
 </main></div>
@@ -680,9 +693,14 @@ function lab(d){
   if(d.n===25)return d.m===2?'BULL':'25';
   return (d.m===3?'T':d.m===2?'D':'')+d.n;
 }
+// Sortie : false = libre, true = double, 2 = double ou triple
+const outDe=o=>o.mOut?2:!!o.dOut;
+const bonneSortie=(d,out)=>!out||(d.n>0&&(d.m===2||(out===2&&d.m===3)));
+// Les numéros du Cricket : 15 à 20 et le Bull, ou ceux tirés au hasard
+const numsDe=o=>o.nums||CRICKET;
 function hint(rem,left,dOut){
-  if(left<1||rem<1||rem>170||(dOut&&rem<2))return null;
-  const fin=dOut?DARTS.filter(d=>d.m===2):DARTS;
+  if(left<1||rem<1||rem>(dOut===true?170:180)||(dOut&&rem<2))return null;
+  const fin=DARTS.filter(d=>bonneSortie(d,dOut));
   function find(r,k){
     if(k===1){const d=fin.find(x=>val(x)===r);return d?[d]:null;}
     for(const d of DARTS){
@@ -699,14 +717,21 @@ function hint(rem,left,dOut){
 // Entraînement par secteur : le numéro visé à ce tour (0 = tous, l'un après l'autre) et l'anneau (1 toute la zone, 2 double, 3 triple)
 function cibleSecteur(o,tour){return o.cible||(tour-1)%20+1;}
 function dansSecteur(d,o,tour){const n=cibleSecteur(o,tour);return d.n===n&&(o.anneau===1||d.m===(n===25?2:o.anneau));}
+// Bob's 27 : un double par tour, de 1 à 20 puis le Bull
+const cibleBobs=tour=>tour>20?25:tour;
+// Halve-It : D = n'importe quel double, T = n'importe quel triple
+const MOITIE=[15,16,'D',17,18,'T',19,20,25];
+const dansMoitie=(d,t)=>t==='D'?d.n>0&&d.m===2:t==='T'?d.m===3:d.n===t;
+// Golf : double 1 coup, triple 2, simple 3, numéro raté 5
+const coupsGolf=(d,trou)=>!isVisit(d)&&d.n===trou?({2:1,3:2,1:3})[d.m]:5;
 function sidesOf(g){return g.teams&&g.teams.length?g.teams:g.players.map((_,i)=>[i]);}
 function newInd(){return {darts:0,points:0,visits:0,h100:0,h140:0,h180:0,best:0,finish:0,busts:0,
-  dblAtt:0,dblHit:0,coAtt:0,coHit:0,marks:0,hat:0,white:0,shanghai:0,bullFinish:0,bestLeg:0,succ:0,tries:0,nine:0};}
+  dblAtt:0,dblHit:0,coAtt:0,coHit:0,marks:0,hat:0,white:0,shanghai:0,bullFinish:0,bestLeg:0,succ:0,tries:0,nine:0,dbls:{}};}
 function newSide(g,s,o,sides){
-  const marks={};CRICKET.forEach(k=>marks[k]=0);
+  const marks={};numsDe(o).forEach(k=>marks[k]=0);
   const p0=g.players[sides[s][0]]||{};
   const start=(o.handicap&&p0.start)?p0.start:(o.start||0);
-  return {rem:start,start,started:!o.dIn,turnStart:0,turnStarted:true,marks,score:0,idx:1,done:false,doneDarts:0,
+  return {rem:start,start,started:!o.dIn,turnStart:0,turnStarted:true,marks,score:g.mode==='bobs'?27:g.mode==='moitie'?40:0,tgt:121,vol:0,essais:0,idx:1,done:false,doneDarts:0,
     darts:0,legDarts:0,lives:o.lives||3,killer:false,charge:0,out:false,num:(o.numbers||[])[s]||0,
     succ:0,innings:[],legs:0,sets:0,turns:0};
 }
@@ -718,14 +743,17 @@ function compute(g){
     sideOf:[],thrower:0,L,ST};
   sides.forEach((m,s)=>m.forEach(i=>S.sideOf[i]=s));
   const fresh=()=>sides.map((_,s)=>newSide(g,s,o,sides));
-  S.sd=fresh();
+  S.sd=fresh();if(mode==='cent21')S.sd.forEach(q=>{q.rem=q.start=121;});
   const thrower=s=>sides[s][S.sideTurns[s]%sides[s].length];
   S.thrower=thrower(0);
   const alive=s=>!S.sd[s].out;
   const rel=s=>(s-S.legStarter+ns)%ns;
   const nextSide=from=>{for(let k=1;k<=ns;k++){const s=(from+k)%ns;if(alive(s))return s;}return from;};
   const firstAlive=()=>alive(S.legStarter)?S.legStarter:nextSide(S.legStarter);
+  // Bob's 27 : parmi les éliminés, celui qui a tenu le plus de tours. 121 : la plus haute cible, puis le nombre de réussites
+  const rangFinal=q=>mode==='bobs'?(q.out?q.turns-1e6:q.score):q.score*100+q.succ;
   const best=key=>{const mx=Math.max(...S.sd.map(key));return S.sd.map((q,i)=>key(q)===mx?i:-1).filter(i=>i>=0);};
+  const essaiDouble=(ip,n,ok)=>{const c=ip.dbls[n]=ip.dbls[n]||[0,0];c[0]++;if(ok)c[1]++;};
   let coCounted=false;
   for(const d of g.darts){
     if(S.over)break;
@@ -736,13 +764,14 @@ function compute(g){
     if(S.turn.length===0){
       S.turnScore=0;coCounted=false;
       if(mode==='finish'){p.rem=o.targets[S.round-1];ip.tries++;}
-      p.turnStart=p.rem;p.turnStarted=p.started;
-      if((mode==='x01'||mode==='finish')&&p.started&&hint(p.rem,3,mode==='finish'||!!o.dOut)){ip.coAtt++;coCounted=true;}
+      if(mode==='cent21'&&!p.vol)ip.tries++;
+      p.turnStart=mode==='gotcha'?p.score:p.rem;p.turnStarted=p.started;
+      if((mode==='x01'||mode==='finish'||mode==='cent21')&&p.started&&hint(p.rem,3,mode!=='x01'||outDe(o))){ip.coAtt++;coCounted=true;}
     }
     S.turn.push(d);p.darts+=nd;p.legDarts+=nd;ip.darts+=nd;
     let end=false;
-    if(mode==='x01'||mode==='finish'){
-      const dOut=mode==='finish'?true:!!o.dOut;
+    if(mode==='x01'||mode==='finish'||mode==='cent21'){
+      const dOut=mode==='x01'?outDe(o):true;
       let sc=val(d),bust=false,fin=false;
       if(vis){
         if(!p.started&&sc>0)p.started=true;
@@ -753,12 +782,12 @@ function compute(g){
       }else{
         const dbl=d.m===2&&d.n>0,was=p.started;
         if(!p.started){if(dbl)p.started=true;else sc=0;}
-        if(dOut&&was&&((p.rem<=40&&p.rem%2===0)||p.rem===50))ip.dblAtt++;
+        if(dOut===true&&was&&((p.rem<=40&&p.rem%2===0)||p.rem===50)){ip.dblAtt++;essaiDouble(ip,p.rem===50?25:p.rem/2,d.m===2&&val(d)===p.rem);}
         const nr=p.rem-sc;
-        if(nr<0||(dOut&&nr===1)||(nr===0&&dOut&&!dbl))bust=true;
+        if(nr<0||(dOut&&nr===1)||(nr===0&&!bonneSortie(d,dOut)))bust=true;
         else{
           p.rem=nr;S.turnScore+=sc;
-          if(nr===0){fin=true;if(dOut&&was)ip.dblHit++;if(d.n===25)ip.bullFinish++;}
+          if(nr===0){fin=true;if(dOut===true&&was)ip.dblHit++;if(d.n===25)ip.bullFinish++;}
         }
       }
       if(bust){ev.bust=true;p.rem=p.turnStart;p.started=p.turnStarted;ip.busts++;S.turnScore=0;end=true;}
@@ -768,16 +797,16 @@ function compute(g){
         else{ev.note='ok';p.succ++;ip.succ++;}
       }
     }else if(mode==='cricket'){
-      if(!vis&&CRICKET.includes(d.n)){
+      if(!vis&&numsDe(o).includes(d.n)){
         const pm=p.marks[d.n],add=Math.min(3-pm,d.m);
         p.marks[d.n]=pm+add;ip.marks+=add;
         const extra=d.m-add;
-        if(extra>0){
+        if(extra>0&&!o.sans){
           if(o.cut)S.sd.forEach((q,j)=>{if(j!==s&&q.marks[d.n]<3)q.score+=extra*d.n;});
           else if(S.sd.some((q,j)=>j!==s&&q.marks[d.n]<3))p.score+=extra*d.n;
         }
       }
-      if(CRICKET.every(k=>p.marks[k]>=3)&&S.sd.every((q,j)=>j===s||(o.cut?q.score>=p.score:q.score<=p.score))){ev.legWin=true;end=true;}
+      if(numsDe(o).every(k=>p.marks[k]>=3)&&S.sd.every((q,j)=>j===s||(o.cut?q.score>=p.score:q.score<=p.score))){ev.legWin=true;end=true;}
     }else if(mode==='atc'){
       const t=p.idx,hit=!vis&&(t<=20?d.n===t:d.n===25);
       if(hit){
@@ -813,12 +842,45 @@ function compute(g){
       if(!vis&&d.n===t){p.score+=d.m;S.turnScore+=d.m;}
     }else if(mode==='secteur'){
       ip.tries++;
-      if(!vis&&dansSecteur(d,o,S.round)){p.score++;ip.succ++;S.turnScore++;}
+      const ok=!vis&&dansSecteur(d,o,S.round);
+      if(ok){p.score++;ip.succ++;S.turnScore++;}
+      if(o.anneau===2)essaiDouble(ip,cibleSecteur(o,S.round),ok);
+    }else if(mode==='bobs'){
+      const n=cibleBobs(S.round),ok=!vis&&d.n===n&&d.m===2;
+      ip.tries++;essaiDouble(ip,n,ok);if(ok){ip.succ++;S.turnScore+=2*n;}
+    }else if(mode==='moitie'){
+      if(!vis&&dansMoitie(d,MOITIE[S.round-1]))S.turnScore+=val(d);
+    }else if(mode==='golf'){
+      S.turnScore=Math.min(S.turnScore||5,coupsGolf(d,S.round));
+      if(S.turnScore===1)end=true; // rien à améliorer après un double
+    }else if(mode==='gotcha'){
+      p.score+=val(d);S.turnScore+=val(d);
+      if(p.score>o.but){ev.bust=true;p.score=p.turnStart;ip.busts++;S.turnScore=0;end=true;}
+      else if(p.score===o.but){ev.win=true;end=true;}
     }
     if(!end&&(vis||S.turn.length>=3))end=true;
     if(end){
       ev.endTurn=true;p.turns++;ip.visits++;
-      const tot=['x01','countup','shanghai','baseball','secteur'].includes(mode)?S.turnScore:null;
+      let cible=null;
+      if(mode==='finish')cible=o.targets[S.round-1];else if(mode==='secteur')cible=cibleSecteur(o,S.round);
+      else if(mode==='bobs'){
+        cible=cibleBobs(S.round);if(!S.turnScore)S.turnScore=-2*cible;
+        p.score+=S.turnScore;if(p.score<=0&&!o.tout){p.out=true;ev.note='sorti';}
+      }else if(mode==='moitie'){
+        cible=MOITIE[S.round-1];if(!S.turnScore){S.turnScore=Math.floor(p.score/2)-p.score;ev.note='moitie';}
+        p.score+=S.turnScore;
+      }else if(mode==='golf'){cible=S.round;p.innings[S.round-1]=S.turnScore;p.score+=S.turnScore;}
+      else if(mode==='gotcha'&&!ev.win&&S.turnScore){
+        // Tomber pile sur le score d'un autre le renvoie à zéro
+        const v=S.sd.map((q,j)=>j).filter(j=>j!==s&&S.sd[j].score===p.score);
+        if(v.length){v.forEach(j=>{S.sd[j].score=0;});ev.note='gotcha';ev.victim=v[0];ev.victimes=v;}
+      }else if(mode==='cent21'){
+        cible=p.tgt;p.vol++;
+        const ok=ev.note==='ok';
+        if(ok){p.score=Math.max(p.score,p.tgt);p.tgt++;}else if(p.vol===3)p.tgt=Math.max(121,p.tgt-1);
+        if(ok||p.vol===3){p.vol=0;p.essais++;p.rem=p.tgt;if(p.essais>=o.essais)p.out=true;}
+      }
+      const tot=['x01','countup','shanghai','baseball','secteur','bobs','moitie','golf','gotcha','cent21'].includes(mode)?S.turnScore:null;
       if(mode==='x01'||mode==='countup'){
         ip.points+=tot;
         if(tot>=100)ip.h100++;
@@ -828,9 +890,9 @@ function compute(g){
       }
       if(mode==='baseball')p.innings[S.round-1]=(p.innings[S.round-1]||0)+tot;
       if(S.turn.length===3&&S.turn.every(x=>!isVisit(x)&&x.n===25))ip.hat++;
-      if(mode==='cricket'&&S.turn.length===3&&S.turn.every(x=>x.m===3&&x.n>=15&&x.n<=20)&&new Set(S.turn.map(x=>x.n)).size===3)ip.white++;
+      if(mode==='cricket'&&S.turn.length===3&&S.turn.every(x=>x.m===3&&x.n<=20&&numsDe(o).includes(x.n))&&new Set(S.turn.map(x=>x.n)).size===3)ip.white++;
       S.lastTurn={s,p:pi,darts:S.turn.slice(),total:tot,bust:ev.bust,fin:ev.legWin,note:ev.note,leg:S.leg,set:S.set,
-        target:mode==='finish'?o.targets[S.round-1]:mode==='secteur'?cibleSecteur(o,S.round):null};
+        target:cible};
       S.log.push(Object.assign({round:S.round},S.lastTurn));
       S.turn=[];S.turnScore=0;S.sideTurns[s]++;
       if(ev.legWin){
@@ -848,6 +910,7 @@ function compute(g){
           S.legsPlayed++;S.legStarter=S.legsPlayed%ns;S.cur=S.legStarter;S.round=1;
         }
       }else if(ev.win){S.over=true;S.winners=S.pending||[s];}
+      else if((mode==='bobs'||mode==='cent21')&&S.sd.every(q=>q.out)){S.over=true;S.winners=best(rangFinal);}
       else{
         const nx=nextSide(s);
         if(rel(nx)<=rel(s)){
@@ -855,6 +918,9 @@ function compute(g){
           if(mode==='countup'&&S.round>(o.rounds||8)){S.over=true;S.winners=best(q=>q.score);}
           else if(mode==='shanghai'&&S.round>(o.rounds||7)){S.over=true;S.winners=best(q=>q.score);}
           else if(mode==='secteur'&&S.round>(o.rounds||10)){S.over=true;S.winners=best(q=>q.score);}
+          else if(mode==='bobs'&&S.round>21){S.over=true;S.winners=best(rangFinal);}
+          else if(mode==='moitie'&&S.round>MOITIE.length){S.over=true;S.winners=best(q=>q.score);}
+          else if(mode==='golf'&&S.round>o.trous){S.over=true;S.winners=best(q=>-q.score);}
           else if(mode==='finish'&&S.round>o.targets.length){S.over=true;S.winners=best(q=>q.succ);}
           else if(mode==='baseball'&&S.round>9){
             const live=S.sd.map((q,j)=>j).filter(alive),mx=Math.max(...live.map(j=>S.sd[j].score));
@@ -876,9 +942,9 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.28';
+const APP_VERSION='3.29';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
-let DB={players:[],matches:[],current:null,pauses:[],lastSel:[],settings:null,deleted:{},alias:{}};
+let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
   try{
     const r=localStorage.getItem(KEY);
@@ -888,6 +954,7 @@ function load(){
   if(!Array.isArray(DB.matches))DB.matches=[];
   if(!Array.isArray(DB.lastSel))DB.lastSel=[];
   if(!Array.isArray(DB.pauses))DB.pauses=[];
+  if(!Array.isArray(DB.tournois))DB.tournois=[];
   if(!DB.deleted||typeof DB.deleted!=='object')DB.deleted={};
   if(!DB.alias||typeof DB.alias!=='object')DB.alias={};
   if(DB.trophees&&typeof DB.trophees!=='object')DB.trophees=null;
@@ -901,25 +968,43 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=['#d9453a','#3f9c68','#d99a2b','#3f7fc4','#8a63c4','#2fa3a0','#cf5b91','#8794a0'];
 const MODES={
-  x01:{name:'X01',glyph:'501',cls:'g-x01',desc:'301, 501 ou 701, en manches et sets. Handicap et équipes possibles.',teams:true},
-  cricket:{name:'Cricket',glyph:'15-20',cls:'g-cricket',desc:'Fermer le 15 au 20 et le Bull. Variante cut-throat incluse.',teams:true},
-  killer:{name:'Killer',glyph:'K.O.',cls:'g-killer',desc:'Chacun son numéro. Deviens killer, puis élimine les autres.'},
-  shanghai:{name:'Shanghai',glyph:'S·D·T',cls:'g-shanghai',desc:'Un numéro par tour. Simple, double et triple en une volée : victoire.'},
-  baseball:{name:'Baseball',glyph:'1-9',cls:'g-baseball',desc:'9 manches, une cible par manche. Le plus de points gagne.'},
+  x01:{name:'X01',glyph:'501',cls:'g-x01',desc:'De 101 à 1001, en manches et sets. Handicap et équipes possibles.',teams:true},
+  cricket:{name:'Cricket',glyph:'15-20',cls:'g-cricket',desc:'Fermer le 15 au 20 et le Bull. Aussi cut-throat, sans points ou au hasard.',teams:true},
+  killer:{name:'Killer',glyph:'K.O.',cls:'g-killer',desc:'Chacun son numéro. Deviens killer, puis élimine les autres.',soir:true},
+  shanghai:{name:'Shanghai',glyph:'S·D·T',cls:'g-shanghai',desc:'Un numéro par tour. Simple, double et triple en une volée : victoire.',soir:true},
+  baseball:{name:'Baseball',glyph:'1-9',cls:'g-baseball',desc:'9 manches, une cible par manche. Le plus de points gagne.',soir:true},
+  moitie:{name:'Halve-It',glyph:'½',cls:'g-moitie',desc:'Neuf cibles imposées. En rater une divise ton score par deux.',soir:true},
+  gotcha:{name:'Gotcha',glyph:'→0',cls:'g-gotcha',desc:'Tomber pile sur 301. Égaler un adversaire le renvoie à zéro.',soir:true},
+  golf:{name:'Golf',glyph:'9 T',cls:'g-golf',desc:'Un numéro par trou. Le moins de coups gagne.',soir:true},
   atc:{name:'Tour du cadran',glyph:'1→20',cls:'g-atc',desc:'Toucher chaque numéro dans l’ordre, de 1 à 20, puis le Bull.',train:true},
   countup:{name:'Count-up',glyph:'8×3',cls:'g-countup',desc:'Cumuler le plus de points possible sur un nombre de tours fixé.',teams:true,train:true},
   finish:{name:'Entraînement finish',glyph:'?→0',cls:'g-finish',desc:'L’appli donne un score à fermer, 3 fléchettes pour le finir sur un double.',train:true},
-  secteur:{name:'Secteur',glyph:'T20',cls:'g-secteur',desc:'Viser un numéro, un double ou un triple, et suivre son pourcentage de réussite.',train:true}
+  secteur:{name:'Secteur',glyph:'T20',cls:'g-secteur',desc:'Viser un numéro, un double ou un triple, et suivre son pourcentage de réussite.',train:true},
+  bobs:{name:'Bob’s 27',glyph:'27',cls:'g-bobs',desc:'Les doubles un par un. Touché, tu montes ; raté, tu descends.',train:true},
+  cent21:{name:'121',glyph:'121',cls:'g-cent21',desc:'Finir 121 en 9 fléchettes, puis 122, 123… le plus haut possible.',train:true}
 };
 // Niveaux des robots : écart de tir et moyenne obtenue au 501
-const ROBOTS=[null,{nom:'Débutant',e:42,moy:20},{nom:'Amateur',e:28,moy:30},{nom:'Habitué',e:20,moy:42},{nom:'Confirmé',e:13.5,moy:58},{nom:'Champion',e:9,moy:85}];
-const joueurRobot=n=>({id:'robot-'+n,name:'Robot '+ROBOTS[n].nom,color:'#8794a0',bot:n});
+const ROBOTS=[null,{nom:'Débutant',e:42,moy:20},{nom:'Amateur',e:28,moy:30},{nom:'Habitué',e:20,moy:42},{nom:'Confirmé',e:13.5,moy:58},{nom:'Champion',e:9,moy:85},
+  {nom:'Régulier',e:16.5,moy:50},{nom:'Expert',e:11,moy:70},{nom:'Légende',e:6.5,moy:100}];
+// Du plus faible au plus fort : les numéros d'origine restent, ils sont écrits dans les parties enregistrées
+const RANG_ROBOTS=[1,2,3,6,4,7,5,8];
+// Le robot miroir joue à la moyenne récente du joueur : l'écart de tir se lit entre deux niveaux connus
+const MIROIR=9;
+function ecartPour(moy){
+  const L=RANG_ROBOTS.map(n=>ROBOTS[n]);
+  if(moy<=L[0].moy)return L[0].e;
+  for(let i=1;i<L.length;i++)if(moy<=L[i].moy){const a=L[i-1],b=L[i],t=(moy-a.moy)/(b.moy-a.moy);return Math.round(100*a.e**(1-t)*b.e**t)/100;}
+  return L[L.length-1].e;
+}
+const joueurRobot=(n,moy)=>n===MIROIR?{id:'robot-miroir',name:'Robot miroir',color:'#8794a0',bot:n,e:ecartPour(moy||30)}:{id:'robot-'+n,name:'Robot '+ROBOTS[n].nom,color:'#8794a0',bot:n};
+const ecartRobot=p=>p.e||(ROBOTS[p.bot]||ROBOTS[3]).e;
 const DEF_OPTS={
-  x01:{start:501,dOut:true,dIn:false,legs:1,sets:1,handicap:false,teams:false},
-  cricket:{cut:false,legs:1,sets:1,teams:false},
+  x01:{start:501,dOut:true,mOut:false,dIn:false,legs:1,sets:1,handicap:false,teams:false},
+  cricket:{cut:false,sans:false,hasard:false,legs:1,sets:1,teams:false},
   killer:{lives:3,zone:false},shanghai:{rounds:7},baseball:{},
   atc:{multi:false},countup:{rounds:8,teams:false},finish:{count:10,range:'mid'},
-  secteur:{anneau:1,cible:20,rounds:10}
+  secteur:{anneau:1,cible:20,rounds:10},
+  moitie:{},gotcha:{but:301},golf:{trous:9},bobs:{tout:false},cent21:{essais:10}
 };
 const RANGES={easy:['Facile',2,40],mid:['Moyen',41,100],hard:['Difficile',101,170],mix:['Mixte',2,170]};
 
@@ -1049,10 +1134,16 @@ function matchLabel(o){
   return '';
 }
 const nomCible=(n,a)=>n===25?(a===1?'Bull 25 ou 50':'Bull 50'):['','Zone ','Double ','Triple '][a]+n;
+const nomSortie=o=>['Sortie libre','Sortie double','Sortie double ou triple'][Number(outDe(o))];
+const nomMoitie=t=>t==='D'?'Un double':t==='T'?'Un triple':t===25?'Le Bull':'Le '+t;
+const varianteCricket=o=>[o.cut?'Cut-throat':o.sans?'Sans points':'',o.nums?'Au hasard':''].filter(Boolean).join(' · ');
 function modeDetail(g){
   const o=g.opts||{},bits=[];
-  if(g.mode==='x01'){bits.push(o.dOut?'Sortie double':'Sortie libre');if(o.dIn)bits.push('Entrée double');if(o.handicap)bits.push('Handicap');}
-  if(g.mode==='cricket'&&o.cut)bits.push('Cut-throat');
+  if(g.mode==='x01'){bits.push(nomSortie(o));if(o.dIn)bits.push('Entrée double');if(o.handicap)bits.push('Handicap');}
+  if(g.mode==='cricket')bits.push(varianteCricket(o));
+  if(g.mode==='gotcha')bits.push('Jusqu’à '+o.but);
+  if(g.mode==='golf')bits.push(o.trous+' trous');
+  if(g.mode==='bobs'&&o.tout)bits.push('Sans élimination');
   if(g.mode==='killer')bits.push(plural(o.lives,'vie')+(o.zone?' · zone complète':''));
   if(g.mode==='finish')bits.push(RANGES[o.range]?RANGES[o.range][0]:'');
   if(g.mode==='secteur')bits.push(o.cible?nomCible(o.cible,o.anneau):['','Toutes les zones','Tous les doubles','Tous les triples'][o.anneau]);
@@ -1065,12 +1156,16 @@ function gameSub(g,S){
   if(MATCHPLAY(g.mode)&&((o.legs||1)>1||(o.sets||1)>1))parts.push(((o.sets||1)>1?'Set '+S.set+' · ':'')+'Manche '+S.leg);
   if(g.mode==='countup')parts.push('Tour '+Math.min(S.round,o.rounds)+' sur '+o.rounds);
   else if(g.mode==='shanghai'||g.mode==='secteur')parts.push('Tour '+Math.min(S.round,o.rounds)+' sur '+o.rounds);
+  else if(g.mode==='bobs')parts.push('Double '+Math.min(S.round,21)+' sur 21');
+  else if(g.mode==='moitie')parts.push('Cible '+Math.min(S.round,MOITIE.length)+' sur '+MOITIE.length);
+  else if(g.mode==='golf')parts.push('Trou '+Math.min(S.round,o.trous)+' sur '+o.trous);
+  else if(g.mode==='cent21')parts.push('Essai '+Math.min(S.sd[S.cur].essais+1,o.essais)+' sur '+o.essais);
   else if(g.mode==='baseball')parts.push(S.round<=9?'Manche '+S.round+' sur 9':'Prolongation');
   else if(g.mode==='finish')parts.push('Cible '+Math.min(S.round,o.targets.length)+' sur '+o.targets.length);
   else parts.push('Tour '+S.round);
-  const d=modeDetail(g);if(d&&!MATCHPLAY(g.mode))parts.push(d);
-  else if(g.mode==='x01')parts.push(o.dOut?'Sortie double':'Sortie libre');
-  else if(g.mode==='cricket'&&o.cut)parts.push('Cut-throat');
+  const d=modeDetail(g);if(d&&!MATCHPLAY(g.mode)&&g.mode!=='golf')parts.push(d);
+  else if(g.mode==='x01')parts.push(nomSortie(o));
+  else if(g.mode==='cricket'&&varianteCricket(o))parts.push(varianteCricket(o));
   return parts.join(' · ');
 }
 const dateFmt=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' · '+new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
@@ -1110,6 +1205,7 @@ function announce(g,S){
   const parts=[];
   if(ev.note==='killer')parts.push(nm(ev.p)+' est killer !');
   if(ev.note==='kill')parts.push(sn(ev.victim)+' est éliminé !');
+  if(ev.note==='gotcha')parts.push(ev.victimes.map(sn).join(' et ')+' retombe à zéro !');
   if(ev.note==='suicide')parts.push(nm(ev.p)+' s’élimine lui-même !');
   if(!ev.endTurn)return parts.join(' ');
   const t=S.lastTurn;
@@ -1131,12 +1227,22 @@ function announce(g,S){
     parts.push(t.total===0?'Aucun point':plural(t.total,'point'));
   }else if(g.mode==='secteur'){
     parts.push(t.total+' sur 3.');
+  }else if(g.mode==='bobs'){
+    parts.push(ev.note==='sorti'?nm(ev.p)+' est éliminé.':(t.total>0?'Plus ':'Moins ')+Math.abs(t.total)+'.');
+  }else if(g.mode==='moitie'){
+    parts.push(ev.note==='moitie'?'Score divisé par deux.':String(t.total));
+  }else if(g.mode==='golf'){
+    parts.push(plural(t.total,'coup'));
+  }else if(g.mode==='gotcha'){
+    parts.push(ev.bust?'Bust !':t.total===0?'Aucun point':String(t.total));
+  }else if(g.mode==='cent21'){
+    if(ev.note==='ok')parts.push('Réussi !');else if(!S.sd[ev.s].vol)parts.push('Raté.');
   }else if(g.mode==='finish'){
     parts.push(ev.note==='ok'?'Réussi !':'Raté.');
   }
   // annonce du joueur suivant
   const q=S.sd[S.cur],next=nm(S.thrower);
-  if((g.mode==='x01')&&q.started&&q.rem<=170&&hint(q.rem,3,!!g.opts.dOut))parts.push(next+', il te reste '+q.rem+'.');
+  if((g.mode==='x01')&&q.started&&q.rem<=170&&hint(q.rem,3,outDe(g.opts)))parts.push(next+', il te reste '+q.rem+'.');
   else if(g.mode==='finish')parts.push(next+', finis '+g.opts.targets[S.round-1]+'.');
   else if(g.mode==='atc'&&ev.legWin===false&&sidesOf(g).length>1)parts.push(next+'.');
   else if(sidesOf(g).length>1&&g.mode!=='x01')parts.push('À '+next+'.');
@@ -1202,6 +1308,8 @@ function idsOf(pid){
   DB.players.forEach(q=>{if(q.lien&&String(q.lien)===String(pid))s.add(q.id);});
   return [...s];
 }
+// Dans ces jeux, « raté » veut dire hors de la cible demandée
+const RATE_CIBLE=['secteur','bobs','golf','moitie'];
 const avgOf=s=>s.x.darts?s.x.points/s.x.darts*3:0;
 function statsFor(pid){
   const r={games:0,wins:0,
@@ -1220,7 +1328,7 @@ function statsFor(pid){
     if(won)award('win1',t);if(r.wins>=10)award('win10',t);if(r.games>=50)award('games50',t);
     S.owners.forEach((o,di)=>{
       if(o!==idx)return;const d=m.darts[di];if(isVisit(d))return;
-      if(m.mode==='secteur'&&d.n===0)return; // « raté » veut dire hors du secteur visé, pas hors de la cible
+      if(RATE_CIBLE.includes(m.mode)&&d.n===0)return; // « raté » veut dire hors du secteur visé, pas hors de la cible
       r.thrown++;if(d.n===0){r.miss++;return;}
       const k=d.n+'-'+d.m;r.heat[k]=(r.heat[k]||0)+1;
     });
@@ -1279,6 +1387,25 @@ function finishTiles(s){
   if(s.f.games)add(pct(s.f.succ,s.f.tries),'Entraînement finish',`${s.f.succ} sur ${plural(s.f.tries,'cible')}`);
   return t.join('');
 }
+// Chaque double visé : combien d'essais, combien de réussites (X01, finishs, 121, Bob's 27, secteur)
+function doublesDe(pid){
+  const ids=idsOf(pid),D={};
+  for(const m of DB.matches){
+    const i=m.players.findIndex(p=>ids.includes(p.id));if(i<0)continue;
+    const d=cmp(m).ind[i].dbls;
+    for(const n in d){const c=D[n]=D[n]||{n:+n,sur:0,oui:0};c.sur+=d[n][0];c.oui+=d[n][1];}
+  }
+  return Object.values(D).sort((a,b)=>b.sur-a.sur||b.oui-a.oui||b.n-a.n);
+}
+const MINI_DOUBLE=10;
+function doublesView(pid){
+  const L=doublesDe(pid);
+  if(!L.length)return '<p class="muted small" style="margin:0">Ta réussite sur chaque double apparaît après quelques finishs notés fléchette par fléchette.</p>';
+  const nom=c=>c.n===25?'Bull 50':'Double '+c.n,ligne=c=>barreStat(nom(c),c.oui/c.sur,pct(c.oui,c.sur)+'<small>'+c.oui+'/'+c.sur+'</small>');
+  const sur=L.filter(c=>c.sur>=MINI_DOUBLE&&c.oui).sort((a,b)=>b.oui/b.sur-a.oui/a.sur)[0];
+  return `<div class="stack dbls"><h3 class="opt-label">Double par double</h3>${sur?`<p style="margin:0">Ton plus sûr : <b>${sur.n===25?'le Bull':'le double '+sur.n}</b>, ${pct(sur.oui,sur.sur)} de réussite.</p>`:`<p class="muted small" style="margin:0">Il faut ${MINI_DOUBLE} essais sur un double pour savoir lequel est le plus sûr.</p>`}
+    <div class="reps">${L.slice(0,6).map(ligne).join('')}</div>${L.length>6?`<details><summary>Voir les ${L.length-6} autres</summary><div class="reps" style="margin-top:9px">${L.slice(6).map(ligne).join('')}</div></details>`:''}</div>`;
+}
 function avgChart(series,color){
   if(series.length<2)return '<p class="muted small">La courbe apparaît après deux parties X01 d’au moins 9 fléchettes.</p>';
   const W=320,H=170,pl=30,pr=8,pt=10,pb=22;
@@ -1314,11 +1441,11 @@ function heatView(s){
 
 /* ---------- Un joueur, jeu par jeu ---------- */
 // Le 301, le 501 et le 701 se suivent séparément
-const cleJeu=m=>m.mode==='x01'?'x01-'+((m.opts||{}).start||501):m.mode;
-const nomJeu=k=>k.startsWith('x01-')?k.slice(4):MODES[k]?MODES[k].name:k;
-const ORDRE_JEUX=k=>k.startsWith('x01-')?({501:0,301:1,701:2})[k.slice(4)]??3:4+Object.keys(MODES).indexOf(k);
+const cleJeu=m=>m.mode==='x01'?'x01-'+((m.opts||{}).start||501):m.mode==='golf'?'golf-'+((m.opts||{}).trous||9):m.mode;
+const nomJeu=k=>k.startsWith('x01-')?k.slice(4):k.startsWith('golf-')?'Golf, '+k.slice(5)+' trous':MODES[k]?MODES[k].name:k;
+const ORDRE_JEUX=k=>k.startsWith('x01-')?({501:0,301:1,701:2,101:3,170:4,1001:5})[k.slice(4)]??6:7+Object.keys(MODES).indexOf(k.split('-')[0])+(k==='golf-18'?.5:0);
 const flechesDe=v=>v.darts.reduce((a,d)=>a+(isVisit(d)?d.k||3:1),0);
-const marquesDe=v=>v.darts.reduce((a,d)=>a+(!isVisit(d)&&CRICKET.includes(d.n)?d.m:0),0);
+const marquesDe=(v,o)=>v.darts.reduce((a,d)=>a+(!isVisit(d)&&numsDe(o||{}).includes(d.n)?d.m:0),0);
 // Les volées d'un joueur, rangées par manche
 function manchesDe(S,i){
   const L={};
@@ -1340,11 +1467,12 @@ function parJeu(pid){
         const neuf=l.slice(0,3);j.p9+=neuf.reduce((a,v)=>a+(v.total||0),0);j.n9+=neuf.reduce((a,v)=>a+flechesDe(v),0);
         const n=l.reduce((a,v)=>a+flechesDe(v),0);
         if(m.mode==='x01'&&seul&&!(m.opts||{}).handicap&&l[l.length-1].fin&&(!j.manche||n<j.manche))j.manche=n;
-      }else if(m.mode==='cricket')l.forEach(v=>{j.best=Math.max(j.best,marquesDe(v));v.darts.forEach(d=>{j.fl++;if(d.m===2&&d.n)j.dbl++;if(d.m===3)j.tri++;});});
+      }else if(m.mode==='cricket')l.forEach(v=>{j.best=Math.max(j.best,marquesDe(v,m.opts));v.darts.forEach(d=>{j.fl++;if(d.m===2&&d.n)j.dbl++;if(d.m===3)j.tri++;});});
       else if(m.mode==='secteur')l.forEach(v=>{const c=j.cibles[m.opts.anneau+'-'+v.target]=j.cibles[m.opts.anneau+'-'+v.target]||{a:m.opts.anneau,n:v.target,oui:0,sur:0};c.oui+=v.total;c.sur+=v.darts.length;});
     }
     if(m.mode==='atc'){if(q.done&&(!j.record||q.doneDarts<j.record))j.record=q.doneDarts;}
-    else if(seul&&['countup','shanghai','baseball'].includes(m.mode))j.record=Math.max(j.record,q.score);
+    else if(m.mode==='golf')j.record=j.record?Math.min(j.record,q.score):q.score;
+    else if(seul&&['countup','shanghai','baseball','moitie','bobs','cent21'].includes(m.mode))j.record=Math.max(j.record,q.score);
   }
   return J;
 }
@@ -1372,7 +1500,11 @@ function parJeuView(pid){
       const C=Object.values(j.cibles).sort((a,b)=>a.a-b.a||a.n-b.n);
       [1,2,3].forEach(a=>{const l=C.filter(c=>c.a===a),o=l.reduce((x,c)=>x+c.oui,0),n=l.reduce((x,c)=>x+c.sur,0);if(n)add(pct(o,n),['','Zones entières','Doubles','Triples'][a],nb(o)+' sur '+nb(n));});
       bas=`<h3 class="opt-label">Par cible</h3><div class="reps">${C.map(c=>barreStat(nomCible(c.n,c.a),c.oui/c.sur,pct(c.oui,c.sur))).join('')}</div>`;
-    }else if(mode!=='killer')add(j.record?j.record+(mode==='atc'?' fl.':''):'–','Record');
+    }else if(mode!=='killer'&&mode!=='gotcha'){
+      add(j.record?j.record+(mode==='atc'?' fl.':''):'–','Record',mode==='golf'?'coups':mode==='cent21'?'plus haut finish':'');
+      if(mode==='bobs')add(pct(j.succ,j.tries),'Doubles touchés',nb(j.succ)+' sur '+nb(j.tries));
+      if(mode==='cent21')add(pct(j.succ,j.tries),'Essais réussis',nb(j.succ)+' sur '+nb(j.tries));
+    }
     return `<section class="card stack"><div class="row2"><h2 class="sec grow">${nomJeu(k)}</h2><span class="muted small">${plural(j.games,'partie')}</span></div>${t.length?`<div class="statgrid">${t.join('')}</div>`:''}${bas}</section>`;
   }).join('');
 }
@@ -1384,7 +1516,8 @@ const OBJECTIFS=[
   ['Exploits','Les parties dont on reparle',[['m60','Victoire avec 60 de moyenne'],['m80','Victoire avec 80 de moyenne'],['l6','Un 301 en 6 fléchettes'],['l9','Un 501 en 9 fléchettes']]],
   ['Cricket','Marques posées en un seul tour',[3,5,7,9].map(n=>['c'+n,n===9?'9 marques':n+' marques et plus'])],
   ['Tour du cadran','Du 1 au Bull',[60,40,30].map(n=>['a'+n,'En '+n+' fléchettes ou moins'])],
-  ['Contre les robots','Une victoire par niveau',[1,2,3,4,5].map(n=>['r'+n,'Battre le robot '+ROBOTS[n].nom])],
+  ['Contre les robots','Une victoire par niveau',[...RANG_ROBOTS.map(n=>['r'+n,'Battre le robot '+ROBOTS[n].nom]),['r'+MIROIR,'Battre ton robot miroir']]],
+  ['Entraînement','Bob’s 27 et 121',[['b1','Finir un Bob’s 27 sans être éliminé'],['b300','300 points au Bob’s 27'],['q121','Réussir le 121'],['q125','Monter jusqu’à 125'],['q130','Monter jusqu’à 130']]],
 ];
 function objectifsDe(pid){
   const ids=idsOf(pid),C={},plus=k=>{C[k]=(C[k]||0)+1;};
@@ -1393,7 +1526,7 @@ function objectifsDe(pid){
     const S=cmp(m),p=S.ind[i],q=S.sd[S.sideOf[i]],o=m.opts||{},seul=S.sides[S.sideOf[i]].length===1,gagne=S.winners.includes(S.sideOf[i]);
     for(const l of manchesDe(S,i)){
       if(m.mode==='x01'||m.mode==='countup')l.forEach(v=>[40,60,80,100,140,180].forEach(n=>{if(v.total>=n)plus('v'+n);}));
-      if(m.mode==='cricket')l.forEach(v=>[3,5,7,9].forEach(n=>{if(marquesDe(v)>=n)plus('c'+n);}));
+      if(m.mode==='cricket')l.forEach(v=>[3,5,7,9].forEach(n=>{if(marquesDe(v,m.opts)>=n)plus('c'+n);}));
       const z=l[l.length-1];
       if(m.mode==='x01'&&z.fin){
         if(o.dOut)[2,40,60,80,100,120,140,160,170].forEach(n=>{if(z.total>=n)plus('f'+n);});
@@ -1403,6 +1536,8 @@ function objectifsDe(pid){
     }
     if(m.mode==='x01'&&gagne){if(!p.busts&&S.sides.length>1)plus('propre');if(p.darts>=6){if(avg3(p)>=60)plus('m60');if(avg3(p)>=80)plus('m80');}}
     if(m.mode==='atc'&&q.done)[60,40,30].forEach(n=>{if(q.doneDarts<=n)plus('a'+n);});
+    if(m.mode==='bobs'&&!q.out){if(!o.tout)plus('b1');if(q.score>=300)plus('b300');}
+    if(m.mode==='cent21')[121,125,130].forEach(n=>{if(q.score>=n)plus('q'+n);});
     if(gagne)m.players.forEach((r,k)=>{if(r.bot&&S.sideOf[k]!==S.sideOf[i])plus('r'+r.bot);});
   }
   return C;
@@ -1487,7 +1622,7 @@ function bilanTrophees(){
         if(v.total===180&&der[v.p]===180)gagne('d180',nom(v.p));der[v.p]=v.total;
         if(!v.bust&&k==='1-1,20-1,5-1')gagne('dejeuner',nom(v.p));
       }
-      if(m.mode!=='secteur'&&f.length===3&&f.every(d=>d.n===0))gagne('mur',nom(v.p));
+      if(!RATE_CIBLE.includes(m.mode)&&f.length===3&&f.every(d=>d.n===0))gagne('mur',nom(v.p));
       if(m.mode==='baseball'&&v.total===9)gagne('chelem',nom(v.p));
       if(m.mode==='x01'){
         if(manche!==v.set+'-'+v.leg){manche=v.set+'-'+v.leg;marque=S.sides.map(()=>0);retard=S.sides.map(()=>0);}
@@ -1694,15 +1829,15 @@ function chiffresJeux(){
     const t=T[k],b=[plural(t.n,'partie')];
     if(k==='x01')b.push('moy. '+fmt(t.fl?t.pts/t.fl*3:0),'record '+t.best);
     else if(k==='cricket')b.push(fmt(t.fl?t.marks/t.fl*3:0,2)+(t.marks/t.fl*3>=2?' marques':' marque')+' par tour');
-    else if(k==='finish'||k==='secteur')b.push(pct(t.succ,t.tries)+' de réussite');
-    else if(k!=='killer'&&t.rec)b.push('record '+t.rec+(k==='atc'?' fl.':''));
+    else if(k==='finish'||k==='secteur'||k==='bobs')b.push(pct(t.succ,t.tries)+' de réussite');
+    else if(k!=='killer'&&k!=='golf'&&k!=='gotcha'&&t.rec)b.push('record '+t.rec+(k==='atc'?' fl.':''));
     R[k]=b.join(' · ');
   }
   return R;
 }
 const REGLES={
-  x01:['Chacun part de 301, 501 ou 701 et retire les points de chaque volée de 3 fléchettes.','Le premier à tomber exactement à zéro gagne la manche.','Avec la sortie double, la dernière fléchette doit toucher un double. Le Bull à 50 compte comme un double.','Dépasser zéro, ou laisser 1 avec la sortie double, c’est un bust : la volée ne compte pas.'],
-  cricket:['Seuls le 15, le 16, le 17, le 18, le 19, le 20 et le Bull comptent.','Il faut 3 marques pour fermer un numéro : simple 1, double 2, triple 3.','Un numéro que tu as fermé te rapporte des points tant qu’un adversaire ne l’a pas fermé.','Pour gagner, ferme tout et aie au moins autant de points que les autres.'],
+  x01:['Chacun part du même score, souvent 501, et retire les points de chaque volée de 3 fléchettes.','Le premier à tomber exactement à zéro gagne la manche.','Avec la sortie double, la dernière fléchette doit toucher un double. Le Bull à 50 compte comme un double.','Dépasser zéro, ou laisser 1 avec la sortie double, c’est un bust : la volée ne compte pas.'],
+  cricket:['Seuls le 15, le 16, le 17, le 18, le 19, le 20 et le Bull comptent.','Il faut 3 marques pour fermer un numéro : simple 1, double 2, triple 3.','Un numéro que tu as fermé te rapporte des points tant qu’un adversaire ne l’a pas fermé.','Pour gagner, ferme tout et aie au moins autant de points que les autres.','Sans points, le premier qui ferme tout gagne. Au hasard, six numéros sont tirés à la place du 15 au 20.'],
   killer:['Chaque joueur reçoit un numéro au hasard.','Touche le double de ton numéro pour devenir killer.','Vise ensuite les doubles des autres pour leur retirer des vies.','Un killer qui touche son propre numéro perd une vie. Le dernier en vie gagne.'],
   shanghai:['Au tour 1 on vise le 1, au tour 2 le 2, et ainsi de suite.','Seul le numéro du tour rapporte des points.','Simple, double et triple du numéro dans la même volée : Shanghai, victoire immédiate.','Sinon, le plus de points à la fin gagne.'],
   baseball:['9 manches : on vise le 1 à la première, le 2 à la deuxième, jusqu’au 9.','Simple 1 point, double 2, triple 3.','À égalité, on prolonge sur le Bull.'],
@@ -1710,6 +1845,11 @@ const REGLES={
   countup:['Chacun lance le même nombre de volées, 8 par défaut.','Tous les points s’additionnent.','Le plus gros total gagne.'],
   finish:['L’appli donne un score à fermer.','Tu as 3 fléchettes pour tomber à zéro sur un double.','On passe ensuite au score suivant, réussi ou non.'],
   secteur:['Choisis un numéro et ce qui compte : toute la zone, le double ou le triple.','Lance tes volées et note chaque fléchette, touchée ou ratée.','Ton pourcentage par cible se retrouve sur ta fiche, dans « Par jeu ».'],
+  moitie:['Tout le monde part avec 40 points.','Les cibles, dans l’ordre : 15, 16, un double, 17, 18, un triple, 19, 20 et le Bull.','Chaque fléchette dans la cible rapporte ses points.','Si les trois la ratent, ton score est divisé par deux.','Le plus de points à la fin gagne.'],
+  gotcha:['On part de zéro, et il faut tomber pile sur le score choisi.','Le dépasser annule la volée.','Si ta volée finit sur le même score qu’un adversaire, il retombe à zéro.'],
+  golf:['Au trou 1 on vise le 1, au trou 2 le 2, et ainsi de suite.','Double 1 coup, triple 2, simple 3, numéro raté 5.','Seule ta meilleure fléchette du trou compte. Un double termine le trou.','Le total le plus bas gagne.'],
+  bobs:['Tu pars avec 27 points et tu vises le double 1, puis le double 2, jusqu’au 20 et au Bull.','Chaque double touché ajoute sa valeur : 32 points pour le double 16.','Si les trois fléchettes ratent, cette valeur est retirée une fois.','À zéro ou moins, c’est fini.'],
+  cent21:['Tu as 9 fléchettes pour finir 121 sur un double.','Réussi : tu passes à 122, puis 123.','Raté : tu redescends d’un point, jamais sous 121.','Ton résultat est le plus haut score fini.'],
 };
 function voirRegles(k){
   const f=ouvrirFond(`<h2>${MODES[k].name}</h2><ul class="regles">${REGLES[k].map(x=>`<li>${x}</li>`).join('')}</ul><button class="btn block" data-n="ok">Fermer</button>`,'Règles','regles');
@@ -1755,12 +1895,14 @@ function homeView(){
   const ks=Object.keys(MODES);
   h='<h2 class="titre2"><span>Ce soir, une partie</span><b><mark>au pub</mark></b></h2>'+conseilView()+h+defiCard();
   const C=chiffresJeux(),carte=k=>modeCard(k,C[k]);
-  h+='<h2 class="sec">Jeux</h2>'+ks.filter(k=>!MODES[k].train).map(carte).join('');
+  h+=carteTournoi()+'<h2 class="sec">Jeux</h2>'+ks.filter(k=>!MODES[k].train&&!MODES[k].soir).map(carte).join('');
+  h+='<h2 class="sec">Pour la soirée</h2>'+ks.filter(k=>MODES[k].soir).map(carte).join('');
   h+='<h2 class="sec">Entraînement</h2>'+ks.filter(k=>MODES[k].train).map(carte).join('');
   h+='<h2 class="sec">Au mur</h2>'+vitrine()+carteArdoise();
   return h+TIROIR;
 }
 const segOpt=(k,vals,o,lab)=>`<div class="seg">${vals.map(v=>`<button data-act="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${lab?lab(v):v}</button>`).join('')}</div>`;
+const segChoix=(act,vals,v)=>`<div class="seg">${vals.map(([k,l])=>`<button data-act="${act}" data-k="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`;
 const togOpt=(k,o,t,sub)=>`<button class="tog" data-act="tog" data-k="${k}" aria-pressed="${!!o[k]}"><span><span class="opt-label">${t}</span><span class="opt-sub">${sub}</span></span><span class="sw"></span></button>`;
 function teamsOK(st){return st.sel.length>=4&&st.sel.length%2===0;}
 function setupView(){
@@ -1769,17 +1911,28 @@ function setupView(){
   const matchOpts=()=>`<div class="stack"><span class="opt-label">Manches pour gagner</span>${segOpt('legs',[1,2,3,4,5],o)}</div>
     <div class="stack"><span class="opt-label">Sets pour gagner</span>${segOpt('sets',[1,2,3],o)}<span class="opt-sub">${esc(matchLabel(o)||'Une seule manche')}. Le joueur qui commence change à chaque manche.</span></div>`;
   if(st.mode==='x01'){
-    opts+=`<div class="stack"><span class="opt-label">Score de départ</span>${segOpt('start',[301,501,701],o)}</div>
-    ${togOpt('dOut',o,'Sortie double','Finir sur un double (le Bull compte comme double)')}
+    opts+=`<div class="stack"><span class="opt-label">Score de départ</span>${segOpt('start',[101,170,301,501,701,1001],o).replace('class="seg"','class="seg seg3"')}</div>
+    <div class="stack"><span class="opt-label">Sortie</span>${segChoix('sortie',[['double','Double'],['master','Double ou triple'],['libre','Libre']],o.mOut?'master':o.dOut?'double':'libre')}<span class="opt-sub">${o.mOut?'Finir sur un double, un triple ou le Bull 50':o.dOut?'Finir sur un double (le Bull compte comme double)':'Finir sur n’importe quelle case'}</span></div>
     ${togOpt('dIn',o,'Entrée double','Les points ne comptent qu’après un premier double')}
     ${matchOpts()}
     ${togOpt('handicap',o,'Handicap','Un score de départ différent par joueur')}`;
   }else if(st.mode==='cricket'){
-    opts+=`${togOpt('cut',o,'Cut-throat','Tes points vont aux adversaires qui n’ont pas fermé. Le score le plus bas gagne.')}${matchOpts()}`;
+    opts+=`<div class="stack"><span class="opt-label">Points</span>${segChoix('cr-points',[['normal','Normal'],['cut','Cut-throat'],['sans','Sans points']],o.cut?'cut':o.sans?'sans':'normal')}<span class="opt-sub">${o.cut?'Tes points vont aux adversaires qui n’ont pas fermé. Le score le plus bas gagne.':o.sans?'Le premier qui ferme tout gagne.':'Un numéro que tu as fermé te rapporte des points tant qu’un adversaire ne l’a pas fermé.'}</span></div>
+    ${togOpt('hasard',o,'Numéros au hasard','Six numéros tirés au sort remplacent le 15 au 20. Le Bull reste.')}${matchOpts()}`;
   }else if(st.mode==='atc'){
     opts+=togOpt('multi',o,'Double et triple avancent','Un double saute 2 numéros, un triple 3');
   }else if(st.mode==='countup'){
     opts+=`<div class="stack"><span class="opt-label">Nombre de tours</span>${segOpt('rounds',[6,8,10],o)}</div>`;
+  }else if(st.mode==='gotcha'){
+    opts+=`<div class="stack"><span class="opt-label">Score à atteindre</span>${segOpt('but',[201,301,501],o)}</div><p class="note">Il faut tomber <b>pile</b> dessus. Finir sa volée sur le score d’un adversaire le renvoie à zéro.</p>`;
+  }else if(st.mode==='golf'){
+    opts+=`<div class="stack"><span class="opt-label">Nombre de trous</span>${segOpt('trous',[9,18],o)}</div><p class="note">Double <b>1 coup</b>, triple <b>2</b>, simple <b>3</b>, raté <b>5</b>. Ta meilleure fléchette du trou compte, le total le plus bas gagne.</p>`;
+  }else if(st.mode==='moitie'){
+    opts+='<p class="note">Départ à 40 points. Cibles : 15, 16, un double, 17, 18, un triple, 19, 20 et le Bull. Rater une cible trois fois <b>divise ton score par deux</b>.</p>';
+  }else if(st.mode==='bobs'){
+    opts+=togOpt('tout',o,'Aller jusqu’au bout','Continuer même quand le score tombe à zéro ou moins')+'<p class="note">Départ à 27 points, du double 1 au double 20, puis le Bull. Un double touché ajoute sa valeur, trois ratés la retirent.</p>';
+  }else if(st.mode==='cent21'){
+    opts+=`<div class="stack"><span class="opt-label">Nombre d’essais</span>${segOpt('essais',[5,10,20],o)}<span class="opt-sub">9 fléchettes par essai, soit ${o.essais*9} au plus</span></div>`;
   }else if(st.mode==='killer'){
     opts+=`<div class="stack"><span class="opt-label">Vies</span>${segOpt('lives',[3,5],o)}</div>
     ${togOpt('zone',o,'Zone complète','Simple = 1, double = 2, triple = 3. Sinon, seuls les doubles comptent.')}
@@ -1817,8 +1970,11 @@ function setupView(){
     }else extra+='<p class="note">Sélectionne <b>4 ou 6 joueurs</b> pour jouer en équipes de deux.</p>';
   }
   const robot=robotDe(st),nbJ=st.sel.length+(robot?1:0);
-  if(ROBOTS_MODES.includes(st.mode)&&!enEquipes(st))extra+=`<section class="card stack"><h2 class="sec">Ajouter un robot</h2><div class="seg" role="group" aria-label="Niveau du robot">${[0,1,2,3,4,5].map(n=>`<button data-act="robot" data-n="${n}" aria-pressed="${robot===n}" aria-label="${n?'Robot '+ROBOTS[n].nom:'Sans robot'}">${n||'Sans'}</button>`).join('')}</div>
-    <p class="muted small" style="margin:0">${robot?`<b>Robot ${ROBOTS[robot].nom}</b>, environ ${ROBOTS[robot].moy} de moyenne au 501. Il lance tout seul, après toi.`:'Pour jouer seul contre un adversaire, du niveau 1 au niveau 5.'}</p>${nbJ>8?'<p class="note">8 joueurs maximum, robot compris.</p>':''}</section>`;
+  if(ROBOTS_MODES.includes(st.mode)&&!enEquipes(st)){
+    const moy=moyenneRecente(st.sel),btn=(n,l,nom)=>`<button data-act="robot" data-n="${n}" aria-pressed="${robot===n}" aria-label="${nom}" ${n===MIROIR&&!moy?'disabled':''}>${l}</button>`;
+    extra+=`<section class="card stack"><h2 class="sec">Ajouter un robot</h2><div class="cibles robots" role="group" aria-label="Niveau du robot">${btn(0,'Sans','Sans robot')}${RANG_ROBOTS.map((n,i)=>btn(n,i+1,'Robot '+ROBOTS[n].nom)).join('')}${btn(MIROIR,'Miroir','Robot miroir')}</div>
+    <p class="muted small" style="margin:0">${robot===MIROIR?`<b>Robot miroir</b>, réglé sur ${st.sel.length>1?'votre moyenne récente':'ta moyenne récente'} : ${fmt(moy)} en X01.`:robot?`<b>Robot ${ROBOTS[robot].nom}</b>, environ ${ROBOTS[robot].moy} de moyenne au 501. Il lance tout seul, après toi.`:'Pour jouer contre un adversaire, du niveau 1 au niveau 8. Le miroir joue à ton niveau'+(moy?'.':', après une première partie de X01.')}</p>${nbJ>8?'<p class="note">8 joueurs maximum, robot compris.</p>':''}</section>`;
+  }
   const valid=st.sel.length&&nbJ<=8&&(!(m.teams&&o.teams)||teamsOK(st))&&(st.mode!=='killer'||nbJ>=2);
   return `<div class="top"><button class="icon" data-act="home" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">${m.name}</h1></div>
   <div class="main">
@@ -1905,7 +2061,7 @@ function playerView(){
     ${UI.fiche==='jeux'?parJeuView(p.id):UI.fiche==='objectifs'?objectifsView(p.id)+`<section class="card stack"><h2 class="sec">Badges</h2>${badgesView(s)}</section>`:`<section class="card stack"><div class="row2">${avatar(p,'lg')}<div class="grow"><b>${titreDe(s).nom}</b><div class="muted small">${plural(s.games,'partie')} · ${plural(s.wins,'victoire')} · ${plural(Object.keys(s.badges).length,'badge')} sur ${BADGES.length}</div></div></div>
       <div class="statgrid">${statTiles(s)}</div></section>
     ${titreView(s)}
-    <section class="card stack"><h2 class="sec">Doubles et finishs</h2><div class="statgrid">${finishTiles(s)}</div>
+    <section class="card stack"><h2 class="sec">Doubles et finishs</h2><div class="statgrid">${finishTiles(s)}</div>${doublesView(p.id)}
       <p class="muted small">Doubles : fléchettes lancées quand un seul double suffisait pour finir. Finishs : volées commencées sur un score finissable en 3 fléchettes.</p></section>
     <section class="card stack"><h2 class="sec">Moyenne dans le temps</h2>${avgChart(s.series,p.color)}</section>
     <section class="card stack"><h2 class="sec">Carte de chaleur</h2>${heatView(s)}</section>
@@ -2051,8 +2207,14 @@ function matchView(){
   }else if(m.mode==='killer'){
     head='<th>Joueur</th><th>N°</th><th>Vies</th><th>Killer</th>';
     rows=P.map(i=>{const q=S.sd[i];return `<tr><td>${esc(name(i))}</td><td>${q.num}</td><td>${q.lives}</td><td>${q.killer?'Oui':'Non'}</td></tr>`;}).join('');
-  }else if(m.mode==='shanghai'||m.mode==='baseball'){
-    head='<th>Joueur</th><th>Points</th><th>Fléchettes</th>';
+  }else if(m.mode==='bobs'){
+    head='<th>Joueur</th><th>Points</th><th>Doubles</th><th>Réussite</th>';
+    rows=P.map(i=>{const p=S.ind[i];return `<tr><td>${esc(name(i))}</td><td>${S.sd[i].score}</td><td>${p.succ}/${p.tries}</td><td>${pct(p.succ,p.tries)}</td></tr>`;}).join('');
+  }else if(m.mode==='cent21'){
+    head='<th>Joueur</th><th>Plus haut</th><th>Réussis</th><th>Doubles</th>';
+    rows=P.map(i=>{const p=S.ind[i];return `<tr><td>${esc(name(i))}</td><td>${S.sd[i].score||'–'}</td><td>${p.succ}/${p.tries}</td><td>${p.dblAtt?p.dblHit+'/'+p.dblAtt:'–'}</td></tr>`;}).join('');
+  }else if(['shanghai','baseball','moitie','gotcha','golf'].includes(m.mode)){
+    head=m.mode==='golf'?'<th>Joueur</th><th>Coups</th><th>Fléchettes</th>':'<th>Joueur</th><th>Points</th><th>Fléchettes</th>';
     rows=P.map(i=>`<tr><td>${esc(name(i))}</td><td>${S.sd[i].score}</td><td>${S.ind[i].darts}</td></tr>`).join('');
   }else if(m.mode==='secteur'){
     head='<th>Joueur</th><th>Touchées</th><th>Lancées</th><th>Réussite</th>';
@@ -2068,8 +2230,8 @@ function matchView(){
   for(const t of S.log){
     const lk=t.set+'-'+t.leg;
     if(mp&&lk!==lastLeg){log+=`<div class="lg">${(m.opts.sets||1)>1?'Set '+t.set+' · ':''}Manche ${t.leg}</div>`;lastLeg=lk;}
-    const extra=t.bust?' <b style="color:var(--red)">Bust</b>':t.note==='ok'?' <b class="win">Réussi</b>':t.note==='kill'?' <b style="color:var(--red)">Élimination</b>':t.note==='shanghai'?' <b class="win">Shanghai</b>':'';
-    const tgt=t.target?` <span class="muted">(${t.target})</span>`:'';
+    const extra=t.bust?' <b style="color:var(--red)">Bust</b>':t.note==='ok'?' <b class="win">Réussi</b>':t.note==='kill'?' <b style="color:var(--red)">Élimination</b>':t.note==='shanghai'?' <b class="win">Shanghai</b>':t.note==='gotcha'?' <b style="color:var(--red)">Renvoi à zéro</b>':t.note==='moitie'?' <b style="color:var(--red)">Moitié</b>':t.note==='sorti'?' <b style="color:var(--red)">Éliminé</b>':'';
+    const tgt=t.target?` <span class="muted">(${m.mode==='bobs'?'D'+t.target:t.target==='D'?'double':t.target==='T'?'triple':t.target})</span>`:'';
     log+=`<div><span class="r num">T${t.round}</span><span class="d">${esc(name(t.p))}${tgt} <span class="muted">${esc(turnText(t))}</span>${extra}</span><span class="s">${t.total===null?'':t.total}</span></div>`;
   }
   const w=m.winners.map(id=>(m.players.find(p=>p.id===id)||{name:'?'}).name);
@@ -2077,15 +2239,224 @@ function matchView(){
   <div class="main">
     <section class="card stack"><div><span class="win">${w.length>1&&!m.teams?'Égalité : ':'Vainqueur : '}${esc(w.join(', '))}</span><div class="muted small">${dateFmt(m.date)} · ${plural(m.darts.length,'saisie')}${modeDetail(m)?' · '+esc(modeDetail(m)):''}</div></div>
       <div class="scroll-x"><table class="t"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>
+    <button class="btn block" data-act="partage-partie">Partager le résultat</button>
     <section class="card stack"><h2 class="sec">Détail des tours</h2><div class="log">${log}</div></section>
     ${m.ext?'':`<button class="btn block ${UI.armed==='delm'?'armed':'danger'}" data-act="delm">${UI.armed==='delm'?'Confirmer la suppression ?':'Supprimer cette partie'}</button>`}
   </div>`;
 }
 
+/* ---------- Partager un résultat en image ---------- */
+// Une affiche dessinée sur le téléphone : rien n'est envoyé tant que la personne ne choisit pas où
+async function afficheResultat(d){
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d'),creme='#f4efe1',or='#c9a35a',vert='#1f4d36';
+  try{await Promise.all(['900 80px Archivo','600 40px Figtree'].map(f=>document.fonts.load(f)));}catch(e){}
+  const texte=(t,px,y,{f='Archivo',g=800,col=creme,max=W-180,al='center',X=W/2}={})=>{
+    let n=px;x.textAlign=al;x.fillStyle=col;
+    do{x.font=`${g} ${n}px ${f}, sans-serif`;n-=2;}while(x.measureText(t).width>max&&n>22);
+    if(x.measureText(t).width>max){while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);t+='…';}
+    x.fillText(t,X,y);
+  };
+  x.fillStyle=vert;x.fillRect(0,0,W,H);
+  x.strokeStyle=or;x.lineWidth=6;x.strokeRect(36,36,W-72,H-72);x.lineWidth=2;x.strokeRect(50,50,W-100,H-100);
+  [[56,creme],[44,vert],[42,'#a8322b'],[27,creme],[16,vert],[8,'#a8322b']].forEach(([r,col])=>{x.beginPath();x.arc(W/2,150,r,0,7);x.fillStyle=col;x.fill();});
+  texte(d.titre.toUpperCase(),76,300);
+  texte(d.sous,32,352,{f:'Figtree',g:600,col:'#cfd8c6'});
+  texte(d.etiquette,34,452,{f:'Figtree',g:700,col:or});
+  texte(d.gagnant,112,560,{g:900});
+  const n=Math.min(d.lignes.length,8),h=Math.min(104,560/n),y0=640;
+  d.lignes.slice(0,8).forEach((l,i)=>{
+    const y=y0+i*h;
+    x.fillStyle=i%2?'rgba(244,239,225,.05)':'rgba(244,239,225,.11)';x.fillRect(90,y,W-180,h-8);
+    x.beginPath();x.arc(130,y+h/2-4,13,0,7);x.fillStyle=l.couleur;x.fill();x.strokeStyle=creme;x.lineWidth=3;x.stroke();
+    const t=Math.min(40,h*.42),b=y+h/2-4+t*.34;
+    texte(l.nom,t,b,{f:'Figtree',g:700,al:'left',X:164,max:360});
+    texte(l.ligne,t*.8,b,{f:'Figtree',g:500,al:'right',X:W-112,max:430,col:'#dfe3d3'});
+  });
+  texte('flechettes.tiroirdeshabitudes.com',30,H-84,{f:'Figtree',g:600,col:or});
+  return new Promise((ok,non)=>c.toBlob(b=>b?ok(b):non(new Error('image')),'image/png'));
+}
+async function partagerAffiche(d){
+  try{
+    const f=new File([await afficheResultat(d)],'flechettes-resultat.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return;}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast('Image enregistrée');
+  }catch(e){if(e.name!=='AbortError')toast('Partage impossible sur ce téléphone');}
+}
+const jourLong=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+function donneesPartie(m){
+  const S=cmp(m),seul=S.sides.length===1,noms=S.winners.map(s=>sideName(m,s));
+  return {titre:modeName(m),sous:[jourLong(m.date),modeDetail(m)].filter(Boolean).join(' · '),etiquette:seul?'PARTIE TERMINÉE':noms.length>1?'ÉGALITÉ':'VICTOIRE DE',gagnant:noms.join(' & '),
+    lignes:classer(m,S).map(l=>({nom:sideName(m,l.s),ligne:l.ligne,couleur:sideColor(m,l.s)}))};
+}
+function partagerPartie(){const m=DB.matches.find(x=>x.id===UI.matchId);if(m)partagerAffiche(donneesPartie(m));}
+
+/* ---------- Tournois ----------
+   DB.tournois reste sur ce téléphone, comme les parties en pause. Un match pointe vers ses joueurs par leur rang dans t.joueurs.
+   Élimination : matchs « K<tour>-<i> », le vainqueur passe au match i/2 du tour suivant. Poules : matchs « P<poule>-<n> ». */
+const COUPE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v6a5 5 0 01-10 0zM7 5H4v1.5A3.5 3.5 0 007.5 10M17 5h3v1.5a3.5 3.5 0 01-3.5 3.5M12 15v4M8.5 20h7"/></svg>';
+const FORMATS={ko:['Tableau','Élimination directe : qui perd sort.',2],poule:['Poule','Tout le monde rencontre tout le monde.',3],mixte:['Poules puis tableau','Les deux premiers de chaque poule passent en tableau.',6]};
+const MAX_TOURNOI=16,MAX_POULE=8;
+const tournoi=id=>DB.tournois.find(t=>t.id===id);
+const nomTour=n=>({2:'Finale',4:'Demi-finales',8:'Quarts de finale',16:'Huitièmes de finale'})[n];
+// Places d'un tableau : les premiers de la liste sont le plus loin possible les uns des autres, et reçoivent les tours gratuits
+function places(taille){let l=[1];while(l.length<taille){const n=l.length*2+1;l=l.flatMap(x=>[x,n-x]);}return l;}
+function poserTableau(t,qui){
+  let taille=2;while(taille<qui.length)taille*=2;
+  const L=places(taille).map(p=>p<=qui.length?qui[p-1]:null);
+  for(let n=taille;n>=2;n/=2)for(let i=0;i<n/2;i++)t.matchs.push({k:'K'+n+'-'+i,tour:n,i,a:n===taille?L[2*i]:null,b:n===taille?L[2*i+1]:null,g:null});
+  t.matchs.filter(m=>m.tour===taille&&(m.a===null)!==(m.b===null)).forEach(m=>{m.g=m.a??m.b;m.exempt=true;});
+}
+function rondes(l){
+  const a=l.length%2?[...l,null]:l.slice(),n=a.length,R=[];
+  for(let r=0;r<n-1;r++){
+    for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x!==null&&y!==null)R.push(r%2?[y,x,r]:[x,y,r]);}
+    a.splice(1,0,a.pop());
+  }
+  return R;
+}
+function creerTournoi({format,mode,opts,joueurs}){
+  const t={id:uid(),date:Date.now(),format,mode,opts,joueurs,poules:[],matchs:[],fini:0};
+  const rangs=shuffle(joueurs.map((_,i)=>i));
+  if(format==='ko')poserTableau(t,rangs);
+  else{
+    const nb=format==='poule'?1:rangs.length>=12?4:2;
+    t.poules=Array.from({length:nb},(_,p)=>rangs.filter((_,i)=>i%nb===p));
+    const L=t.poules.flatMap((l,p)=>rondes(l).map(([a,b,r],n)=>({k:'P'+p+'-'+n,poule:p,r,a,b,g:null})));
+    // Les poules avancent ensemble, journée par journée
+    t.matchs=L.sort((x,y)=>x.r-y.r||x.poule-y.poule);
+  }
+  avancer(t);return t;
+}
+function classementPoule(t,p){
+  const L=t.poules[p].map((j,o)=>({j,o,m:0,v:0,pour:0,contre:0}));
+  for(const x of t.matchs)if(x.poule===p&&x.g!==null){
+    const A=L.find(l=>l.j===x.a),B=L.find(l=>l.j===x.b);A.m++;B.m++;(x.g===x.a?A:B).v++;
+    if(x.s){A.pour+=x.s[0];A.contre+=x.s[1];B.pour+=x.s[1];B.contre+=x.s[0];}
+  }
+  const duel=(a,b)=>{const x=t.matchs.find(x=>x.poule===p&&x.g!==null&&[x.a,x.b].includes(a.j)&&[x.a,x.b].includes(b.j));return !x?0:x.g===a.j?-1:1;};
+  return L.sort((a,b)=>b.v-a.v||(b.pour-b.contre)-(a.pour-a.contre)||b.pour-a.pour||duel(a,b)||a.o-b.o);
+}
+// Fait passer les vainqueurs, construit le tableau après les poules, et reconnaît la fin
+function avancer(t){
+  const poules=t.matchs.filter(m=>m.poule!==undefined);
+  if(t.format==='mixte'&&!t.matchs.some(m=>m.tour)&&poules.every(m=>m.g!==null)){
+    const C=t.poules.map((_,p)=>classementPoule(t,p).map(l=>l.j)),un=C.map(l=>l[0]),deux=C.map(l=>l[1]);
+    // Premier de poule contre deuxième d'une autre ; deux joueurs d'une même poule ne se recroisent qu'en finale
+    poserTableau(t,C.length===2?[...un,...deux]:[...un,deux[2],deux[3],deux[0],deux[1]]);
+  }
+  for(const m of t.matchs)if(m.tour>2&&m.g!==null){const s=t.matchs.find(x=>x.k==='K'+m.tour/2+'-'+(m.i>>1));s[m.i%2?'b':'a']=m.g;}
+  const finale=t.matchs.find(m=>m.tour===2);
+  if(finale?finale.g!==null:t.format==='poule'&&poules.every(m=>m.g!==null)){if(!t.fini)t.fini=Date.now();}
+}
+const gagnantTournoi=t=>{const f=t.matchs.find(m=>m.tour===2);return !t.fini?null:f?f.g:classementPoule(t,0)[0].j;};
+const jouable=m=>m.a!==null&&m.b!==null&&m.g===null;
+const joueurT=(t,j)=>{const p=t.joueurs[j],q=player(p.id);return q?{id:p.id,name:q.name,color:q.color}:p;};
+function resultatMatch(t,m,g,s,mid){m.g=g;if(s)m.s=s;if(mid)m.mid=mid;avancer(t);save();}
+const partieDuMatch=(t,k)=>[DB.current,...DB.pauses].find(g=>g&&g.tournoi&&g.tournoi.id===t.id&&g.tournoi.k===k);
+function lancerMatch(k){
+  const t=tournoi(UI.tournoiId),m=t&&t.matchs.find(x=>x.k===k);if(!m||!jouable(m))return;
+  const deja=partieDuMatch(t,k);
+  if(deja)reprendre(deja.id);
+  else{
+    const o=JSON.parse(JSON.stringify(t.opts));if(t.mode==='cricket'&&o.hasard)o.nums=tirerNums();
+    mettreDeCote();
+    DB.current={id:uid(),mode:t.mode,opts:o,players:[m.a,m.b].map(j=>Object.assign({},joueurT(t,j))),teams:null,darts:[],started:Date.now(),tournoi:{id:t.id,k}};
+    save();say('Le jeu commence. À '+DB.current.players[0].name+'.');
+  }
+  UI.screen='game';UI.mult=1;UI.visit='';UI.askDarts=null;render();
+}
+// Appelé quand une partie de tournoi est enregistrée. Renvoie vrai si l'écran du tournoi doit suivre.
+function rangerMatch(g,S){
+  const t=g.tournoi&&tournoi(g.tournoi.id),m=t&&t.matchs.find(x=>x.k===g.tournoi.k);
+  if(!m)return false;
+  if(jouable(m)){const sets=(g.opts.sets||1)>1;resultatMatch(t,m,S.winners[0]===0?m.a:m.b,S.sd.map(q=>sets?q.sets:q.legs),g.id);}
+  UI.tournoiId=t.id;UI.screen='tournoi';UI.tab='jouer';
+  return true;
+}
+function vainqueurSansJouer(k){
+  const t=tournoi(UI.tournoiId),m=t.matchs.find(x=>x.k===k);if(!m||!jouable(m))return;
+  const f=ouvrirFond(`<h2>Qui gagne ce match ?</h2><p class="muted small">Pour un forfait, ou un match compté ailleurs. Ce choix est définitif, et aucune partie n’entre dans les statistiques.</p>
+    ${[m.a,m.b].map(j=>`<button class="btn block" data-j="${j}">${esc(joueurT(t,j).name)}</button>`).join('')}<button class="btn block" data-n="ok">Annuler</button>`,'Désigner le vainqueur','forfait');
+  f.querySelectorAll('[data-j]').forEach(b=>{b.onclick=()=>{
+    if(jouable(m)){
+      const p=partieDuMatch(t,k);if(p){if(DB.current===p)DB.current=null;else DB.pauses=DB.pauses.filter(x=>x!==p);}
+      resultatMatch(t,m,Number(b.dataset.j));
+    }
+    fermerFond(f);render();
+  };});
+  f.querySelector('[data-n=ok]').onclick=()=>fermerFond(f);
+}
+const etatTournoi=t=>{
+  const reste=t.matchs.filter(m=>m.g===null).length;
+  return t.fini?'Gagné par '+joueurT(t,gagnantTournoi(t)).name:reste?plural(reste,'match')+' à jouer'+(t.format==='mixte'&&!t.matchs.some(m=>m.tour)?', puis le tableau':''):'';
+};
+function carteTournoi(){
+  const c=DB.tournois.filter(t=>!t.fini);
+  return `<button class="card mode" data-act="tournois"><span class="glyph g-tournoi">${COUPE}</span><span><b>Tournoi</b><span>Tableau ou poules, jusqu’à ${MAX_TOURNOI} joueurs, avec tirage au sort.</span>${c.length?`<span class="mode-ch">${c.length>1?c.length+' tournois en cours':'En cours · '+etatTournoi(c[0])}</span>`:''}</span></button>`;
+}
+const nomMode=t=>t.mode==='x01'?String(t.opts.start):'Cricket';
+function tournoisView(){
+  return `<div class="top"><button class="icon" data-act="home" aria-label="Retour">${ICON.back}</button><h1 class="brand grow">Tournois</h1></div><div class="main">
+    <button class="btn primary block" data-act="tn-nouveau">Nouveau tournoi</button>
+    ${DB.tournois.length?DB.tournois.map(t=>`<button class="card mrow" data-act="tournoi" data-id="${t.id}"><span class="t">${FORMATS[t.format][0]} <span class="muted">· ${dateShort(t.date)} · ${nomMode(t)}</span></span><span class="${t.fini?'win':''}">${esc(etatTournoi(t))}</span><span class="muted small ell" style="max-width:100%">${esc(t.joueurs.map((_,j)=>joueurT(t,j).name).join(' · '))}</span></button>`).join(''):'<div class="card empty">'+CIBLE_VIDE+'Choisis les joueurs, l’appli tire les matchs au sort et tient le tableau.</div>'}
+    <p class="muted small" style="text-align:center">Les tournois restent sur ce téléphone. Les parties jouées comptent dans les statistiques.</p></div>`;
+}
+function tournoiNouveauView(){
+  const st=UI.setup,o=st.opts,n=st.sel.length,min=FORMATS[st.format][2],max=st.format==='poule'?MAX_POULE:MAX_TOURNOI;
+  const nbM=st.format==='ko'?n-1:st.format==='poule'?n*(n-1)/2:creerNb(n);
+  const list=[...DB.players].sort((a,b)=>estFavori(b.id)-estFavori(a.id)).map(p=>`<button class="pick" data-act="pick" data-id="${p.id}" aria-pressed="${st.sel.includes(p.id)}">${avatar(p)}<span class="grow pname ell">${etoile(p.id)}${esc(p.name)}</span><span class="badge">${st.sel.includes(p.id)?'✓':''}</span></button>`).join('');
+  return `<div class="top"><button class="icon" data-act="tournois" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">Nouveau tournoi</h1></div>
+  <div class="main">
+    <section class="card stack"><h2 class="sec">Formule</h2><div class="formules">${Object.entries(FORMATS).map(([k,[l,d]])=>`<button data-act="tn-format" data-k="${k}" aria-pressed="${st.format===k}"><b>${l}</b><span>${d}</span></button>`).join('')}</div></section>
+    <section class="card stack"><h2 class="sec">Matchs</h2>
+      ${segChoix('tn-mode',[['x01','X01'],['cricket','Cricket']],st.mode)}
+      ${st.mode==='x01'?`<div class="stack"><span class="opt-label">Score de départ</span>${segOpt('start',[101,170,301,501],o)}</div>
+      <div class="stack"><span class="opt-label">Sortie</span>${segChoix('sortie',[['double','Double'],['master','Double ou triple'],['libre','Libre']],o.mOut?'master':o.dOut?'double':'libre')}</div>`:''}
+      <div class="stack"><span class="opt-label">Manches pour gagner un match</span>${segOpt('legs',[1,2,3,4,5],o)}</div></section>
+    <section class="card stack"><h2 class="sec">Joueurs</h2>${list||'<p class="muted">Aucun profil pour le moment. Ajoute le premier joueur ci-dessous.</p>'}
+      <div class="row2"><input type="text" id="qa-name" maxlength="20" placeholder="Nouveau joueur" autocomplete="off" aria-label="Nom du nouveau joueur"><button class="btn" data-act="quickadd">Ajouter</button></div></section>
+  </div>
+  <button class="btn primary block" data-act="tn-creer" ${n>=min&&n<=max?'':'disabled'}>${n<min?`${plural(min,'joueur')} minimum`:n>max?`${max} joueurs maximum`:`Tirer au sort · ${plural(nbM,'match')}`}</button>`;
+}
+// Nombre de matchs avec des poules : ceux des poules, plus le tableau
+function creerNb(n){const nb=n>=12?4:2;let k=2*nb-1;for(let p=0;p<nb;p++){const c=Math.floor(n/nb)+(p<n%nb?1:0);k+=c*(c-1)/2;}return k;}
+function tournoiView(){
+  const t=tournoi(UI.tournoiId);if(!t)return tournoisView();
+  const nom=j=>j===null?'<span class="muted">À venir</span>':esc(joueurT(t,j).name),suivant=t.matchs.find(m=>jouable(m)&&partieDuMatch(t,m.k))||t.matchs.find(jouable);
+  const titreMatch=m=>m.tour?(m.tour===2?'Finale':nomTour(m.tour).replace(/s de finale/,' de finale').replace('Demi-finales','Demi-finale')):t.poules.length>1?'Poule '+'ABCD'[m.poule]:'Poule';
+  const ligne=m=>m.exempt?`<li class="tm fait"><span class="tj g">${nom(m.g)}</span><small>Passe ce tour</small></li>`
+    :`<li class="tm ${m.g!==null?'fait':''}"><div class="grow">${[m.a,m.b].map((j,i)=>`<span class="tj ${m.g!==null&&m.g===j?'g':''}"><span class="ell">${nom(j)}</span>${m.s?`<b>${m.s[i]}</b>`:m.g!==null&&m.g===j?'<b>✓</b>':''}</span>`).join('')}</div>${jouable(m)&&m!==suivant?`<button class="btn sm" data-act="tn-jouer" data-k="${m.k}">${partieDuMatch(t,m.k)?'Reprendre':'Jouer'}</button>`:''}</li>`;
+  const g=gagnantTournoi(t);
+  let h=`<div class="top"><button class="icon" data-act="tournois" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">Tournoi</h1></div><div class="main">
+    <p class="muted small" style="margin:0">${FORMATS[t.format][0]} · ${nomMode(t)}${matchLabel(t.opts)?' · '+matchLabel(t.opts).toLowerCase():''} · ${plural(t.joueurs.length,'joueur')}</p>`;
+  if(t.fini)h+=`<section class="card stack champion"><span class="glyph g-tournoi">${COUPE}</span><div><small>Vainqueur du tournoi</small><b class="defi-but">${nom(g)}</b></div><button class="btn block" data-act="tn-partage">Partager le résultat</button></section>`;
+  else if(suivant)h+=`<section class="card stack prochain"><h2 class="sec">Prochain match · ${titreMatch(suivant)}</h2><b class="defi-but">${nom(suivant.a)} <span class="muted">contre</span> ${nom(suivant.b)}</b>
+    <button class="btn primary block" data-act="tn-jouer" data-k="${suivant.k}">${partieDuMatch(t,suivant.k)?'Reprendre le match':'Lancer le match'}</button>
+    <button class="btn block" data-act="tn-forfait" data-k="${suivant.k}">Désigner le vainqueur sans jouer</button></section>`;
+  const tableau=[16,8,4,2].filter(n=>t.matchs.some(m=>m.tour===n)).map(n=>`<section class="card stack"><h2 class="sec">${nomTour(n)}</h2><ul class="tms">${t.matchs.filter(m=>m.tour===n).map(ligne).join('')}</ul></section>`).join('');
+  const poules=t.poules.map((_,p)=>`<section class="card stack"><h2 class="sec">${t.poules.length>1?'Poule '+'ABCD'[p]:'Classement'}</h2>
+    <div class="scroll-x"><table class="t"><thead><tr><th>Joueur</th><th>Joués</th><th>Gagnés</th><th>Manches</th></tr></thead><tbody>${classementPoule(t,p).map((l,i)=>`<tr class="${t.format==='mixte'&&i<2?'qualif':''}"><td>${i+1}. ${nom(l.j)}</td><td>${l.m}</td><td>${l.v}</td><td>${l.pour-l.contre>0?'+':l.pour<l.contre?'−':''}${Math.abs(l.pour-l.contre)}</td></tr>`).join('')}</tbody></table></div>
+    <details ${t.format==='poule'?'open':''}><summary>Matchs</summary><ul class="tms">${t.matchs.filter(m=>m.poule===p).map(ligne).join('')}</ul></details></section>`).join('');
+  h+=tableau+poules;
+  if(t.poules.length)h+='<p class="muted small" style="text-align:center">À égalité de victoires : l’écart de manches, puis les manches gagnées, puis le match entre les deux, puis l’ordre du tirage.</p>';
+  return h+`<button class="btn block ${UI.armed==='delt'?'armed':'danger'}" data-act="delt">${UI.armed==='delt'?'Confirmer la suppression ?':'Supprimer ce tournoi'}</button></div>`;
+}
+function partagerTournoi(){
+  const t=tournoi(UI.tournoiId);if(!t||!t.fini)return;
+  const g=gagnantTournoi(t),V=t.joueurs.map((_,j)=>({j,v:t.matchs.filter(m=>m.g===j&&!m.exempt).length,m:t.matchs.filter(m=>m.g!==null&&!m.exempt&&(m.a===j||m.b===j)).length}));
+  const f=t.matchs.find(m=>m.tour===2),fin=f?(f.a===g?f.b:f.a):null;
+  V.sort((a,b)=>(b.j===g)-(a.j===g)||(b.j===fin)-(a.j===fin)||b.v-a.v||a.m-b.m);
+  partagerAffiche({titre:'Tournoi',sous:[jourLong(t.fini),nomMode(t),plural(t.joueurs.length,'joueur')].join(' · '),etiquette:'VAINQUEUR',gagnant:joueurT(t,g).name,
+    lignes:V.map(l=>({nom:joueurT(t,l.j).name,ligne:(l.j===g?'Vainqueur · ':l.j===fin?'Finaliste · ':'')+l.v+(l.v>1?' victoires':' victoire'),couleur:joueurT(t,l.j).color}))});
+}
+
 /* ---------- Ecran de partie ---------- */
+const VOLEE_OK=['x01','countup','gotcha'];
 function inputMode(g,S){
   let k=DB.settings.input;
-  if(k==='visit'&&!(g.mode==='x01'||g.mode==='countup'))k='keys';
+  if(k==='visit'&&!VOLEE_OK.includes(g.mode))k='keys';
   if(k==='visit'&&S.turn.length)k='keys';
   return k;
 }
@@ -2105,12 +2476,12 @@ function gameView(){
   let board='';
   if(g.mode==='cricket'){
     let cells=`<div class="cc h n">${o.cut?'<span>Cut</span>':''}</div>`+sides.map((_,s)=>`<div class="cc h ${s===S.cur?'cur':''}" style="--pc:${col(s)}"><span><span class="dot" style="display:inline-block;--pc:${col(s)}"></span> ${esc(sideName(g,s))}</span>${legsBadge(g,S,s)}</div>`).join('');
-    for(const k of CRICKET){
+    for(const k of numsDe(o)){
       const allShut=S.sd.every(q=>q.marks[k]>=3);
       cells+=`<div class="cc n ${allShut?'shut':''}">${k===25?'B':k}</div>`;
       cells+=S.sd.map((q,s)=>`<div class="cc ${s===S.cur?'cur':''} ${allShut?'shut':''}" style="--pc:${col(s)}">${q.marks[k]?MK[q.marks[k]]:''}</div>`).join('');
     }
-    cells+=`<div class="cc n">Pts</div>`+S.sd.map((q,s)=>`<div class="cc sc ${s===S.cur?'cur':''}" style="--pc:${col(s)}">${q.score}</div>`).join('');
+    if(!o.sans)cells+=`<div class="cc n">Pts</div>`+S.sd.map((q,s)=>`<div class="cc sc ${s===S.cur?'cur':''}" style="--pc:${col(s)}">${q.score}</div>`).join('');
     board=`<div class="cricket" style="--np:${ns}">${cells}</div>`;
   }else{
     // Petit écran : trois colonnes à partir de cinq scores, pour tout voir sans faire défiler
@@ -2135,6 +2506,17 @@ function gameView(){
         big=q.score;sub=q.out?'Hors prolongation':'Points';
         extra=`<div class="inn">${Array.from({length:9},(_,j)=>`<span class="${j===S.round-1&&s===S.cur?'c':''}">${q.innings[j]!==undefined?q.innings[j]:'·'}</span>`).join('')}</div>`;
         if(q.out)cls='out';
+      }else if(g.mode==='bobs'){
+        big=q.score;sub=q.out?'Éliminé':`${ip[0].succ} sur ${plural(ip[0].tries,'double')}`;if(q.out)cls='out';
+      }else if(g.mode==='moitie'){
+        big=q.score;sub=`${plural(q.turns,'cible')} sur ${MOITIE.length}`;
+      }else if(g.mode==='gotcha'){
+        big=q.score;sub=`Reste ${o.but-q.score}`;
+      }else if(g.mode==='golf'){
+        big=q.score;sub=q.score===1?'Coup':'Coups';const de=o.trous>9&&S.round>9?9:0;
+        extra=`<div class="inn">${Array.from({length:9},(_,j)=>`<span class="${j+de===S.round-1&&s===S.cur?'c':''}">${q.innings[j+de]!==undefined?q.innings[j+de]:'·'}</span>`).join('')}</div>`;
+      }else if(g.mode==='cent21'){
+        big=q.out?q.score||'–':q.rem;sub=q.out?(q.score?'Plus haut finish':'Aucun finish'):`Cible ${q.tgt} · essai ${q.essais+1} sur ${o.essais}`;if(q.score&&!q.out)extra=`<span class="tag">Record ${q.score}</span>`;
       }else if(g.mode==='finish'){
         big=`${q.succ}<span style="font-size:.45em" class="muted">/${o.targets.length}</span>`;sub=`${plural(q.succ,'réussite')} sur ${ip[0].tries}`;
       }else if(g.mode==='secteur'){
@@ -2148,7 +2530,7 @@ function gameView(){
   const cp=g.players[S.thrower],cq=S.sd[S.cur];
   let line2='';
   if(g.mode==='x01'){
-    const hs=cq.started?hint(cq.rem,3-S.turn.length,o.dOut):null;
+    const hs=cq.started?hint(cq.rem,3-S.turn.length,outDe(o)):null;
     if(hs)line2=`<div class="hint">Finish : <em>${hs.map(lab).join(' · ')}</em></div>`;
     else if(S.lastTurn&&!S.turn.length)line2=`<div class="muted small">Dernière volée : ${esc(g.players[S.lastTurn.p].name)}, ${S.lastTurn.bust?'bust':S.lastTurn.total} <span class="muted">(${esc(turnText(S.lastTurn))})</span></div>`;
   }else if(g.mode==='finish'){
@@ -2165,6 +2547,18 @@ function gameView(){
     line2=`<div class="hint">Vise le <em>${S.round<=9?S.round:'Bull'}</em> <span class="muted small">· volée : ${S.turnScore}</span></div>`;
   }else if(g.mode==='secteur'){
     line2=`<div class="hint">Cible : <em>${nomCible(cibleSecteur(o,Math.min(S.round,o.rounds)),o.anneau)}</em></div>`;
+  }else if(g.mode==='bobs'){
+    const n=cibleBobs(Math.min(S.round,21));line2=`<div class="hint">Vise le <em>${n===25?'Bull 50':'double '+n}</em> <span class="muted small">· ${2*n} points par touche</span></div>`;
+  }else if(g.mode==='moitie'){
+    line2=`<div class="hint">Cible : <em>${nomMoitie(MOITIE[Math.min(S.round,MOITIE.length)-1])}</em> <span class="muted small">· volée : ${S.turnScore}</span></div>`;
+  }else if(g.mode==='golf'){
+    line2=`<div class="hint">Vise le <em>${Math.min(S.round,o.trous)}</em>${S.turn.length?` <span class="muted small">· pour l’instant ${plural(S.turnScore,'coup')}</span>`:''}</div>`;
+  }else if(g.mode==='gotcha'){
+    const proies=S.sd.map((q,j)=>({j,d:q.score-cq.score})).filter(x=>x.j!==S.cur&&x.d>0&&x.d<=60*(3-S.turn.length)).sort((a,b)=>a.d-b.d);
+    line2=`<div class="${proies.length?'hint':'muted small'}">${proies.length?`Encore <em>${proies[0].d}</em> pour renvoyer ${esc(sideName(g,proies[0].j))} à zéro`:'Volée en cours : '+plural(S.turnScore,'point')}</div>`;
+  }else if(g.mode==='cent21'){
+    const hs=hint(cq.rem,3-S.turn.length,true);
+    line2=`<div class="hint">Volée ${cq.vol+1} sur 3${hs?` · Finish : <em>${hs.map(lab).join(' · ')}</em>`:''}</div>`;
   }else if(g.mode==='killer'){
     line2=cq.killer?`<div class="hint">Killer : vise ${o.zone?'les numéros':'les doubles'} <em>${S.sd.filter((q,j)=>j!==S.cur&&!q.out).map(q=>q.num).join(', ')}</em></div>`
       :`<div class="hint">Touche ${o.zone?'le':'le double'} <em>${cq.num}</em> pour devenir killer</div>`;
@@ -2184,25 +2578,28 @@ function gameView(){
       <div class="keys k3">${[7,8,9,4,5,6,1,2,3].map(n=>`<button class="key" data-act="vkey" data-n="${n}">${n}</button>`).join('')}
       <button class="key" data-act="vdel" aria-label="Effacer">⌫</button><button class="key" data-act="vkey" data-n="0">0</button><button class="key ok" data-act="vok">OK</button></div>
       <div class="keys k3"><button class="key wide" data-act="vquick" data-v="26">26</button><button class="key wide" data-act="vquick" data-v="60">60</button><button class="key" data-act="undo" aria-label="Annuler la dernière volée" ${rienAAnnuler?'disabled':''}>↶</button></div></div>`;
-  }else if(g.mode==='secteur'){
-    const n=cibleSecteur(o,Math.min(S.round,o.rounds)),t=o.anneau>1?[[n===25?2:o.anneau,'Touché']]:n===25?[[1,'25'],[2,'50']]:[[1,'Simple'],[2,'Double'],[3,'Triple']];
+  }else if(['secteur','bobs','golf'].includes(g.mode)){
+    const n=g.mode==='secteur'?cibleSecteur(o,Math.min(S.round,o.rounds)):g.mode==='bobs'?cibleBobs(Math.min(S.round,21)):Math.min(S.round,o.trous);
+    const t=g.mode==='bobs'?[[2,'Touché']]:g.mode==='secteur'&&o.anneau>1?[[n===25?2:o.anneau,'Touché']]:n===25?[[1,'25'],[2,'50']]:[[1,'Simple'],[2,'Double'],[3,'Triple']];
     pad=`<div class="pad${enRepos}"><div class="keys ksec" style="--n:${t.length}">${t.map(([m,l])=>`<button class="key oui" data-act="key" data-n="${n}" data-m="${m}">${l}</button>`).join('')}</div>
       <div class="keys k3"><button class="key wide miss" data-act="key" data-n="0">Raté</button><button class="key wide" data-act="key" data-n="0" data-x="3" ${S.turn.length?'disabled':''}>3 ratés</button><button class="key" data-act="undo" aria-label="Annuler la dernière fléchette" ${rienAAnnuler?'disabled':''}>↶</button></div></div>`;
   }else{
-    const nums=[];
+    const nums=[],mt=g.mode==='moitie'?MOITIE[Math.min(S.round,MOITIE.length)-1]:null;
+    // Halve-It : au tour des doubles ou des triples, l'anneau est déjà choisi
+    const force=mt==='D'?2:mt==='T'?3:0,mul=force||UI.mult;
     for(let n=1;n<=20;n++){
-      const dim=(g.mode==='cricket'&&n<15)||(g.mode==='shanghai'&&n!==S.round)||(g.mode==='baseball'&&n!==S.round)||(g.mode==='atc'&&cq.idx<=20&&n!==cq.idx);
-      nums.push(`<button class="key num ${dim?'dim':''}" data-act="key" data-n="${n}">${n}</button>`);
+      const dim=(g.mode==='cricket'&&!numsDe(o).includes(n))||(typeof mt==='number'&&n!==mt)||(g.mode==='shanghai'&&n!==S.round)||(g.mode==='baseball'&&n!==S.round)||(g.mode==='atc'&&cq.idx<=20&&n!==cq.idx);
+      nums.push(`<button class="key num ${dim?'dim':''}" data-act="key" data-n="${n}" ${force?`data-m="${force}"`:''}>${n}</button>`);
     }
-    pad=`<div class="pad${enRepos}${g.mode==='cricket'?' cr':''}" data-m="${UI.mult}">
-      <div class="seg">${[[1,'Simple'],[2,'Double'],[3,'Triple']].map(([m,l])=>`<button data-act="mult" data-m="${m}" aria-pressed="${UI.mult===m}">${l}</button>`).join('')}</div>
+    pad=`<div class="pad${enRepos}${g.mode==='cricket'?' cr':''}" data-m="${mul}">
+      <div class="seg">${[[1,'Simple'],[2,'Double'],[3,'Triple']].map(([m,l])=>`<button data-act="mult" data-m="${m}" aria-pressed="${mul===m}" ${force&&force!==m?'disabled':''}>${l}</button>`).join('')}</div>
       <div class="keys">${nums.join('')}
         <button class="key wide miss" data-act="key" data-n="0">Raté</button>
-        <button class="key wide bull" data-act="key" data-n="25" ${UI.mult===3?'disabled':''}>${UI.mult===2?'Bull 50':'Bull 25'}</button>
+        <button class="key wide bull" data-act="key" data-n="25" ${force===2?'data-m="2"':''} ${mul===3?'disabled':''}>${mul===2?'Bull 50':'Bull 25'}</button>
         <button class="key" data-act="undo" aria-label="Annuler la dernière fléchette" ${rienAAnnuler?'disabled':''}>↶</button>
       </div></div>`;
   }
-  const canVisit=g.mode==='x01'||g.mode==='countup';
+  const canVisit=VOLEE_OK.includes(g.mode);
   const order=canVisit?['keys','board','visit']:['keys','board'];
   const nextIm=order[(order.indexOf(DB.settings.input)+1)%order.length]||'keys';
   const imIcon={keys:ICON.keys,board:ICON.target,visit:ICON.sigma}[im];
@@ -2217,22 +2614,24 @@ function gameView(){
 }
 function askDartsView(g,S){
   const q=S.sd[S.cur],o=g.opts;
-  const ks=[1,2,3].map(k=>({k,ok:!!hint(q.rem,k,!!o.dOut)}));
+  const ks=[1,2,3].map(k=>({k,ok:!!hint(q.rem,k,outDe(o))}));
   return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Nombre de fléchettes"><div class="sheet">
     <div><span class="muted small">Finish de ${q.rem}</span><h2>En combien de fléchettes ?</h2></div>
     <div class="keys k3">${ks.map(x=>`<button class="key" data-act="vfin" data-k="${x.k}" ${x.ok?'':'disabled'}>${x.k}</button>`).join('')}</div>
     <button class="btn block" data-act="vcancel">Annuler</button></div></div>`;
 }
-function overlayView(g,S){
+// Le classement d'une partie terminée, avec une ligne de résumé par camp
+function classer(g,S){
   const sides=sidesOf(g);
-  const names=S.winners.map(s=>sideName(g,s));
-  const tie=names.length>1;
   const order=sides.map((_,s)=>({s,q:S.sd[s]}));
   let key;
   if(g.mode==='x01')key=x=>(S.winners.includes(x.s)?-1e6:0)-x.q.sets*1000-x.q.legs*100+x.q.rem/1000;
   else if(g.mode==='cricket')key=x=>(S.winners.includes(x.s)?-1e6:0)-x.q.sets*1000-x.q.legs*100+(g.opts.cut?x.q.score:-x.q.score)/1e4;
   else if(g.mode==='atc')key=x=>(S.winners.includes(x.s)?-100:0)-x.q.idx;
   else if(g.mode==='killer')key=x=>(S.winners.includes(x.s)?-100:0)-x.q.lives;
+  else if(g.mode==='bobs')key=x=>x.q.out?1e6-x.q.turns:-x.q.score;
+  else if(g.mode==='cent21')key=x=>-x.q.score*100-x.q.succ;
+  else if(g.mode==='golf')key=x=>x.q.score;
   else if(g.mode==='finish')key=x=>-x.q.succ;
   else key=x=>-x.q.score;
   order.sort((a,b)=>key(a)-key(b));
@@ -2242,20 +2641,27 @@ function overlayView(g,S){
     const av=()=>{const d=ip.reduce((a,y)=>a+y.darts,0),p=ip.reduce((a,y)=>a+y.points,0);return d?p/d*3:0;};
     const ls=mp?((g.opts.sets||1)>1?plural(q.sets,'set')+' · ':plural(q.legs,'manche')+' · '):'';
     if(g.mode==='x01')return ls+`${q.rem===0?'Finish':'Reste '+q.rem} · moy. ${fmt(av())}`;
-    if(g.mode==='cricket')return ls+`${q.score} points · ${ip.reduce((a,y)=>a+y.marks,0)} marques`;
+    if(g.mode==='cricket')return ls+(g.opts.sans?'':plural(q.score,'point')+' · ')+`${ip.reduce((a,y)=>a+y.marks,0)} marques`;
     if(g.mode==='atc')return q.done?`Bull en ${q.doneDarts} fléchettes`:`Arrivé au ${q.idx>20?'Bull':q.idx}`;
     if(g.mode==='killer')return q.out?'Éliminé':plural(q.lives,'vie')+' restante'+(q.lives>1?'s':'');
     if(g.mode==='finish')return `${q.succ} sur ${g.opts.targets.length} · doubles ${ip[0].dblHit}/${ip[0].dblAtt}`;
     if(g.mode==='countup')return `${q.score} points · meilleur tour ${ip[0].best}`;
     if(g.mode==='secteur')return `${q.score} sur ${ip[0].tries} · ${pct(q.score,ip[0].tries)}`;
+    if(g.mode==='bobs')return (q.out?'Éliminé au '+(q.turns>20?'Bull':'double '+q.turns):plural(q.score,'point'))+` · ${ip[0].succ} doubles sur ${ip[0].tries}`;
+    if(g.mode==='golf')return plural(q.score,'coup');
+    if(g.mode==='cent21')return (q.score?'Monté à '+q.score:'Aucun finish')+` · ${q.succ} sur ${plural(ip[0].tries,'essai')}`;
     return plural(q.score,'point');
   };
+  return order.map(x=>({s:x.s,ligne:line(x)}));
+}
+function overlayView(g,S){
+  const sides=sidesOf(g),names=S.winners.map(s=>sideName(g,s)),tie=names.length>1,order=classer(g,S);
   const sh=S.last&&S.last.note==='shanghai';
   return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Fin de partie"><div class="sheet">
     <div><span class="muted small">${sh?'Shanghai !':sides.length===1?'Partie terminée':tie?'Égalité':'Victoire'}</span><h2>${esc(names.join(tie?' & ':' '))}</h2></div>
-    <div class="stack">${order.map(x=>{const p=g.players[sides[x.s][0]];return `<div class="row2">${avatar(p,'')}<div class="grow"><b class="ell" style="display:block">${esc(sideName(g,x.s))}</b><span class="muted small">${line(x)}</span></div></div>`;}).join('')}</div>
-    <button class="btn primary block" data-act="finish">Enregistrer la partie</button>
-    <button class="btn block" data-act="rematch">Revanche</button>
+    <div class="stack">${order.map(x=>{const p=g.players[sides[x.s][0]];return `<div class="row2">${avatar(p,'')}<div class="grow"><b class="ell" style="display:block">${esc(sideName(g,x.s))}</b><span class="muted small">${x.ligne}</span></div></div>`;}).join('')}</div>
+    <button class="btn primary block" data-act="finish">${g.tournoi?'Enregistrer et revenir au tournoi':'Enregistrer la partie'}</button>
+    ${g.tournoi?'':'<button class="btn block" data-act="rematch">Revanche</button>'}
     <button class="btn block" data-act="undo">Annuler la dernière saisie</button></div></div>`;
 }
 
@@ -2269,7 +2675,7 @@ function keepAwake(on){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake(UI.screen==='game');});
 // Vue affichée : on garde la position de défilement seulement tant qu'on reste sur la même vue
-const vueCle=()=>[UI.screen||'',UI.tab,UI.playerId||'',UI.fiche,UI.matchId||'',JSON.stringify(UI.h2h||''),UI.setup?UI.setup.mode:''].join('|');
+const vueCle=()=>[UI.screen||'',UI.tab,UI.playerId||'',UI.fiche,UI.tournoiId||'',UI.matchId||'',JSON.stringify(UI.h2h||''),UI.setup?UI.setup.mode:''].join('|');
 let derniereVue=null,dernierEcran=null,dernierOnglet=null;
 function render(){
   const ecranAvant=dernierEcran;
@@ -2283,6 +2689,9 @@ function render(){
   else if(UI.screen==='h2h')h=h2hView();
   else if(UI.screen==='trophees')h=tropheesView();
   else if(UI.screen==='ardoise')h=ardoiseView();
+  else if(UI.screen==='tournois')h=tournoisView();
+  else if(UI.screen==='tn-nouveau'&&UI.setup)h=tournoiNouveauView();
+  else if(UI.screen==='tournoi')h=tournoiView();
   else if(UI.screen==='match')h=matchView();
   else{
     UI.screen=null;
@@ -2315,24 +2724,38 @@ function render(){
 /* ---------- Robots ----------
    Un robot vise comme un joueur, puis sa fléchette s'écarte au hasard : plus il est fort, moins elle s'écarte (e, en mm).
    Il est dans g.players avec bot:niveau, jamais dans DB.players : il n'a ni profil ni statistiques. */
-const ROBOTS_MODES=['x01','cricket','killer','shanghai','baseball','atc','countup'];
+const ROBOTS_MODES=['x01','cricket','killer','shanghai','baseball','moitie','gotcha','golf','atc','countup'];
 const enEquipes=st=>!!(MODES[st.mode].teams&&st.opts.teams);
-const robotDe=st=>ROBOTS_MODES.includes(st.mode)&&!enEquipes(st)?st.robot||0:0;
+const robotDe=st=>ROBOTS_MODES.includes(st.mode)&&!enEquipes(st)&&!(st.robot===MIROIR&&!moyenneRecente(st.sel))?st.robot||0:0;
+// Moyenne des joueurs choisis sur leurs dix dernières parties de X01
+function moyenneRecente(sel){
+  let p=0,f=0;
+  for(const id of sel){
+    const ids=idsOf(id);let n=0;
+    for(const m of DB.matches){
+      if(m.mode!=='x01'||n>=10)continue;
+      const i=m.players.findIndex(q=>ids.includes(q.id));if(i<0)continue;
+      const x=cmp(m).ind[i];if(x.darts<9)continue;p+=x.points;f+=x.darts;n++;
+    }
+  }
+  return f?p/f*3:null;
+}
 function viseeRobot(g,S){
   const o=g.opts,p=S.sd[S.cur],reste=3-S.turn.length,r=S.round;
   if(g.mode==='x01'){
     if(!p.started)return {n:20,m:2};
-    if(!o.dOut&&p.rem<=20)return {n:p.rem,m:1};
+    const out=outDe(o);
+    if(!out&&p.rem<=20)return {n:p.rem,m:1};
     // Sous 60, une simple pour laisser un beau double
-    if(o.dOut&&p.rem<=60&&p.rem!==50&&(p.rem>40||p.rem%2)){
+    if(out&&p.rem<=60&&p.rem!==50&&(p.rem>40||p.rem%2)){
       const x=[32,40,24,36,20,16,28,8,12,4,2].map(l=>p.rem-l).find(n=>n>=1&&n<=20);if(x)return {n:x,m:1};
     }
-    const h=hint(p.rem,reste,o.dOut);return h?h[0]:{n:20,m:3};
+    const h=hint(p.rem,reste,out);return h?h[0]:{n:20,m:3};
   }
   if(g.mode==='cricket'){
-    const autres=S.sd.filter((_,j)=>j!==S.cur),ouvert=CRICKET.find(k=>p.marks[k]<3);
+    const autres=S.sd.filter((_,j)=>j!==S.cur),nums=numsDe(o),ouvert=nums.find(k=>p.marks[k]<3);
     const mene=autres.every(q=>o.cut?q.score>=p.score:q.score<=p.score);
-    const marque=!o.cut&&!mene?CRICKET.find(k=>p.marks[k]>=3&&autres.some(q=>q.marks[k]<3)):null;
+    const marque=!o.cut&&!o.sans&&!mene?nums.find(k=>p.marks[k]>=3&&autres.some(q=>q.marks[k]<3)):null;
     const n=marque||ouvert||20;return {n,m:n===25?2:3};
   }
   if(g.mode==='killer'){
@@ -2341,6 +2764,9 @@ function viseeRobot(g,S){
   }
   if(g.mode==='atc')return p.idx>20?{n:25,m:2}:{n:p.idx,m:o.multi?3:1};
   if(g.mode==='shanghai'){const eu=S.turn.filter(d=>d.n===r).map(d=>d.m);return {n:r,m:[3,2,1].find(m=>!eu.includes(m))||3};}
+  if(g.mode==='moitie'){const t=MOITIE[r-1];return t==='D'?{n:16,m:2}:t==='T'?{n:20,m:3}:{n:t,m:t===25?2:3};}
+  if(g.mode==='golf')return {n:r,m:2};
+  if(g.mode==='gotcha'){const h=o.but-p.score<=180&&hint(o.but-p.score,reste,false);return h?h[0]:o.but-p.score>60?{n:20,m:3}:{n:Math.max(1,Math.min(20,o.but-p.score-1)),m:1};}
   if(g.mode==='baseball')return r<=9?{n:r,m:3}:{n:25,m:2};
   return {n:20,m:3};
 }
@@ -2361,7 +2787,7 @@ function faireJouerRobot(){
   const S=compute(g);if(!auRobot(g,S))return;
   robotT=setTimeout(()=>{
     if(UI.screen!=='game'||DB.current!==g)return;
-    const S=compute(g);if(auRobot(g,S))pushEntry(tirRobot(viseeRobot(g,S),ROBOTS[g.players[S.thrower].bot].e));
+    const S=compute(g);if(auRobot(g,S))pushEntry(tirRobot(viseeRobot(g,S),ecartRobot(g.players[S.thrower])));
   },S.turn.length?650:1000);
 }
 
@@ -2375,6 +2801,7 @@ function genTargets(n,range){
   }
   return out;
 }
+const tirerNums=()=>[...shuffle(Array.from({length:20},(_,i)=>i+1)).slice(0,6).sort((a,b)=>b-a),25];
 // Une partie commencée attend son tour quand on en lance ou en reprend une autre
 function mettreDeCote(){if(DB.current&&DB.current.darts.length)DB.pauses.unshift(DB.current);DB.current=null;}
 function reprendre(id){
@@ -2385,7 +2812,7 @@ function startGame(){
   const st=UI.setup,o=JSON.parse(JSON.stringify(st.opts)),M=MODES[st.mode];
   const pl=st.sel.map(id=>player(id)).filter(Boolean).map(p=>({id:p.id,name:p.name,color:p.color}));
   if(!pl.length)return;
-  const robot=robotDe(st);if(robot)pl.push(joueurRobot(robot));
+  const robot=robotDe(st);if(robot)pl.push(joueurRobot(robot,moyenneRecente(st.sel)));
   let teams=null;
   if(M.teams&&o.teams&&pl.length>=4&&pl.length%2===0){const k=pl.length/2;teams=Array.from({length:k},(_,t)=>[t,t+k]);}
   else o.teams=false;
@@ -2393,6 +2820,7 @@ function startGame(){
   else o.handicap=false;
   if(st.mode==='killer')o.numbers=shuffle(Array.from({length:20},(_,i)=>i+1)).slice(0,pl.length);
   if(st.mode==='finish')o.targets=genTargets(o.count,o.range);
+  if(st.mode==='cricket'&&o.hasard)o.nums=tirerNums();
   DB.lastSel=st.sel.slice();
   mettreDeCote();
   DB.current={id:uid(),mode:st.mode,opts:o,players:pl,teams,darts:[],started:Date.now()};
@@ -2413,13 +2841,16 @@ function pushEntry(d){
   const before=compute(g),robot=!!g.players[before.thrower].bot;
   g.darts.push(d);UI.mult=1;save();
   const S=compute(g),ev=S.last;
-  if(ev&&ev.bust){toast('Bust ! Retour à '+S.sd[ev.s].rem);buzz([60,40,60]);}
+  if(ev&&ev.bust){toast('Bust ! Retour à '+(g.mode==='gotcha'?S.sd[ev.s].score:S.sd[ev.s].rem));buzz([60,40,60]);}
   else if(ev&&(ev.win||S.over)){buzz(160);if(S.over&&!before.over&&S.winners.some(w=>!g.players[S.sides[w][0]].bot)){const noms=S.winners.map(w=>sideName(g,w));setTimeout(()=>celebrer(noms,noms.length>1),350);}}
   else if(ev&&ev.legWin){
     const sc=S.sd.map(q=>(g.opts.sets||1)>1&&ev.setWon?q.sets:q.legs).join(' – ');
     toast((ev.setWon?'Set pour ':'Manche pour ')+sideName(g,ev.s)+' ('+sc+')',3000);buzz(120);
   }
   else if(ev&&ev.note==='kill'){toast(sideName(g,ev.victim)+' est éliminé !');buzz([80,40,80]);}
+  else if(ev&&ev.note==='gotcha'){toast(ev.victimes.map(v=>sideName(g,v)).join(' et ')+' retombe à zéro !',3000);buzz([80,40,80]);}
+  else if(ev&&ev.note==='moitie'){toast('Raté : score divisé par deux');buzz([60,40,60]);}
+  else if(ev&&ev.note==='sorti'){toast(sideName(g,ev.s)+' est éliminé');buzz([80,40,80]);}
   else if(ev&&ev.note==='killer'){toast(g.players[ev.p].name+' est killer !');buzz(80);}
   else if(ev&&ev.note==='ok'){toast('Réussi !');buzz(80);}
   else if(!robot)buzz(12);
@@ -2440,7 +2871,7 @@ function submitVisit(v){
   if(IMPOSSIBLE.has(v)){toast(v+' est impossible en 3 fléchettes');return;}
   const q=S.sd[S.cur];
   if(g.mode==='x01'&&q.rem-v===0&&q.started){
-    if(!hint(q.rem,3,!!g.opts.dOut)){UI.visit='';pushEntry({v,k:3});return;}
+    if(!hint(q.rem,3,outDe(g.opts))){UI.visit='';pushEntry({v,k:3});return;}
     UI.askDarts=v;render();return;
   }
   UI.visit='';pushEntry({v,k:3});
@@ -2459,6 +2890,7 @@ function recordMatch(){
   const ids=g.players.map(p=>p.id).filter(id=>player(id));
   const before={},rangs={},avant=ardoise();ids.forEach(id=>{before[id]=badgeSet(id);rangs[id]=titreDe(statsFor(id)).i;});
   const rec={id:g.id,date:Date.now(),mode:g.mode,opts:g.opts,players:g.players,teams:g.teams||null,darts:g.darts,winners:winnerIds(g,S)};
+  if(g.tournoi)rec.tournoi=g.tournoi.id;
   DB.matches.unshift(rec);DB.current=null;changed();
   const fresh=[];
   ids.forEach(id=>{const after=badgeSet(id);after.forEach(k=>{if(!before[id].has(k)){const b=BADGES.find(x=>x[0]===k);fresh.push(player(id).name+' : '+b[2]);}});});
@@ -3009,12 +3441,13 @@ async function checkPersist(ask){
 
 /* ---------- Evénements ---------- */
 let askedPersist=false;
+const maxJoueurs=()=>UI.setup.format?(UI.setup.format==='poule'?MAX_POULE:MAX_TOURNOI):8;
 $app.addEventListener('click',e=>{
   if(!askedPersist){askedPersist=true;checkPersist(true);}
   const el=e.target.closest('[data-act]');
   if(!el)return;
   const a=el.dataset.act;
-  if(UI.armed&&!['abandon','delp','delm','mergep'].includes(a))UI.armed=null;
+  if(UI.armed&&!['abandon','delp','delm','mergep','delt'].includes(a))UI.armed=null;
   if(el.dataset.act!=='undo'&&el.closest('.pad.repos'))return;
   switch(a){
     case 'tab':UI.tab=el.dataset.k;UI.addOpen=false;if(UI.tab==='reglages')checkPersist(false).then(render);render();break;
@@ -3027,17 +3460,32 @@ $app.addEventListener('click',e=>{
     case 'regles':voirRegles(el.dataset.k);break;
     case 'conseil':conseilN=(conseilN+1)%CONSEILS.length;try{localStorage.setItem('fleches-conseil',String(conseilN));}catch(err){}render();break;
     case 'opt':{const v=el.dataset.v;UI.setup.opts[el.dataset.k]=isNaN(Number(v))?v:Number(v);render();break;}
+    case 'sortie':{const o=UI.setup.opts,k=el.dataset.k;o.dOut=k==='double';o.mOut=k==='master';render();break;}
+    case 'cr-points':{const o=UI.setup.opts,k=el.dataset.k;o.cut=k==='cut';o.sans=k==='sans';render();break;}
+    case 'tournois':UI.screen='tournois';render();break;
+    case 'tn-nouveau':UI.setup={format:'ko',mode:'x01',opts:Object.assign({},DEF_OPTS.x01),sel:[],starts:{}};UI.screen='tn-nouveau';render();break;
+    case 'tn-format':UI.setup.format=el.dataset.k;render();break;
+    case 'tn-mode':UI.setup.mode=el.dataset.k;UI.setup.opts=Object.assign({},DEF_OPTS[el.dataset.k],{legs:UI.setup.opts.legs});render();break;
+    case 'tn-creer':{
+      const st=UI.setup,t=creerTournoi({format:st.format,mode:st.mode,opts:st.opts,joueurs:st.sel.map(player).filter(Boolean).map(p=>({id:p.id,name:p.name,color:p.color}))});
+      DB.tournois.unshift(t);save();UI.tournoiId=t.id;UI.screen='tournoi';render();toast('Tirage au sort fait');break;}
+    case 'tournoi':UI.tournoiId=el.dataset.id;UI.screen='tournoi';render();break;
+    case 'tn-jouer':lancerMatch(el.dataset.k);break;
+    case 'tn-forfait':vainqueurSansJouer(el.dataset.k);break;
+    case 'tn-partage':partagerTournoi();break;
+    case 'delt':if(arm('delt')){DB.tournois=DB.tournois.filter(t=>t.id!==UI.tournoiId);save();UI.screen='tournois';render();}break;
+    case 'partage-partie':partagerPartie();break;
     case 'tog':{const o=UI.setup.opts,k=el.dataset.k;o[k]=!o[k];render();break;}
     case 'hcp':{const st=UI.setup,id=el.dataset.id;st.starts[id]=Math.max(101,Math.min(1001,(st.starts[id]||st.opts.start)+Number(el.dataset.d)));render();break;}
     case 'pick':{
       const id=el.dataset.id,s=UI.setup.sel,i=s.indexOf(id);
-      if(i>=0)s.splice(i,1);else if(s.length<8)s.push(id);else toast('8 joueurs maximum');
+      if(i>=0)s.splice(i,1);else if(s.length<maxJoueurs())s.push(id);else toast(maxJoueurs()+' joueurs maximum');
       render();break;}
     case 'shuffle':shuffle(UI.setup.sel);render();break;
     case 'quickadd':{
       const inp=document.getElementById('qa-name');
       const p=addPlayer(inp.value);
-      if(p){if(UI.setup.sel.length<8)UI.setup.sel.push(p.id);render();}
+      if(p){if(UI.setup.sel.length<maxJoueurs())UI.setup.sel.push(p.id);render();}
       break;}
     case 'robot':UI.setup.robot=Number(el.dataset.n);render();break;
     case 'start':startGame();break;
@@ -3057,13 +3505,14 @@ $app.addEventListener('click',e=>{
     case 'cycle-input':{DB.settings.input=el.dataset.k;save();UI.visit='';toast('Saisie : '+({keys:'touches',board:'cible',visit:'total de la volée'})[el.dataset.k]);render();break;}
     case 'far':DB.settings.far=!DB.settings.far;save();render();break;
     case 'voice':DB.settings.voice=!DB.settings.voice;save();if(DB.settings.voice)say('Annonce vocale activée');else try{speechSynthesis.cancel();}catch(err){}render();break;
-    case 'finish':{const r=recordMatch();UI.matchId=r.id;UI.screen='match';UI.tab='historique';render();break;}
+    case 'finish':{const g=DB.current,S=compute(g),r=recordMatch();if(rangerMatch(g,S)){render();break;}UI.matchId=r.id;UI.screen='match';UI.tab='historique';render();break;}
     case 'rematch':{
       const g=DB.current;
       const next={mode:g.mode,opts:JSON.parse(JSON.stringify(g.opts)),players:g.players.map(p=>Object.assign({},p)),teams:g.teams?g.teams.map(t=>t.slice()):null};
       recordMatch();
       if(next.teams)next.teams.push(next.teams.shift());else next.players.push(next.players.shift());
       if(next.mode==='killer')next.opts.numbers=shuffle(Array.from({length:20},(_,i)=>i+1)).slice(0,next.players.length);
+      if(next.mode==='cricket'&&next.opts.hasard)next.opts.nums=tirerNums();
       if(next.mode==='finish')next.opts.targets=genTargets(next.opts.count,next.opts.range);
       DB.current={id:uid(),mode:next.mode,opts:next.opts,players:next.players,teams:next.teams,darts:[],started:Date.now()};
       save();UI.mult=1;UI.visit='';UI.screen='game';render();
@@ -3171,12 +3620,13 @@ let bientotRetour=()=>{};
 (()=>{
   const fenetres=()=>[...document.querySelectorAll('.overlay.open')];
   // Les fenêtres de fin de partie et de finish font partie de l'écran de jeu : « retour » y met la partie en pause
-  const profondeur=()=>(UI.screen?(['player','h2h','match'].includes(UI.screen)?2:1):UI.tab!=='jouer'?1:0)+(UI.screen==='game'&&UI.askDarts?1:0)+fenetres().length;
+  const profondeur=()=>(UI.screen?(['player','h2h','match','tn-nouveau','tournoi'].includes(UI.screen)?2:1):UI.tab!=='jouer'?1:0)+(UI.screen==='game'&&UI.askDarts?1:0)+fenetres().length;
   function reculer(){
     const f=fenetres().pop();
     if(f)f.click();
     else if(UI.screen==='game'&&UI.askDarts){UI.askDarts=null;render();}
     else if(UI.screen){
+      if(['tn-nouveau','tournoi'].includes(UI.screen)){UI.screen='tournois';render();return;}
       if(UI.screen==='game'){UI.tab='jouer';try{speechSynthesis.cancel();}catch(e){}}
       UI.screen=null;render();
     }else if(UI.tab!=='jouer'){UI.tab='jouer';render();}
