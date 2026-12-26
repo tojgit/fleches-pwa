@@ -595,6 +595,18 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .cibles .large{grid-column:1/-1}.cibles button[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
 .ksec{grid-template-columns:repeat(var(--n),1fr)!important}.ksec .key{min-height:min(26vh,190px)!important;background:var(--vert-f);color:#f4efe1;font-size:1.35rem}
 
+.voyant{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:6px;flex:none}.voyant.on{background:#3f9c68}
+.grand-code{font:900 clamp(2.2rem,12vw,3.2rem)/1.1 var(--f-display);letter-spacing:.12em;padding-left:.12em;user-select:all;-webkit-user-select:all}
+.salon{text-align:center}.salon-jeu{margin:0;padding:0 4px}
+.code-champ{text-transform:uppercase;font-weight:800;font-size:1.5rem;letter-spacing:.16em;text-align:center}.code-champ::placeholder{opacity:.4}
+.distance .dist-t{display:block;font:800 1.15rem/1.15 var(--f-display);text-transform:uppercase;letter-spacing:.01em}.distance .grow{min-width:0}
+.g-distance{position:relative;width:56px;flex:none;background:#2c5561;color:#f4efe1}.g-distance svg{width:30px;height:30px}
+.micro{position:relative;width:44px;height:44px;margin:-6px -4px -6px 0;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--surface2);color:var(--fg)}
+.micro svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.micro[aria-pressed="true"]{background:var(--rouge-f);color:#fff}
+.micro[aria-pressed="true"]::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--rouge-f);animation:onde 1.6s ease-out infinite}
+@keyframes onde{from{transform:none;opacity:.8}to{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.micro::after{animation:none!important}}
 
 /* Glissement entre l'accueil et un mode de jeu */
 #app.glisse-g>*{animation:glisseG .38s cubic-bezier(.2,.8,.2,1) both}
@@ -942,7 +954,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.29';
+const APP_VERSION='3.30';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -955,6 +967,7 @@ function load(){
   if(!Array.isArray(DB.lastSel))DB.lastSel=[];
   if(!Array.isArray(DB.pauses))DB.pauses=[];
   if(!Array.isArray(DB.tournois))DB.tournois=[];
+  if(DB.salon&&!(DB.salon.code&&Array.isArray(DB.salon.joueurs)&&Date.now()-DB.salon.cree<12*36e5))DB.salon=null;
   if(!DB.deleted||typeof DB.deleted!=='object')DB.deleted={};
   if(!DB.alias||typeof DB.alias!=='object')DB.alias={};
   if(DB.trophees&&typeof DB.trophees!=='object')DB.trophees=null;
@@ -1020,6 +1033,7 @@ const ICON={
   sigma:'<svg viewBox="0 0 24 24"><path d="M18 5H6l6 7-6 7h12"/></svg>',
   far:'<svg viewBox="0 0 24 24"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><path d="M9 15V9l3 4 3-4v6"/></svg>',
   voice:'<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>',
+  micro:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3"/></svg>',
   mute:'<svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>'
 };
 const MK={
@@ -1196,6 +1210,7 @@ function say(text){
     u.lang='fr-FR';u.rate=1.02;
     const v=speechSynthesis.getVoices().find(x=>/^fr(-|_|$)/i.test(x.lang));
     if(v)u.voice=v;
+    pauseEcoute(text,u);
     speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -1602,7 +1617,7 @@ function bilanTrophees(){
   for(const m of parties){
     const S=cmp(m),t=m.date,o=m.opts||{},nom=i=>m.players[i]?m.players[i].name:'';
     const gagne=(id,qui)=>{if(!dates[id])dates[id]={t,qui:qui||''};};
-    const robot=i=>!!(m.players[i]&&m.players[i].bot);
+    const robot=i=>!!(m.players[i]&&(m.players[i].bot||m.players[i].loin)); // ni les robots, ni les adversaires à distance
     S.ind.forEach((p,i)=>{
       if(robot(i))return;
       C.fleches+=p.darts;C.points+=p.points;C.max+=p.h180;
@@ -1723,7 +1738,7 @@ function defiSemaine(t=Date.now()){
   for(const m of DB.matches){
     if(m.ext||m.date<debut.getTime()||m.date>=fin.getTime())continue;
     const S=cmp(m);C.parties++;jeux.add(m.mode);jours.add(new Date(m.date).toDateString());
-    const humain=i=>!m.players[i].bot;
+    const humain=i=>!m.players[i].bot&&!m.players[i].loin;
     if(m.mode==='cricket'&&m.players.length>1&&S.winners.some(w=>humain(S.sides[w][0])))C.cricket++;
     if(MODES[m.mode]&&MODES[m.mode].train)C.train++;
     S.ind.forEach((p,i)=>{if(!humain(i))return;C.fleches+=p.darts;C.points+=p.points;C.cent+=p.h100;if(p.finish>=40)C.sortie++;});
@@ -1761,7 +1776,7 @@ function ardoise(){
   for(const m of DB.matches.filter(m=>!m.ext).sort((a,b)=>a.date-b.date)){
     const S=cmp(m),t=m.date;
     S.ind.forEach((p,i)=>{
-      if(m.players[i].bot)return;
+      if(m.players[i].bot||m.players[i].loin)return;
       const j=m.players[i],q=S.sd[S.sideOf[i]],seul=S.sides[S.sideOf[i]].length===1,x=(k,v)=>pose(k,v,j.id,j.name,t);
       if(m.mode==='x01'||m.mode==='countup'){x('volee',p.best);x('max',p.h180);}
       if(m.mode==='x01'){x('sortie',p.finish);if(p.darts>=9)x('moy',Math.round(avg3(p)*10)/10);x('manche',p.bestLeg);}
@@ -1818,7 +1833,7 @@ function chiffresJeux(){
     if(m.ext)continue;
     const S=cmp(m),t=T[m.mode]=T[m.mode]||{n:0,pts:0,fl:0,marks:0,best:0,succ:0,tries:0,rec:0};t.n++;
     S.ind.forEach((p,i)=>{
-      if(m.players[i].bot)return;
+      if(m.players[i].bot||m.players[i].loin)return;
       const q=S.sd[S.sideOf[i]];
       t.pts+=p.points;t.fl+=p.darts;t.marks+=p.marks;t.best=Math.max(t.best,p.best);t.succ+=p.succ;t.tries+=p.tries;
       if(m.mode==='atc'){if(q.done&&(!t.rec||q.doneDarts<t.rec))t.rec=q.doneDarts;}else if(S.sides[S.sideOf[i]].length===1)t.rec=Math.max(t.rec,q.score);
@@ -1893,9 +1908,9 @@ function homeView(){
       <div class="row2"><button class="btn primary grow" data-act="resume" data-id="${g.id}">Reprendre</button>
       <button class="btn ${UI.armed===k?'armed':'danger'}" data-act="abandon" data-id="${g.id}">${UI.armed===k?'Confirmer ?':'Abandonner'}</button></div></div>`;}).join('')}</section>`:'';
   const ks=Object.keys(MODES);
-  h='<h2 class="titre2"><span>Ce soir, une partie</span><b><mark>au pub</mark></b></h2>'+conseilView()+h+defiCard();
+  h='<h2 class="titre2"><span>Ce soir, une partie</span><b><mark>au pub</mark></b></h2>'+conseilView()+h+(DB.salon?carteDistance():'')+defiCard();
   const C=chiffresJeux(),carte=k=>modeCard(k,C[k]);
-  h+=carteTournoi()+'<h2 class="sec">Jeux</h2>'+ks.filter(k=>!MODES[k].train&&!MODES[k].soir).map(carte).join('');
+  h+=(DB.salon?'':carteDistance())+carteTournoi()+'<h2 class="sec">Jeux</h2>'+ks.filter(k=>!MODES[k].train&&!MODES[k].soir).map(carte).join('');
   h+='<h2 class="sec">Pour la soirée</h2>'+ks.filter(k=>MODES[k].soir).map(carte).join('');
   h+='<h2 class="sec">Entraînement</h2>'+ks.filter(k=>MODES[k].train).map(carte).join('');
   h+='<h2 class="sec">Au mur</h2>'+vitrine()+carteArdoise();
@@ -1915,7 +1930,7 @@ function setupView(){
     <div class="stack"><span class="opt-label">Sortie</span>${segChoix('sortie',[['double','Double'],['master','Double ou triple'],['libre','Libre']],o.mOut?'master':o.dOut?'double':'libre')}<span class="opt-sub">${o.mOut?'Finir sur un double, un triple ou le Bull 50':o.dOut?'Finir sur un double (le Bull compte comme double)':'Finir sur n’importe quelle case'}</span></div>
     ${togOpt('dIn',o,'Entrée double','Les points ne comptent qu’après un premier double')}
     ${matchOpts()}
-    ${togOpt('handicap',o,'Handicap','Un score de départ différent par joueur')}`;
+    ${st.dist?'':togOpt('handicap',o,'Handicap','Un score de départ différent par joueur')}`;
   }else if(st.mode==='cricket'){
     opts+=`<div class="stack"><span class="opt-label">Points</span>${segChoix('cr-points',[['normal','Normal'],['cut','Cut-throat'],['sans','Sans points']],o.cut?'cut':o.sans?'sans':'normal')}<span class="opt-sub">${o.cut?'Tes points vont aux adversaires qui n’ont pas fermé. Le score le plus bas gagne.':o.sans?'Le premier qui ferme tout gagne.':'Un numéro que tu as fermé te rapporte des points tant qu’un adversaire ne l’a pas fermé.'}</span></div>
     ${togOpt('hasard',o,'Numéros au hasard','Six numéros tirés au sort remplacent le 15 au 20. Le Bull reste.')}${matchOpts()}`;
@@ -1951,12 +1966,9 @@ function setupView(){
     <div class="stack"><span class="opt-label">Numéro visé</span><div class="cibles">${[...Array.from({length:20},(_,i)=>i+1),25,0].map(n=>`<button class="${n?'':'large'}" data-act="opt" data-k="cible" data-v="${n}" aria-pressed="${o.cible===n}">${n===25?'Bull':n||'Tous, l’un après l’autre'}</button>`).join('')}</div>${o.cible===25&&o.anneau>1?'<span class="opt-sub">Seul le 50 compte.</span>':''}</div>
     <div class="stack"><span class="opt-label">Nombre de volées</span>${segOpt('rounds',[10,20,30],o)}<span class="opt-sub">${o.rounds*3} fléchettes par joueur</span></div>`;
   }
-  if(m.teams)opts+=togOpt('teams',o,'Équipes (2 contre 2)','Les coéquipiers jouent sur le même score, en alternance');
+  if(m.teams&&!st.dist)opts+=togOpt('teams',o,'Équipes (2 contre 2)','Les coéquipiers jouent sur le même score, en alternance');
   const hcp=st.mode==='x01'&&o.handicap&&!o.teams;
-  const list=[...DB.players].sort((a,b)=>estFavori(b.id)-estFavori(a.id)).map(p=>{
-    const i=st.sel.indexOf(p.id);
-    return `<button class="pick" data-act="pick" data-id="${p.id}" aria-pressed="${i>=0}">${avatar(p)}<span class="grow pname ell">${etoile(p.id)}${esc(p.name)}</span><span class="badge">${i>=0?i+1:''}</span></button>`;
-  }).join('');
+  const list=listeJoueurs(st);
   let extra='';
   if(hcp&&st.sel.length){
     extra+=`<section class="card stack"><h2 class="sec">Handicap : score de départ</h2>${st.sel.map(id=>{const p=player(id);if(!p)return '';const v=st.starts[id]||o.start;
@@ -1969,24 +1981,25 @@ function setupView(){
       <p class="muted small">Ordre de passage : ${st.sel.map(id=>esc((player(id)||{}).name)).join(' → ')}. Change l’ordre de sélection ou mélange pour refaire les équipes.</p></section>`;
     }else extra+='<p class="note">Sélectionne <b>4 ou 6 joueurs</b> pour jouer en équipes de deux.</p>';
   }
-  const robot=robotDe(st),nbJ=st.sel.length+(robot?1:0);
-  if(ROBOTS_MODES.includes(st.mode)&&!enEquipes(st)){
+  const robot=st.dist?0:robotDe(st),nbJ=st.sel.length+(robot?1:0);
+  extra+=`<section class="card"><button class="tog" data-act="dist" aria-pressed="${!!st.dist}"><span><span class="opt-label">Jouer à distance</span><span class="opt-sub">Un ami joue de chez lui, sur son téléphone</span></span><span class="sw"></span></button></section>`;
+  if(ROBOTS_MODES.includes(st.mode)&&!enEquipes(st)&&!st.dist){
     const moy=moyenneRecente(st.sel),btn=(n,l,nom)=>`<button data-act="robot" data-n="${n}" aria-pressed="${robot===n}" aria-label="${nom}" ${n===MIROIR&&!moy?'disabled':''}>${l}</button>`;
     extra+=`<section class="card stack"><h2 class="sec">Ajouter un robot</h2><div class="cibles robots" role="group" aria-label="Niveau du robot">${btn(0,'Sans','Sans robot')}${RANG_ROBOTS.map((n,i)=>btn(n,i+1,'Robot '+ROBOTS[n].nom)).join('')}${btn(MIROIR,'Miroir','Robot miroir')}</div>
     <p class="muted small" style="margin:0">${robot===MIROIR?`<b>Robot miroir</b>, réglé sur ${st.sel.length>1?'votre moyenne récente':'ta moyenne récente'} : ${fmt(moy)} en X01.`:robot?`<b>Robot ${ROBOTS[robot].nom}</b>, environ ${ROBOTS[robot].moy} de moyenne au 501. Il lance tout seul, après toi.`:'Pour jouer contre un adversaire, du niveau 1 au niveau 8. Le miroir joue à ton niveau'+(moy?'.':', après une première partie de X01.')}</p>${nbJ>8?'<p class="note">8 joueurs maximum, robot compris.</p>':''}</section>`;
   }
-  const valid=st.sel.length&&nbJ<=8&&(!(m.teams&&o.teams)||teamsOK(st))&&(st.mode!=='killer'||nbJ>=2);
+  const valid=st.sel.length&&nbJ<=8&&(!(m.teams&&o.teams)||teamsOK(st))&&(st.mode!=='killer'||nbJ>=2||st.dist);
   return `<div class="top"><button class="icon" data-act="home" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">${m.name}</h1></div>
   <div class="main">
     <section class="card stack"><h2 class="sec">Réglages</h2>${opts}</section>
-    <section class="card stack"><h2 class="sec">Joueurs (dans l’ordre de passage)</h2>
+    <section class="card stack"><h2 class="sec">${st.dist?'Qui joue sur ce téléphone ?':'Joueurs (dans l’ordre de passage)'}</h2>
       ${list||'<p class="muted">Aucun profil pour le moment. Ajoute le premier joueur ci-dessous.</p>'}
       <div class="row2"><input type="text" id="qa-name" maxlength="20" placeholder="Nouveau joueur" autocomplete="off" aria-label="Nom du nouveau joueur"><button class="btn" data-act="quickadd">Ajouter</button></div>
       ${st.sel.length>1?'<button class="btn" data-act="shuffle">Mélanger l’ordre</button>':''}
     </section>${extra}
-    ${st.mode==='killer'&&nbJ===1&&st.sel.length?'<p class="note">Le Killer se joue à <b>2 joueurs minimum</b>.</p>':''}
+    ${st.mode==='killer'&&nbJ===1&&st.sel.length&&!st.dist?'<p class="note">Le Killer se joue à <b>2 joueurs minimum</b>.</p>':''}
   </div>
-  <button class="btn primary block" data-act="start" ${valid?'':'disabled'}>Lancer la partie${st.sel.length?' ('+plural(nbJ,'joueur')+')':''}</button>`;
+  <button class="btn primary block" data-act="start" ${valid?'':'disabled'}>${st.dist?'Créer l’invitation':'Lancer la partie'}${st.sel.length&&!st.dist?' ('+plural(nbJ,'joueur')+')':''}</button>`;
 }
 // Seules comptent les parties entre au moins deux personnes : s'entraîner seul ou battre un robot n'y change rien
 const disputee=m=>!m.players.some(p=>p.bot)&&sidesOf(m).length>1&&m.winners.length>0;
@@ -2148,6 +2161,7 @@ function settingsView(){
     <span class="opt-sub">Touches : numéro + simple/double/triple. Cible : touche la zone. Volée : tape le total des 3 fléchettes (X01 et Count-up). Modifiable aussi en cours de partie.</span></div>
     <button class="tog" data-act="set-tog" data-k="far" aria-pressed="${!!st.far}"><span><span class="opt-label">Lisible de loin</span><span class="opt-sub">Score du joueur en énorme, pour un téléphone posé à 2 mètres</span></span><span class="sw"></span></button>
     <button class="tog" data-act="set-tog" data-k="voice" aria-pressed="${!!st.voice}"><span><span class="opt-label">Annonce vocale</span><span class="opt-sub">Le score de chaque volée et le reste à finir, comme à la télé</span></span><span class="sw"></span></button>
+    ${voixPossible()?`<button class="tog" data-act="set-tog" data-k="micro" aria-pressed="${!!st.micro}"><span><span class="opt-label">Score à la voix</span><span class="opt-sub">Un micro apparaît dans la partie. Dis « triple vingt, cinq, raté », « cent quarante » ou « annuler ». Ce que dit le micro est envoyé au service vocal du navigateur, Google pour Chrome.</span></span><span class="sw"></span></button>`:`<p class="muted small" style="margin:0">Le score à la voix n’est pas proposé ici${estIos()?' : sur iPhone, il ne marche pas encore assez bien.':'. Il marche dans Chrome, sur Android et sur ordinateur.'}</p>`}
     ${'speechSynthesis' in window?'<button class="btn sm" data-act="voice-test">Tester la voix</button>':'<p class="muted small">La synthèse vocale n’est pas disponible sur ce navigateur.</p>'}
   </section>
   <section class="card stack"><h2 class="sec">Stockage</h2>
@@ -2469,6 +2483,11 @@ function members(g,S,s){
   const sides=sidesOf(g);if(sides[s].length<2)return '';
   return `<span class="mem">${sides[s].map(i=>i===S.thrower&&s===S.cur?`<u>▸ ${esc(g.players[i].name)}</u>`:esc(g.players[i].name)).join(' · ')}</span>`;
 }
+// Jeux à numéro imposé : la cible du moment et ses touches
+function ciblePad(g,S){
+  const o=g.opts,n=g.mode==='secteur'?cibleSecteur(o,Math.min(S.round,o.rounds)):g.mode==='bobs'?cibleBobs(Math.min(S.round,21)):Math.min(S.round,o.trous);
+  return {n,t:g.mode==='bobs'?[[2,'Touché']]:g.mode==='secteur'&&o.anneau>1?[[n===25?2:o.anneau,'Touché']]:n===25?[[1,'25'],[2,'50']]:[[1,'Simple'],[2,'Double'],[3,'Triple']]};
+}
 function gameView(){
   const g=DB.current,S=compute(g),o=g.opts,sides=sidesOf(g),ns=sides.length;
   const col=s=>esc(sideColor(g,s));
@@ -2564,10 +2583,11 @@ function gameView(){
       :`<div class="hint">Touche ${o.zone?'le':'le double'} <em>${cq.num}</em> pour devenir killer</div>`;
   }
   if(auRobot(g,S))line2='<div class="hint">Le robot lance…</div>';
+  if(auLoin(g,S))line2=etatDistance(g,S);
   const chips=Array.from({length:3},(_,i)=>{const d=S.turn[i];return `<span class="dart ${d?'f':''}">${d?lab(d):''}</span>`;}).join('');
-  const strip=`<div class="strip"><div class="l1"><span class="nm" style="display:flex;align-items:center;gap:8px;font-weight:700;min-width:0"><span class="dot" style="--pc:${esc(cp.color)}"></span><span class="ell">${esc(cp.name)}</span></span><span class="darts" aria-label="Fléchettes de la volée">${chips}</span></div>${line2}</div>`;
+  const strip=`<div class="strip"><div class="l1"><span class="nm" style="display:flex;align-items:center;gap:8px;font-weight:700;min-width:0"><span class="dot" style="--pc:${esc(cp.color)}"></span><span class="ell">${esc(cp.name)}</span></span><span class="darts" aria-label="Fléchettes de la volée">${chips}</span>${DB.settings.micro&&voixPossible()?`<button class="micro" data-act="micro" aria-pressed="${!!micro}" aria-label="Score à la voix">${ICON.micro}</button>`:''}</div>${line2}</div>`;
   const im=inputMode(g,S);
-  const robotJoue=auRobot(g,S),enRepos=repos||robotJoue?' repos':'',rienAAnnuler=!g.darts.length||S.owners.every(i=>g.players[i].bot);
+  const enRepos=repos||horsSaisie(g,S)?' repos':'',rienAAnnuler=!g.darts.length||S.owners.every(i=>g.players[i].bot)||dernierLoin(g,S);
   let pad='';
   if(im==='board'){
     pad=`<div class="pad${enRepos}"><div class="bwrap">${boardSVG(classicPaint,true,'Cible : touche la zone atteinte')}</div>
@@ -2579,8 +2599,7 @@ function gameView(){
       <button class="key" data-act="vdel" aria-label="Effacer">⌫</button><button class="key" data-act="vkey" data-n="0">0</button><button class="key ok" data-act="vok">OK</button></div>
       <div class="keys k3"><button class="key wide" data-act="vquick" data-v="26">26</button><button class="key wide" data-act="vquick" data-v="60">60</button><button class="key" data-act="undo" aria-label="Annuler la dernière volée" ${rienAAnnuler?'disabled':''}>↶</button></div></div>`;
   }else if(['secteur','bobs','golf'].includes(g.mode)){
-    const n=g.mode==='secteur'?cibleSecteur(o,Math.min(S.round,o.rounds)):g.mode==='bobs'?cibleBobs(Math.min(S.round,21)):Math.min(S.round,o.trous);
-    const t=g.mode==='bobs'?[[2,'Touché']]:g.mode==='secteur'&&o.anneau>1?[[n===25?2:o.anneau,'Touché']]:n===25?[[1,'25'],[2,'50']]:[[1,'Simple'],[2,'Double'],[3,'Triple']];
+    const {n,t}=ciblePad(g,S);
     pad=`<div class="pad${enRepos}"><div class="keys ksec" style="--n:${t.length}">${t.map(([m,l])=>`<button class="key oui" data-act="key" data-n="${n}" data-m="${m}">${l}</button>`).join('')}</div>
       <div class="keys k3"><button class="key wide miss" data-act="key" data-n="0">Raté</button><button class="key wide" data-act="key" data-n="0" data-x="3" ${S.turn.length?'disabled':''}>3 ratés</button><button class="key" data-act="undo" aria-label="Annuler la dernière fléchette" ${rienAAnnuler?'disabled':''}>↶</button></div></div>`;
   }else{
@@ -2606,7 +2625,7 @@ function gameView(){
   const imName={keys:'touches',board:'cible',visit:'volée'};
   return `<div class="game ${far?'far':''}">
     <header class="gbar"><button class="icon" data-act="pause" aria-label="Retour au menu, la partie est conservée">${ICON.back}</button>
-      <div class="gt"><b>${esc(modeName(g))}</b><span>${esc(gameSub(g,S))}</span></div>
+      <div class="gt"><b>${esc(modeName(g))}</b><span>${g.net?voyant(LIGNE&&LIGNE.etat==='ok')+(LIGNE&&LIGNE.etat==='ok'?'':'Hors connexion · '):''}${esc(gameSub(g,S))}</span></div>
       <button class="icon" data-act="cycle-input" data-k="${nextIm}" aria-label="Saisie : ${imName[im]}. Passer à ${imName[nextIm]}">${imIcon}</button>
       <button class="icon" data-act="far" aria-pressed="${far}" aria-label="Lisible de loin">${ICON.far}</button>
       <button class="icon" data-act="voice" aria-pressed="${!!DB.settings.voice}" aria-label="Annonce vocale">${DB.settings.voice?ICON.voice:ICON.mute}</button></header>
@@ -2661,8 +2680,8 @@ function overlayView(g,S){
     <div><span class="muted small">${sh?'Shanghai !':sides.length===1?'Partie terminée':tie?'Égalité':'Victoire'}</span><h2>${esc(names.join(tie?' & ':' '))}</h2></div>
     <div class="stack">${order.map(x=>{const p=g.players[sides[x.s][0]];return `<div class="row2">${avatar(p,'')}<div class="grow"><b class="ell" style="display:block">${esc(sideName(g,x.s))}</b><span class="muted small">${x.ligne}</span></div></div>`;}).join('')}</div>
     <button class="btn primary block" data-act="finish">${g.tournoi?'Enregistrer et revenir au tournoi':'Enregistrer la partie'}</button>
-    ${g.tournoi?'':'<button class="btn block" data-act="rematch">Revanche</button>'}
-    <button class="btn block" data-act="undo">Annuler la dernière saisie</button></div></div>`;
+    ${g.tournoi||g.net&&g.net.partis?'':'<button class="btn block" data-act="rematch">Revanche</button>'}
+    ${dernierLoin(g,S)?'':'<button class="btn block" data-act="undo">Annuler la dernière saisie</button>'}</div></div>`;
 }
 
 /* ---------- Rendu ---------- */
@@ -2673,7 +2692,7 @@ function keepAwake(on){
     if(!on&&wake){wake.release();wake=null;}
   }catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake(UI.screen==='game');});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake(['game','salon'].includes(UI.screen));}});
 // Vue affichée : on garde la position de défilement seulement tant qu'on reste sur la même vue
 const vueCle=()=>[UI.screen||'',UI.tab,UI.playerId||'',UI.fiche,UI.tournoiId||'',UI.matchId||'',JSON.stringify(UI.h2h||''),UI.setup?UI.setup.mode:''].join('|');
 let derniereVue=null,dernierEcran=null,dernierOnglet=null;
@@ -2692,6 +2711,8 @@ function render(){
   else if(UI.screen==='tournois')h=tournoisView();
   else if(UI.screen==='tn-nouveau'&&UI.setup)h=tournoiNouveauView();
   else if(UI.screen==='tournoi')h=tournoiView();
+  else if(UI.screen==='salon'&&DB.salon)h=salonView();
+  else if(UI.screen==='rejoindre'&&UI.setup)h=rejoindreView();
   else if(UI.screen==='match')h=matchView();
   else{
     UI.screen=null;
@@ -2716,9 +2737,11 @@ function render(){
   const m2=$app.querySelector('.main'),g2=$app.querySelector('.gboard');
   if(m2)m2.scrollTop=sm;
   if(g2)g2.scrollTop=sg;
-  keepAwake(UI.screen==='game');
+  keepAwake(['game','salon'].includes(UI.screen));
   bientotRetour();
   faireJouerRobot();
+  veillerLigne();
+  if(micro)relancerEcoute();
 }
 
 /* ---------- Robots ----------
@@ -2803,25 +2826,29 @@ function genTargets(n,range){
 }
 const tirerNums=()=>[...shuffle(Array.from({length:20},(_,i)=>i+1)).slice(0,6).sort((a,b)=>b-a),25];
 // Une partie commencée attend son tour quand on en lance ou en reprend une autre
-function mettreDeCote(){if(DB.current&&DB.current.darts.length)DB.pauses.unshift(DB.current);DB.current=null;}
+function mettreDeCote(){if(DB.current&&(DB.current.darts.length||DB.current.net))DB.pauses.unshift(DB.current);DB.current=null;}
 function reprendre(id){
   const i=DB.pauses.findIndex(g=>g.id===id);
   if(i>=0){const [g]=DB.pauses.splice(i,1);mettreDeCote();DB.current=g;save();}
+}
+function tirages(mode,o,n){
+  if(mode==='killer')o.numbers=shuffle(Array.from({length:20},(_,i)=>i+1)).slice(0,n);
+  if(mode==='finish')o.targets=genTargets(o.count,o.range);
+  if(mode==='cricket'&&o.hasard)o.nums=tirerNums();
 }
 function startGame(){
   const st=UI.setup,o=JSON.parse(JSON.stringify(st.opts)),M=MODES[st.mode];
   const pl=st.sel.map(id=>player(id)).filter(Boolean).map(p=>({id:p.id,name:p.name,color:p.color}));
   if(!pl.length)return;
-  const robot=robotDe(st);if(robot)pl.push(joueurRobot(robot,moyenneRecente(st.sel)));
+  const robot=st.dist?0:robotDe(st);if(robot)pl.push(joueurRobot(robot,moyenneRecente(st.sel)));
   let teams=null;
   if(M.teams&&o.teams&&pl.length>=4&&pl.length%2===0){const k=pl.length/2;teams=Array.from({length:k},(_,t)=>[t,t+k]);}
   else o.teams=false;
   if(st.mode==='x01'&&o.handicap&&!teams)pl.forEach(p=>p.start=st.starts[p.id]||o.start);
   else o.handicap=false;
-  if(st.mode==='killer')o.numbers=shuffle(Array.from({length:20},(_,i)=>i+1)).slice(0,pl.length);
-  if(st.mode==='finish')o.targets=genTargets(o.count,o.range);
-  if(st.mode==='cricket'&&o.hasard)o.nums=tirerNums();
   DB.lastSel=st.sel.slice();
+  if(st.dist){creerSalon(st,pl);return;}
+  tirages(st.mode,o,pl.length);
   mettreDeCote();
   DB.current={id:uid(),mode:st.mode,opts:o,players:pl,teams,darts:[],started:Date.now()};
   save();UI.screen='game';UI.mult=1;UI.visit='';UI.askDarts=null;render();
@@ -2834,11 +2861,16 @@ function startGame(){
 // Annuler reste possible tout de suite.
 const REPOS=800;
 let repos=null;
-function finRepos(){clearTimeout(repos);repos=null;const p=$app.querySelector('.pad.repos'),g=DB.current;if(p&&!(g&&auRobot(g,compute(g))))p.classList.remove('repos');}
+function finRepos(){clearTimeout(repos);repos=null;const p=$app.querySelector('.pad.repos'),g=DB.current;if(p&&!(g&&horsSaisie(g,compute(g))))p.classList.remove('repos');}
 function pushEntry(d){
   const g=DB.current;if(!g)return;
-  if(compute(g).over)return;
-  const before=compute(g),robot=!!g.players[before.thrower].bot;
+  const S=compute(g);if(S.over||auLoin(g,S))return;
+  if(g.net)g.net.rev++;
+  poserSaisie(d);
+  if(g.net)envoyerPartie(g);
+}
+function poserSaisie(d){
+  const g=DB.current,before=compute(g),robot=!!(g.players[before.thrower].bot||auLoin(g,before));
   g.darts.push(d);UI.mult=1;save();
   const S=compute(g),ev=S.last;
   if(ev&&ev.bust){toast('Bust ! Retour à '+(g.mode==='gotcha'?S.sd[ev.s].score:S.sd[ev.s].rem));buzz([60,40,60]);}
@@ -2876,13 +2908,16 @@ function submitVisit(v){
   }
   UI.visit='';pushEntry({v,k:3});
 }
+const dernierLoin=(g,S)=>!!(g.net&&g.darts.length&&g.players[S.owners[g.darts.length-1]].loin);
 function undo(){
   const g=DB.current;if(!g||!g.darts.length)return;
+  if(dernierLoin(g,compute(g))){toast('Seul le téléphone qui a noté peut annuler');return;}
   finRepos();
   // Contre un robot, on revient à la dernière fléchette du joueur : le robot rejouera après
   const qui=compute(g).owners;
   while(g.darts.length&&g.players[qui[g.darts.length-1]].bot)g.darts.pop();
-  g.darts.pop();UI.mult=1;UI.askDarts=null;save();render();
+  g.darts.pop();UI.mult=1;UI.askDarts=null;if(g.net)g.net.rev++;save();render();
+  if(g.net)envoyerPartie(g);
 }
 function recordMatch(){
   majDefi();majTrophees(); // ce qui vient d'une synchronisation est rangé avant, pour ne fêter que cette partie
@@ -2918,6 +2953,465 @@ function arm(key){
   UI.armed=key;render();
   setTimeout(()=>{if(UI.armed===key){UI.armed=null;render();}},3500);
   return false;
+}
+
+/* ---------- Partie à distance ---------- */
+// Plusieurs téléphones suivent la même partie. Chacun la garde en entier et l'envoie à chaque saisie avec un numéro de
+// version (net.rev) : après une coupure, la plus avancée remplace l'autre. Le serveur ne fait que passer les messages.
+// Ce qui arrive du réseau n'est jamais utilisé tel quel : lirePartie et lireSalon vérifient chaque champ.
+const LETTRES='ABCDEFGHJKMNPQRSTUVWXYZ23456789',SALON_DUREE=12*36e5,LIGNE_FIN=10*60e3;
+const APPAREIL=uid();
+let LIGNE=null,fermeture=Promise.resolve();
+const codePartie=()=>Array.from(crypto.getRandomValues(new Uint32Array(6)),n=>LETTRES[n%LETTRES.length]).join('');
+// Un code tapé, ou un lien d'invitation collé en entier
+function lireCode(s){
+  const t=String(s||''),l=/[?&]rejoindre=([a-z0-9]+)/i.exec(t),c=(l?l[1]:t).toUpperCase().replace(/[\s-]/g,'');
+  return c.length===6&&[...c].every(x=>LETTRES.includes(x))?c:null;
+}
+const lienPartie=code=>location.origin+location.pathname+'?rejoindre='+code;
+const auLoin=(g,S)=>!!(g&&g.net&&!S.over&&g.players[S.thrower].loin);
+const horsSaisie=(g,S)=>auRobot(g,S)||auLoin(g,S);
+const enLigne=id=>!!LIGNE&&LIGNE.etat==='ok'&&LIGNE.presents.includes(id);
+const salonLigne=()=>DB.salon&&LIGNE&&DB.salon.code===LIGNE.code?DB.salon:null;
+const partieLigne=()=>{const g=DB.current;return LIGNE?g&&g.net&&g.net.code===LIGNE.code?g:LIGNE.finie:null;};
+const sansLoin=l=>l.map(p=>({id:p.id,name:p.name,color:p.color}));
+
+const ID_OK=/^[\w~-]{1,80}$/;
+const lireIds=l=>(Array.isArray(l)?l:[]).slice(0,8).filter(x=>typeof x==='string'&&ID_OK.test(x));
+function lireJoueurs(l){
+  if(!Array.isArray(l)||l.length>8)return null;
+  const r=l.map(p=>p&&ID_OK.test(p.id)&&typeof p.name==='string'&&validName(p.name)&&/^#[0-9a-f]{6}$/i.test(p.color)?{id:String(p.id),name:validName(p.name),color:p.color}:null);
+  return r.includes(null)||new Set(r.map(p=>p.id)).size<r.length?null:r;
+}
+function lireOpts(mode,o){
+  if(!Object.prototype.hasOwnProperty.call(MODES,mode)||!o||typeof o!=='object')return null;
+  const r=Object.assign({},DEF_OPTS[mode]),entier=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+  for(const [k,d] of Object.entries(r)){
+    if(typeof d==='boolean')r[k]=o[k]===true;
+    else if(typeof d==='number'){if(!entier(o[k],k==='cible'?0:1,k==='start'||k==='but'?1001:50))return null;r[k]=o[k];}
+    else if(!Object.prototype.hasOwnProperty.call(RANGES,o[k]))return null;else r[k]=o[k];
+  }
+  r.teams=false;if('handicap' in r)r.handicap=false;
+  for(const [k,max] of [['numbers',20],['nums',25],['targets',170]])if(o[k]!==undefined){
+    if(!Array.isArray(o[k])||o[k].length>50||!o[k].every(n=>entier(n,1,max)))return null;
+    r[k]=o[k].slice();
+  }
+  return r;
+}
+function lireSaisies(s){
+  if(typeof s!=='string'||s.length>30000)return null;
+  const l=unpackDarts(s),dans=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+  return l.every(d=>isVisit(d)?dans(d.v,0,180)&&dans(d.k,1,3):(dans(d.n,0,20)||d.n===25)&&dans(d.m,1,d.n===25?2:3))?l:null;
+}
+function lirePartie(m){
+  const players=lireJoueurs(m.players),opts=lireOpts(m.mode,m.opts),darts=lireSaisies(m.darts);
+  if(!players||players.length<2||!opts||!darts||!ID_OK.test(m.id)||!Number.isInteger(m.rev)||m.rev<1)return null;
+  if(m.mode==='killer'&&(!opts.numbers||opts.numbers.length!==players.length))return null;
+  if(m.mode==='finish'&&!(opts.targets&&opts.targets.length))return null;
+  const p={id:String(m.id),mode:m.mode,opts,players,teams:null,darts,started:Number(m.started)||Date.now(),rev:m.rev,hote:m.hote===true,suite:ID_OK.test(m.suite)?String(m.suite):null};
+  try{compute(p);}catch(e){return null;}
+  return p;
+}
+function lireSalon(m){
+  const joueurs=lireJoueurs(m.joueurs),opts=lireOpts(m.mode,m.opts);
+  return joueurs&&opts?{mode:m.mode,opts,joueurs}:null;
+}
+
+function envoyer(m){
+  if(!LIGNE||LIGNE.etat!=='ok')return;
+  try{const r=LIGNE.canal.send({type:'broadcast',event:'m',payload:m});if(r&&r.catch)r.catch(()=>{});}catch(e){}
+}
+function envoyerPartie(g){
+  g=g||partieLigne();if(!g||!LIGNE||g.net.code!==LIGNE.code)return;
+  envoyer({t:'partie',id:g.id,rev:g.net.rev,hote:!!g.net.hote,suite:g.net.suite||null,mode:g.mode,opts:g.opts,players:sansLoin(g.players),started:g.started,darts:packDarts(g.darts)});
+}
+const envoyerSalon=s=>envoyer({t:'salon',mode:s.mode,opts:s.opts,joueurs:sansLoin(s.joueurs)});
+const direBonjour=s=>envoyer({t:'bonjour',joueurs:sansLoin(s.joueurs.filter(p=>s.moi.includes(p.id)))});
+// À chaque (re)connexion : dire où on en est, l'autre téléphone répond s'il est en avance
+function annoncer(){
+  const s=salonLigne();
+  if(s)s.hote?envoyerSalon(s):direBonjour(s);
+  else envoyerPartie();
+}
+const majLigne=()=>{if(['game','salon'].includes(UI.screen))render();};
+
+async function ouvrirLigne(code,refaire){
+  if(LIGNE&&LIGNE.code===code&&!refaire)return;
+  const finie=LIGNE&&LIGNE.code===code?LIGNE.finie:null;
+  fermerLigne();
+  const l=LIGNE={code,canal:null,client:null,etat:'attente',presents:[],finie,depuis:Date.now()};
+  try{
+    const c=await getSB();await fermeture;
+    if(LIGNE!==l)return;
+    l.client=c;
+    const canal=l.canal=c.channel('flechettes-'+code,{config:{broadcast:{self:false},presence:{key:APPAREIL}}});
+    canal.on('broadcast',{event:'m'},x=>{if(LIGNE===l&&x.payload&&typeof x.payload==='object')recevoir(x.payload);})
+      .on('presence',{event:'sync'},()=>{
+        if(LIGNE!==l)return;
+        l.presents=Object.values(canal.presenceState()).flat().flatMap(p=>lireIds(p.joueurs));majLigne();
+      })
+      .subscribe(st=>{
+        if(LIGNE!==l)return;
+        l.etat=st==='SUBSCRIBED'?'ok':'perdu';l.depuis=Date.now();
+        if(l.etat==='ok'){const s=salonLigne(),g=partieLigne();canal.track({joueurs:s?s.moi:g?g.net.moi:[]});annoncer();}
+        else l.presents=[];
+        majLigne();
+      });
+  }catch(e){if(LIGNE===l){l.etat='perdu';majLigne();}}
+}
+function fermerLigne(){
+  const l=LIGNE;LIGNE=null;
+  if(l&&l.canal)fermeture=Promise.resolve(l.client.removeChannel(l.canal)).catch(()=>{});
+}
+// Appelée à chaque affichage : la ligne suit la partie ou l'invitation en cours
+function veillerLigne(){
+  const g=DB.current,s=DB.salon,net=g&&g.net;
+  const code=UI.screen==='game'&&net?net.code:s?s.code:net?net.code:null;
+  if(code)ouvrirLigne(code);
+  else if(LIGNE&&!LIGNE.finie)fermerLigne();
+}
+// Partie enregistrée : la ligne reste ouverte un moment, pour le téléphone qui n'aurait pas reçu la dernière fléchette
+function garderLigne(g){
+  const l=LIGNE;if(!l||l.code!==g.net.code)return;
+  l.finie=g;setTimeout(()=>{if(LIGNE===l&&l.finie===g){l.finie=null;veillerLigne();}},LIGNE_FIN);
+}
+function rebrancher(){if(LIGNE&&!document.hidden)ouvrirLigne(LIGNE.code,true);}
+let cacheDepuis=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)cacheDepuis=Date.now();
+  // Téléphone resté en veille : la connexion peut être morte sans le savoir
+  else if(LIGNE&&(LIGNE.etat!=='ok'||Date.now()-cacheDepuis>15000))rebrancher();
+});
+window.addEventListener('online',rebrancher);
+setInterval(()=>{
+  if(!LIGNE||document.hidden)return;
+  if(LIGNE.etat!=='ok'){if(Date.now()-LIGNE.depuis>15000)rebrancher();return;}
+  const s=salonLigne(),g=partieLigne();
+  if(s)annoncer();else if(g)envoyer({t:'etat',id:g.id,rev:g.net.rev});
+},20000);
+
+function recevoir(m){
+  if(m.t==='partie'){recevoirPartie(m);return;}
+  const s=salonLigne(),g=s?null:partieLigne();
+  if(g){
+    if(m.t==='demande')envoyerPartie(g);
+    else if(m.t==='etat'){
+      if(m.id!==g.id)envoyer({t:'demande'});
+      else if(m.rev<g.net.rev)envoyerPartie(g);
+      else if(m.rev>g.net.rev)envoyer({t:'demande'});
+    }else if(m.t==='bonjour'&&g.net.hote){
+      const l=lireJoueurs(m.joueurs);if(!l)return;
+      if(l.some(p=>g.players.some(q=>q.id===p.id&&q.loin)))envoyerPartie(g);
+      else envoyer({t:'refus',pour:l.map(p=>p.id),raison:'commencee'});
+    }else if(m.t==='quitte'&&g===DB.current)departEnJeu(g,lireIds(m.joueurs));
+    return;
+  }
+  if(!s)return;
+  if(s.hote){
+    if(m.t==='bonjour'){
+      const l=lireJoueurs(m.joueurs);if(!l||!l.length)return;
+      if(l.some(p=>s.moi.includes(p.id))){envoyer({t:'refus',pour:l.map(p=>p.id),raison:'double'});return;}
+      const neufs=l.filter(p=>!s.joueurs.some(q=>q.id===p.id));
+      if(s.joueurs.length+neufs.length>8){envoyer({t:'refus',pour:l.map(p=>p.id),raison:'complet'});return;}
+      if(neufs.length){
+        s.joueurs.push(...neufs.map(p=>Object.assign(p,{loin:true})));save();buzz(60);
+        toast(neufs.map(p=>p.name).join(' et ')+(neufs.length>1?' ont rejoint la partie':' a rejoint la partie'));
+        majLigne();
+      }
+      envoyerSalon(s);
+    }else if(m.t==='depart'){
+      const ids=lireIds(m.joueurs);s.joueurs=s.joueurs.filter(p=>!p.loin||!ids.includes(p.id));save();envoyerSalon(s);majLigne();
+    }
+  }else if(m.t==='salon'){
+    const v=lireSalon(m);if(!v)return;
+    if(!v.joueurs.some(p=>s.moi.includes(p.id))){direBonjour(s);return;}
+    s.vue=v;s.refus=null;save();majLigne();
+  }else if(m.t==='refus'&&lireIds(m.pour).some(id=>s.moi.includes(id))){
+    s.refus=['commencee','complet','double'].includes(m.raison)?m.raison:'commencee';save();majLigne();
+  }else if(m.t==='annule'){
+    DB.salon=null;save();if(UI.screen==='salon')UI.screen=null;render();toast('L’invitation a été annulée',3500);
+  }
+}
+function recevoirPartie(m){
+  const p=lirePartie(m);if(!p)return;
+  const g=[DB.current,LIGNE.finie].find(x=>x&&x.net&&x.id===p.id);
+  if(g){
+    const pareil=packDarts(g.darts)===packDarts(p.darts);
+    if(p.rev<g.net.rev||(p.rev===g.net.rev&&!pareil&&g.net.hote))envoyerPartie(g);
+    else if(g===DB.current&&(p.rev>g.net.rev||(!pareil&&p.hote)))appliquerDistant(g,p);
+    return;
+  }
+  const s=salonLigne();
+  if(s){
+    if(!s.hote&&p.players.some(x=>s.moi.includes(x.id)))entrerPartie(p,s.moi,s.code);
+    return;
+  }
+  // Revanche lancée par l'autre téléphone
+  const avant=partieLigne();
+  if(!avant||p.suite!==avant.id)return;
+  const moi=avant.net.moi,code=LIGNE.code;
+  if(avant===DB.current){
+    if(!compute(avant).over){envoyer({t:'demande'});return;}
+    recordMatch();garderLigne(avant);
+  }
+  if(UI.screen==='game'&&!DB.current)entrerPartie(p,moi,code);
+  else{
+    const n=versPartie(p,moi,code);
+    if(DB.current)DB.pauses.unshift(n);else DB.current=n;
+    save();render();toast('Revanche lancée ! Elle t’attend dans Jouer.',4000);
+  }
+}
+const versPartie=(p,moi,code)=>({id:p.id,mode:p.mode,opts:p.opts,players:p.players.map(x=>moi.includes(x.id)?x:Object.assign(x,{loin:true})),teams:null,darts:p.darts,started:p.started,
+  net:{code,hote:false,moi:moi.slice(),rev:p.rev,suite:p.suite}});
+function entrerPartie(p,moi,code){
+  mettreDeCote();
+  DB.current=versPartie(p,moi,code);DB.salon=null;save();
+  UI.screen='game';UI.mult=1;UI.visit='';UI.askDarts=null;render();
+  const S=compute(DB.current);
+  if(!p.darts.length){buzz(60);say('Le jeu commence. À '+p.players[S.thrower].name+'.');}
+}
+function appliquerDistant(g,p){
+  const avant=g.darts,neuf=p.darts,ici=UI.screen==='game',loin=auLoin(g,compute(g));
+  g.net.rev=p.rev;
+  if(ici&&neuf.length>avant.length&&packDarts(neuf.slice(0,avant.length))===packDarts(avant)){
+    g.darts=neuf.slice(0,-1);poserSaisie(neuf[neuf.length-1]);return;
+  }
+  g.darts=neuf;UI.askDarts=null;save();
+  if(ici){if(neuf.length<avant.length)toast('Dernière saisie annulée');render();return;}
+  const S=compute(g);
+  if(S.over)toast('Partie à distance terminée',3000);
+  else if(loin&&!auLoin(g,S)){toast('À '+g.players[S.thrower].name+' de jouer, dans la partie à distance',3500);buzz(80);}
+  if(!UI.screen&&UI.tab==='jouer')render();
+}
+// Quelqu'un a abandonné : un des téléphones restants peut noter à sa place
+function departEnJeu(g,ids){
+  const l=g.players.filter(p=>p.loin&&ids.includes(p.id));
+  if(!l.length||compute(g).over)return;
+  g.net.partis=[...new Set([...(g.net.partis||[]),...l.map(p=>p.id)])];save();render();
+  const noms=l.map(p=>p.name).join(' et '),reste=g.players.find(p=>!g.net.partis.includes(p.id));
+  if(!reste||reste.loin){toast(noms+(l.length>1?' ont quitté la partie':' a quitté la partie'),3500);return;}
+  const f=ouvrirFond(`<h2>${esc(noms)} ${l.length>1?'ont':'a'} quitté la partie</h2>
+    <button class="btn primary block" data-q="noter">Noter ses fléchettes ici</button>
+    <button class="btn block" data-q="arreter">Arrêter la partie</button>`,'Joueur parti','parti');
+  f.addEventListener('click',e=>{
+    const b=e.target.closest('[data-q]');if(!b)return;
+    if(b.dataset.q==='noter')l.forEach(p=>{delete p.loin;});
+    else{
+      quitterPartie(g);if(DB.current===g)DB.current=null;
+      if(UI.screen==='game')UI.screen=null;
+    }
+    save();fermerFond(f);render();
+  });
+}
+const quitterPartie=g=>{if(g&&g.net&&LIGNE&&LIGNE.code===g.net.code)envoyer({t:'quitte',joueurs:g.net.moi});};
+
+/* Invitation : la salle d'attente, des deux côtés */
+function creerSalon(st,joueurs){
+  const o=JSON.parse(JSON.stringify(st.opts));o.teams=false;o.handicap=false;
+  quitterSalon();
+  DB.salon={code:codePartie(),hote:true,mode:st.mode,opts:o,joueurs,moi:joueurs.map(p=>p.id),cree:Date.now()};
+  save();UI.screen='salon';render();
+}
+function quitterSalon(){
+  const s=DB.salon;if(!s)return;
+  if(salonLigne())envoyer(s.hote?{t:'annule'}:{t:'depart',joueurs:s.moi});
+  DB.salon=null;save();
+}
+function rejoindre(){
+  const st=UI.setup,code=lireCode(st.code);
+  if(!code){toast('Le code a 6 lettres ou chiffres',3000);return;}
+  const joueurs=sansLoin(st.sel.map(player).filter(Boolean));
+  if(!joueurs.length){toast('Choisis qui joue sur ce téléphone',3000);return;}
+  if(DB.salon&&DB.salon.code!==code)quitterSalon();
+  DB.lastSel=st.sel.slice();
+  DB.salon={code,hote:false,joueurs,moi:joueurs.map(p=>p.id),vue:null,refus:null,cree:Date.now()};
+  save();UI.screen='salon';
+  if(LIGNE&&LIGNE.code===code)rebrancher();
+  render();
+}
+function lancerSalon(){
+  const s=DB.salon;if(!s||!s.hote||s.joueurs.length<2)return;
+  tirages(s.mode,s.opts,s.joueurs.length);
+  mettreDeCote();
+  DB.current={id:uid(),mode:s.mode,opts:s.opts,players:s.joueurs,teams:null,darts:[],started:Date.now(),net:{code:s.code,hote:true,moi:s.moi,rev:1,suite:null}};
+  DB.salon=null;save();UI.screen='game';UI.mult=1;UI.visit='';UI.askDarts=null;render();
+  envoyerPartie();
+  say('Le jeu commence. À '+s.joueurs[0].name+'.');
+}
+async function partagerInvitation(){
+  const s=DB.salon;if(!s)return;
+  const url=lienPartie(s.code),text='On joue aux fléchettes à distance ? Rejoins ma partie, code '+s.code+' :';
+  if(navigator.share)try{await navigator.share({title:'Fléchettes',text,url});return;}catch(e){if(e.name==='AbortError')return;}
+  try{await navigator.clipboard.writeText(text+' '+url);toast('Invitation copiée, colle-la dans un message',3000);}
+  catch(e){toast('Donne le code '+s.code+' à ton ami',4000);}
+}
+const voyant=on=>`<i class="voyant${on?' on':''}" aria-hidden="true"></i>`;
+const SALON_REFUS={commencee:'Cette partie a déjà commencé.',complet:'Cette partie est complète, 8 joueurs maximum.',double:'Ce joueur est déjà dans la partie, sur l’autre téléphone. Choisis-en un autre.'};
+function salonView(){
+  const s=DB.salon,v=s.hote?s:s.vue,ok=LIGNE&&LIGNE.etat==='ok';
+  const reseau=ok?'':`<p class="note" role="status">${LIGNE&&LIGNE.etat==='perdu'?'Pas de connexion pour l’instant. L’appli réessaie toute seule.':'Connexion…'}</p>`;
+  const liste=v?`<section class="card stack"><h2 class="sec">Ordre de passage</h2>${v.joueurs.map(p=>{const moi=s.moi.includes(p.id),la=enLigne(p.id);
+    return `<div class="row2">${avatar(p)}<span class="grow pname ell">${esc(p.name)}</span><span class="muted small">${moi?'Ce téléphone':voyant(la)+(la?'En ligne':'Hors ligne')}</span></div>`;}).join('')}
+    ${s.hote&&s.joueurs.length<2?'<p class="muted small" style="margin:0">Ton ami apparaîtra ici dès qu’il aura ouvert le lien.</p>':''}
+    ${s.hote&&s.joueurs.length>1?'<button class="btn" data-act="salon-melange">Mélanger l’ordre</button>':''}</section>`:'';
+  const jeu=v?`<p class="salon-jeu"><b>${esc(modeName(v))}</b> <span class="muted">${esc(modeDetail(v))}</span></p>`:'';
+  return `<div class="top"><button class="icon" data-act="home" aria-label="Retour, l’invitation reste ouverte">${ICON.back}</button><h1 class="brand ell">Partie à distance</h1></div>
+  <div class="main">${s.hote?`<section class="card stack salon"><span class="muted small">Code de la partie</span><b class="grand-code" aria-label="${s.code.split('').join(' ')}">${s.code}</b>
+      <button class="btn green block" data-act="salon-inviter">Envoyer l’invitation</button>
+      <p class="muted small" style="margin:0">Ton ami ouvre le lien, ou entre le code dans l’appli. Aucun compte n’est nécessaire.</p></section>`
+    :`<section class="card stack salon"><span class="muted small">Partie</span><b class="grand-code">${s.code}</b>
+      <p style="margin:0" role="status">${s.refus?SALON_REFUS[s.refus]:v?'Tu es dans la partie. Elle commence dès que ton ami la lance.':'On cherche la partie… Vérifie le code, et demande à ton ami d’ouvrir l’appli.'}</p></section>`}
+    ${reseau}${jeu}${liste}
+    <button class="btn block" data-act="salon-quitter">${s.hote?'Annuler l’invitation':'Quitter'}</button></div>
+  ${s.hote?`<button class="btn primary block" data-act="salon-lancer" ${s.joueurs.length>1?'':'disabled'}>Lancer la partie</button>`:''}`;
+}
+const listeJoueurs=st=>[...DB.players].sort((a,b)=>estFavori(b.id)-estFavori(a.id)).map(p=>{
+  const i=st.sel.indexOf(p.id);
+  return `<button class="pick" data-act="pick" data-id="${p.id}" aria-pressed="${i>=0}">${avatar(p)}<span class="grow pname ell">${etoile(p.id)}${esc(p.name)}</span><span class="badge">${i>=0?i+1:''}</span></button>`;
+}).join('');
+const ouvrirRejoindre=code=>{
+  const sel=DB.lastSel.filter(id=>player(id));
+  UI.setup={rejoindre:true,code:code||'',sel:sel.length?sel.slice(0,1):DB.players.length===1?[DB.players[0].id]:[],starts:{}};
+  UI.screen='rejoindre';
+};
+function rejoindreView(){
+  const st=UI.setup;
+  return `<div class="top"><button class="icon" data-act="home" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">Rejoindre</h1></div>
+  <div class="main"><section class="card stack"><h2 class="sec">Code de la partie</h2>
+      <input type="text" id="code-partie" class="code-champ" value="${esc(st.code)}" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code de la partie"></section>
+    <section class="card stack"><h2 class="sec">Qui joue sur ce téléphone ?</h2>${listeJoueurs(st)||'<p class="muted" style="margin:0">Entre ton nom pour jouer.</p>'}
+      <div class="row2"><input type="text" id="qa-name" maxlength="20" placeholder="Nouveau joueur" autocomplete="off" aria-label="Nom du nouveau joueur"><button class="btn" data-act="quickadd">Ajouter</button></div></section></div>
+  <button class="btn primary block" data-act="rejoindre">Rejoindre la partie</button>`;
+}
+function carteDistance(){
+  const s=DB.salon;
+  if(s)return `<section class="card resume stack"><h2 class="sec">Partie à distance</h2><div class="encours"><div><b>${s.hote?'Invitation '+s.code:'Partie '+s.code}</b><div class="muted small">${s.hote?s.joueurs.length>1?esc(s.joueurs.filter(p=>p.loin).map(p=>p.name).join(', '))+' t’attend pour commencer':'En attente de ton ami':'En attente du début'}</div></div>
+    <button class="btn primary block" data-act="salon">Ouvrir</button></div></section>`;
+  return `<section class="card stack distance"><div class="row2"><span class="glyph g-distance"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="9" height="17" rx="2.4"/><rect x="20" y="8" width="9" height="17" rx="2.4"/><path d="M13.5 5.5a5 5 0 0 1 5 0M14.5 16.5h3"/></svg></span><span class="grow"><b class="dist-t">À distance</b><span class="muted small">Chacun sa cible, le même score. Possible aussi depuis les réglages de chaque jeu.</span></span></div>
+    <div class="row2"><button class="btn green grow" data-act="dist-inviter">Inviter un ami</button><button class="btn grow" data-act="dist-code">J’ai un code</button></div></section>`;
+}
+// Ligne d'état pendant la partie
+function etatDistance(g,S){
+  if(!g.net)return '';
+  const p=g.players[S.thrower],coupe=!LIGNE||LIGNE.etat!=='ok',parti=(g.net.partis||[]).includes(p.id);
+  if(auLoin(g,S))return `<div class="hint">${coupe?'Hors connexion, la suite arrivera au retour du réseau':parti?esc(p.name)+' a quitté la partie':enLigne(p.id)?esc(p.name)+' lance…':'En attente de '+esc(p.name)+', hors ligne'}</div>`;
+  return '';
+}
+
+/* ---------- Score à la voix ---------- */
+// La reconnaissance est celle du navigateur (Chrome l'envoie à Google). Sur iPhone, elle devient sourde après une annonce
+// vocale et ne marche pas une fois l'appli installée : elle n'y est pas proposée.
+const RECO=window.SpeechRecognition||window.webkitSpeechRecognition;
+const voixPossible=()=>!!RECO&&!estIos();
+const MOTS_N={zero:0,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,vingts:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100};
+// « cent quatre vingts » → 180. Un nombre s'arrête quand le mot suivant ne peut plus le prolonger.
+function nombresFr(mots){
+  const r=[];let i=0;
+  const v=k=>MOTS_N[mots[k]];
+  const petit=()=>{ // 0 à 99
+    let n=v(i);if(n===undefined||n===100)return null;i++;
+    if(n===4&&/^vingts?$/.test(mots[i]||'')){n=80;i++;if(v(i)>=1&&v(i)<=16){n+=v(i++);if(n===90&&v(i)>=7&&v(i)<=9)n+=v(i++);}return n;}
+    if(n===10&&v(i)>=7&&v(i)<=9)return n+v(i++);
+    if(n>=20){
+      const et=mots[i]==='et'&&[1,11].includes(v(i+1))?1:0,u=v(i+et);
+      if(u>=1&&u<=9||n===60&&u>=10&&u<=16){n+=u;i+=1+et;if(n===70&&v(i)>=7&&v(i)<=9)n+=v(i++);}
+    }
+    return n;
+  };
+  while(i<mots.length){
+    if(/^\d+$/.test(mots[i])){r.push(Number(mots[i++]));continue;}
+    if(mots[i]==='cent'){i++;const n=v(i)>=1&&v(i)!==100?petit():0;r.push(100+n);continue;}
+    const n=petit();
+    if(n===null)r.push(mots[i++]);else r.push(n);
+  }
+  return r;
+}
+const VOIX_VIDE=new Set([',','de','du','le','la','les','et','puis','alors','euh','voila','point','points','fleche','fleches','flechette','flechettes','une','dans']);
+// Phrase entendue → {annuler}, {total} ou {darts}. null si un seul mot n'est pas compris : une conversation ne marque pas de points.
+function lireVoix(texte,ctx){
+  const mots=String(texte).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b([sdt])\s?(\d{1,2})\b/g,(_,l,n)=>({s:'simple ',d:'double ',t:'triple '})[l]+n).replace(/[,;]/g,' , ').replace(/[^a-z0-9,]+/g,' ').trim().split(' ').filter(Boolean);
+  if(!mots.length)return null;
+  if(/^(annule|annuler|annulee|annulez|efface|effacer)$/.test(mots[0])&&mots.length<4)return {annuler:true};
+  const l=nombresFr(mots),darts=[];let m=0,total=false,fois=0;
+  const nombres=l.filter(x=>typeof x==='number');
+  // Un total de volée : « cent quarante », « total 15 »
+  if(ctx.volee&&nombres.length===1&&l.every(x=>typeof x==='number'||/^(total|volee)$/.test(x)||VOIX_VIDE.has(x))){
+    total=l.some(x=>/^(total|volee)$/.test(x));
+    if(total||nombres[0]>20&&nombres[0]!==25)return nombres[0]<=180?{total:nombres[0]}:null;
+  }
+  for(let i=0;i<l.length;i++){
+    const x=l[i];
+    if(typeof x==='number'){
+      if(!m&&x>=1&&x<=3&&/^(rate|rates|ratee|ratees|dehors)$/.test(l[i+1]||'')){fois=x;continue;}
+      const mm=m||1;
+      if(x===0)darts.push({n:0,m:1});
+      else if(x<=20)darts.push({n:x,m:mm});
+      // « triple vingt cinq » peut arriver écrit « triple 25 », qui n'existe pas : triple 20, puis 5
+      else if(x===25&&m<3)darts.push({n:25,m:mm});
+      else if(x===50&&!m)darts.push({n:25,m:2});
+      else if(x<30&&l.length>1)darts.push({n:20,m:mm},{n:x-20,m:1});
+      else return null;
+      m=0;
+    }else if(/^(simple|simples)$/.test(x))m=1;
+    else if(/^(double|doubles)$/.test(x))m=2;
+    else if(/^(triple|triples)$/.test(x))m=3;
+    else if(/^(bull|bulle|boule|bul|boul|bulls|centre)$/.test(x)){
+      if(l[i+1]===50){darts.push({n:25,m:2});i++;}
+      else{if(l[i+1]===25)i++;darts.push({n:25,m:m===2||x==='centre'?2:1});}
+      m=0;
+    }else if(/^(rate|rates|ratee|ratees|dehors|rien)$/.test(x)){for(let k=0;k<(fois||1);k++)darts.push({n:0,m:1});fois=0;m=0;}
+    else if(ctx.cible&&/^(touche|touchee|touches|dedans)$/.test(x)){darts.push({n:ctx.cible.n,m:m||ctx.cible.m});m=0;}
+    else if(!VOIX_VIDE.has(x))return null;
+  }
+  // « double » tout court, dans les jeux qui imposent le numéro
+  if(m&&ctx.cible){darts.push({n:ctx.cible.n,m});m=0;}
+  return m||!darts.length?null:{darts};
+}
+let micro=null; // {reco, parle, dernier}
+function ecouter(on){
+  if(!on){if(micro){const m=micro;micro=null;clearTimeout(m.t);try{m.reco&&m.reco.abort();}catch(e){}}return;}
+  if(micro||!voixPossible())return;
+  micro={reco:null,parle:false,dernier:Date.now(),t:0};relancerEcoute();
+}
+function relancerEcoute(){
+  const m=micro;if(!m||m.reco||m.parle)return;
+  const g=DB.current;
+  if(UI.screen!=='game'||document.hidden||!g){ecouter(false);return;}
+  if(horsSaisie(g,compute(g)))return; // reprise au prochain affichage, quand c'est à ce téléphone de noter
+  const r=m.reco=new RECO();r.lang='fr-FR';r.continuous=false;r.interimResults=false;r.maxAlternatives=4;
+  r.onresult=e=>{if(micro===m&&!m.parle){m.dernier=Date.now();entendu(Array.from(e.results[e.results.length-1]).map(a=>a.transcript));}};
+  r.onerror=e=>{
+    if(micro!==m)return;
+    if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){ecouter(false);toast('Le micro n’est pas autorisé pour cette appli',3500);render();}
+    else if(e.error==='network'||e.error==='language-not-supported'){ecouter(false);toast('Le score à la voix a besoin d’Internet',3500);render();}
+  };
+  r.onend=()=>{
+    if(micro!==m||m.reco!==r)return;m.reco=null;
+    if(Date.now()-m.dernier>4*60e3){ecouter(false);toast('Micro coupé, plus rien entendu depuis 4 minutes',3500);render();return;}
+    m.t=setTimeout(relancerEcoute,250);
+  };
+  try{r.start();}catch(e){m.reco=null;}
+}
+// L'appli se tait avant de réécouter, sinon elle entendrait sa propre annonce
+function pauseEcoute(texte,u){
+  const m=micro;if(!m)return;
+  m.parle=true;clearTimeout(m.t);const r=m.reco;m.reco=null;try{r&&r.abort();}catch(e){}
+  const reprendre=()=>{if(micro===m&&m.parle&&m.voix===u){m.parle=false;m.t=setTimeout(relancerEcoute,250);}};
+  m.voix=u;u.onend=u.onerror=reprendre;setTimeout(reprendre,1500+texte.length*110);
+}
+function entendu(phrases){
+  const g=DB.current;if(!g)return;
+  let S=compute(g);if(S.over||horsSaisie(g,S))return;
+  const c=['secteur','bobs','golf'].includes(g.mode)?ciblePad(g,S):null;
+  const ctx={volee:VOLEE_OK.includes(g.mode)&&!S.turn.length,cible:c?{n:c.n,m:c.t[0][0]}:null};
+  if(UI.askDarts){const n=nombresFr(phrases[0].toLowerCase().split(/\W+/).filter(Boolean)).find(x=>[1,2,3].includes(x));if(n&&hint(S.sd[S.cur].rem,n,outDe(g.opts))){const v=UI.askDarts;UI.askDarts=null;UI.visit='';pushEntry({v,k:n});}return;}
+  let r=null;for(const t of phrases)if((r=lireVoix(t,ctx)))break;
+  if(!r){toast('Pas compris : « '+String(phrases[0]).trim().slice(0,40)+' »',2500);return;}
+  if(r.annuler){undo();toast('Dernière saisie annulée');return;}
+  if(r.total!==undefined){submitVisit(r.total);return;}
+  if(r.darts.length>3-S.turn.length){toast('Trop de fléchettes entendues, répète la volée',3000);return;}
+  const qui=S.thrower;
+  for(const d of r.darts){pushEntry(d);S=compute(g);if(S.over||S.thrower!==qui||!S.turn.length)break;}
 }
 
 /* ---------- Sauvegarde, fusion, export ---------- */
@@ -3119,6 +3613,9 @@ const estIphone=estIos;
 // Arrivée depuis le bouton « Installer » du hub : adresse …/?installer
 const DEMANDE_INSTALL=new URLSearchParams(location.search).has('installer');
 if(DEMANDE_INSTALL){try{const u=new URLSearchParams(location.search);u.delete('installer');history.replaceState(null,'',location.pathname+(u.toString()?'?'+u:''));}catch(e){}}
+// Arrivée depuis une invitation à jouer à distance : adresse …/?rejoindre=CODE
+const DEMANDE_PARTIE=lireCode(new URLSearchParams(location.search).get('rejoindre'));
+if(DEMANDE_PARTIE){try{history.replaceState(null,'',location.pathname);}catch(e){}}
 
 // Connexion par e-mail : il contient un lien et un code. Sur iPhone, le lien s'ouvre dans Safari et pas dans l'appli
 // installée : c'est le code, recopié ici, qui la connecte. La demande est gardée une heure, car le téléphone peut
@@ -3192,7 +3689,7 @@ function connexionFaite(){
   chargerCompte().catch(()=>{});
 }
 function showWelcome(){
-  if(DEMANDE_INSTALL)return;
+  if(DEMANDE_INSTALL||DEMANDE_PARTIE)return;
   if(sbUser||reporte('fleches-welcome-reporte')||document.querySelector('.overlay[data-k=welcome]'))return;
   const f=ouvrirFond(`
     <h2>Garde tes parties sur tous tes appareils</h2>
@@ -3489,9 +3986,19 @@ $app.addEventListener('click',e=>{
       break;}
     case 'robot':UI.setup.robot=Number(el.dataset.n);render();break;
     case 'start':startGame();break;
+    case 'dist':UI.setup.dist=!UI.setup.dist;if(UI.setup.dist){UI.setup.opts.teams=false;UI.setup.opts.handicap=false;}render();break;
+    case 'dist-inviter':{const sel=DB.lastSel.filter(id=>player(id)).slice(0,1);UI.setup={mode:'x01',opts:Object.assign({},DEF_OPTS.x01),sel:sel.length?sel:DB.players.length===1?[DB.players[0].id]:[],starts:{},dist:true};UI.screen='setup';render();break;}
+    case 'dist-code':ouvrirRejoindre();render();break;
+    case 'rejoindre':rejoindre();break;
+    case 'salon':UI.screen='salon';render();break;
+    case 'salon-inviter':partagerInvitation();break;
+    case 'salon-melange':shuffle(DB.salon.joueurs);save();envoyerSalon(DB.salon);render();break;
+    case 'salon-lancer':lancerSalon();break;
+    case 'salon-quitter':quitterSalon();UI.screen=null;UI.tab='jouer';render();break;
+    case 'micro':ecouter(!micro);if(micro)toast('J’écoute. Dis par exemple « triple vingt, cinq, raté »',3000);render();break;
     case 'resume':reprendre(el.dataset.id);UI.screen='game';UI.visit='';UI.askDarts=null;render();break;
-    case 'abandon':{const id=el.dataset.id;if(arm('abandon-'+id)){if(DB.current&&DB.current.id===id)DB.current=null;else DB.pauses=DB.pauses.filter(g=>g.id!==id);save();render();}break;}
-    case 'pause':UI.screen=null;UI.tab='jouer';try{speechSynthesis.cancel();}catch(err){}render();break;
+    case 'abandon':{const id=el.dataset.id;if(arm('abandon-'+id)){quitterPartie(DB.current&&DB.current.id===id?DB.current:null);if(DB.current&&DB.current.id===id)DB.current=null;else DB.pauses=DB.pauses.filter(g=>g.id!==id);save();render();}break;}
+    case 'pause':ecouter(false);UI.screen=null;UI.tab='jouer';try{speechSynthesis.cancel();}catch(err){}render();break;
     case 'mult':UI.mult=Number(el.dataset.m);render();break;
     case 'key':{const n=Number(el.dataset.n);if(el.dataset.x==='3'){addDart(0,1);addDart(0,1);addDart(0,1);}else addDart(n,el.dataset.m?Number(el.dataset.m):undefined);break;}
     case 'seg':addDart(Number(el.dataset.n),Number(el.dataset.m));break;
@@ -3505,16 +4012,21 @@ $app.addEventListener('click',e=>{
     case 'cycle-input':{DB.settings.input=el.dataset.k;save();UI.visit='';toast('Saisie : '+({keys:'touches',board:'cible',visit:'total de la volée'})[el.dataset.k]);render();break;}
     case 'far':DB.settings.far=!DB.settings.far;save();render();break;
     case 'voice':DB.settings.voice=!DB.settings.voice;save();if(DB.settings.voice)say('Annonce vocale activée');else try{speechSynthesis.cancel();}catch(err){}render();break;
-    case 'finish':{const g=DB.current,S=compute(g),r=recordMatch();if(rangerMatch(g,S)){render();break;}UI.matchId=r.id;UI.screen='match';UI.tab='historique';render();break;}
+    case 'finish':{const g=DB.current,S=compute(g),r=recordMatch();if(g.net)garderLigne(g);if(rangerMatch(g,S)){render();break;}UI.matchId=r.id;UI.screen='match';UI.tab='historique';render();break;}
     case 'rematch':{
       const g=DB.current;
       const next={mode:g.mode,opts:JSON.parse(JSON.stringify(g.opts)),players:g.players.map(p=>Object.assign({},p)),teams:g.teams?g.teams.map(t=>t.slice()):null};
       recordMatch();
       if(next.teams)next.teams.push(next.teams.shift());else next.players.push(next.players.shift());
-      if(next.mode==='killer')next.opts.numbers=shuffle(Array.from({length:20},(_,i)=>i+1)).slice(0,next.players.length);
-      if(next.mode==='cricket'&&next.opts.hasard)next.opts.nums=tirerNums();
-      if(next.mode==='finish')next.opts.targets=genTargets(next.opts.count,next.opts.range);
+      tirages(next.mode,next.opts,next.players.length);
       DB.current={id:uid(),mode:next.mode,opts:next.opts,players:next.players,teams:next.teams,darts:[],started:Date.now()};
+      if(g.net){
+        // Même numéro de partie sur les deux téléphones, même si les deux touchent « Revanche » en même temps
+        const [base,k]=g.id.split('~');
+        DB.current.id=base+'~'+((Number(k)||1)+1);
+        DB.current.net={code:g.net.code,hote:g.net.hote,moi:g.net.moi,rev:1,suite:g.id};
+        garderLigne(g);envoyerPartie();
+      }
       save();UI.mult=1;UI.visit='';UI.screen='game';render();
       if(next.mode==='killer')toast('Numéros : '+next.players.map((p,i)=>p.name+' '+next.opts.numbers[i]).join(' · '),4500);
       break;}
@@ -3593,12 +4105,14 @@ $app.addEventListener('input',e=>{
 });
 $app.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='code-partie')UI.setup.code=t.value;
   if(t.dataset&&t.dataset.h2h!==undefined){UI.h2h[Number(t.dataset.h2h)]=t.value;render();}
   if(t.dataset&&t.dataset.hist){UI.hist[t.dataset.hist]=t.value;render();}
   if(t.id==='clas-jeu'){UI.clasJeu=t.value;render();}
 });
 $app.addEventListener('keydown',e=>{
   if(e.key==='Enter'){
+    if(e.target.id==='code-partie'){e.preventDefault();e.target.blur();}
     if(e.target.id==='qa-name'){e.preventDefault();$app.querySelector('[data-act="quickadd"]').click();}
     if(e.target.id==='pn-new'){e.preventDefault();$app.querySelector('[data-act="savep"]').click();}
     if(e.target.id==='pn-edit'){e.preventDefault();$app.querySelector('[data-act="editp"]').click();}
@@ -3607,7 +4121,7 @@ $app.addEventListener('keydown',e=>{
 // Saisie au clavier physique pour la volée (tablette avec clavier, ordinateur)
 document.addEventListener('keydown',e=>{
   if(UI.screen!=='game'||!DB.current||e.target.closest('input,select'))return;
-  const g=DB.current,S=compute(g);if(repos||auRobot(g,S)||S.over||inputMode(g,S)!=='visit'||UI.askDarts)return;
+  const g=DB.current,S=compute(g);if(repos||horsSaisie(g,S)||S.over||inputMode(g,S)!=='visit'||UI.askDarts)return;
   if(/^\d$/.test(e.key)&&UI.visit.length<3){UI.visit=(UI.visit+e.key).replace(/^0+(?=\d)/,'');render();}
   else if(e.key==='Backspace'){UI.visit=UI.visit.slice(0,-1);render();}
   else if(e.key==='Enter'){submitVisit(Number(UI.visit||'0'));}
@@ -3627,7 +4141,7 @@ let bientotRetour=()=>{};
     else if(UI.screen==='game'&&UI.askDarts){UI.askDarts=null;render();}
     else if(UI.screen){
       if(['tn-nouveau','tournoi'].includes(UI.screen)){UI.screen='tournois';render();return;}
-      if(UI.screen==='game'){UI.tab='jouer';try{speechSynthesis.cancel();}catch(e){}}
+      if(UI.screen==='game'){ecouter(false);UI.tab='jouer';try{speechSynthesis.cancel();}catch(e){}}
       UI.screen=null;render();
     }else if(UI.tab!=='jouer'){UI.tab='jouer';render();}
   }
@@ -3656,6 +4170,7 @@ let bientotRetour=()=>{};
 
 load();
 applyAliases();
+if(DEMANDE_PARTIE)ouvrirRejoindre(DEMANDE_PARTIE);
 render();
 checkPersist(false);
 initAccount();
