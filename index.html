@@ -842,7 +842,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.26';
+const APP_VERSION='3.27';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -942,25 +942,6 @@ function lancer(x0,y0,x1,y1,{couleur,taille=56,angle,rate=false,bull=false,delai
     const r=d=>({transform:`rotate(${a+d}deg)`,opacity:1});
     f.animate([r(0),r(8),r(-6),r(3),r(0)],{duration:300,easing:'ease-out'});
     finir(f,f.animate([{opacity:1},{opacity:0}],{duration:160,delay:tient,fill:'forwards'}));
-  }).catch(()=>f.remove());
-}
-// Changement de page : la fléchette passe à la hauteur du doigt et tire la page derrière elle
-function tirerPage(avance){
-  if(calme())return;
-  const y=Math.max(70,Math.min(innerHeight-70,doigt?doigt.y:innerHeight*.4)),l=innerWidth,f=flechette(0,y,92);
-  const [de,a,r]=avance?[l*.8,-120,180]:[l*.2,l+120,0];
-  finir(f,f.animate([{transform:`translateX(${de}px) rotate(${r}deg)`,opacity:0},{opacity:1,offset:.12},{transform:`translateX(${a}px) rotate(${r}deg)`,opacity:1}],{duration:360,easing:'cubic-bezier(.3,.5,.5,1)',fill:'both'}));
-}
-// Menu du bas : elle saute de l'ancien onglet au nouveau et s'y plante
-function viserOnglet(de,vers){
-  if(calme())return;
-  const c=k=>{const b=$app.querySelector(`.tab[data-k="${k}"]`);if(!b)return null;const r=b.getBoundingClientRect();return[r.left+r.width/2,r.top+5];};
-  const p=c(de),q=c(vers);if(!p||!q)return;
-  const [x,y]=q,sens=x>p[0]?1:-1,a=sens>0?58:122,f=flechette(x,y,44),h=-34-Math.abs(x-p[0])*.06;
-  f.animate([{transform:`translate(${p[0]-x}px,0) rotate(${sens>0?-40:220}deg)`,opacity:0},{transform:`translate(${(p[0]-x)/2}px,${h}px) rotate(${sens>0?5:175}deg)`,opacity:1,offset:.5},{transform:`rotate(${a}deg)`,opacity:1}],{duration:260,easing:'ease-in',fill:'both'}).finished.then(()=>{
-    const r=d=>({transform:`rotate(${a+d}deg)`});
-    f.animate([r(0),r(9),r(-7),r(3),r(0)],{duration:320,easing:'ease-out'});
-    finir(f,f.animate([{opacity:1},{opacity:0}],{duration:180,delay:300,fill:'forwards'}));
   }).catch(()=>f.remove());
 }
 // En partie : les fléchettes partent du doigt, aux couleurs du joueur
@@ -2054,10 +2035,10 @@ function render(){
   const ongletAvant=dernierOnglet;dernierOnglet=UI.tab;
   $app.classList.remove('glisse-g','glisse-d','onglet-g','onglet-d');
   if(ecart){
-    void $app.offsetWidth;$app.classList.add(ecart>0?'glisse-g':'glisse-d');tirerPage(ecart>0);
+    void $app.offsetWidth;$app.classList.add(ecart>0?'glisse-g':'glisse-d');
   }else if(!UI.screen&&ongletAvant&&ongletAvant!==UI.tab){
     const o=['jouer','joueurs','historique','reglages'];
-    void $app.offsetWidth;$app.classList.add(o.indexOf(UI.tab)>o.indexOf(ongletAvant)?'onglet-g':'onglet-d');viserOnglet(ongletAvant,UI.tab);
+    void $app.offsetWidth;$app.classList.add(o.indexOf(UI.tab)>o.indexOf(ongletAvant)?'onglet-g':'onglet-d');
   }
   $app.classList.toggle('ingame',UI.screen==='game');
   $app.classList.toggle('wide',UI.screen!=='game');

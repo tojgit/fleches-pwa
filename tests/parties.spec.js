@@ -229,3 +229,19 @@ test('ardoise et titres : le premier garde le record, un meilleur score le prend
   await page.evaluate(() => { UI.screen = 'ardoise'; render(); });
   await expect(page.locator('.ardoise li').first()).toContainText('Bob');
 });
+
+test('changer de page ou d’onglet ne fait voler aucune fléchette', async ({ page }) => {
+  await matchs(page, []);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => {
+    window.vols = 0;
+    new MutationObserver(l => l.forEach(m => { window.vols += m.addedNodes.length; })).observe(document.getElementById('vols'), { childList: true });
+  });
+  for (const k of ['joueurs', 'historique', 'jouer']) { await page.click(`.tab[data-k="${k}"]`); await page.waitForTimeout(350); }
+  await page.click('[data-act=ardoise]');
+  await expect(page.locator('.ardoise')).toBeVisible();
+  await page.waitForTimeout(350);
+  await page.goBack();
+  await expect(page.locator('.defi')).toBeVisible();
+  expect(await page.evaluate(() => window.vols)).toBe(0);
+});
