@@ -217,3 +217,16 @@ test('la bulle du choix actif part de l’ancien choix, sauf sans animations', a
   const b = await glisse();
   expect(b.menu.length + b.choix.length).toBe(0);
 });
+
+test('ouvrir les réglages ne fait bouger que la bulle du menu, même si la page est redessinée pendant son arrivée', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const bulles = await page.evaluate(() => {
+    const vues = [], animer = Element.prototype.animate;
+    Element.prototype.animate = function (k, o) { if (o && o.pseudoElement) vues.push(this.dataset.act); return animer.call(this, k, o); };
+    UI.tab = 'reglages'; render(); render();
+    Element.prototype.animate = animer;
+    return vues;
+  });
+  expect(bulles).toEqual(['tab']);
+});

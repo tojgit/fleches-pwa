@@ -658,7 +658,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .fete-rayons{width:640px;height:640px;top:50%;margin:-320px 0 0 -320px}
 .fete-boite{min-width:min(300px,84vw);padding:30px 26px 24px;border-radius:36px;background:rgba(20,48,34,.42);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre));box-shadow:var(--eclat),0 24px 60px -20px rgba(0,0,0,.6)}
 /* Choix et onglet actif : une bulle de verre, que glisserBulles() fait partir de l'ancien choix */
-#app.wide .seg{isolation:isolate}
+#app.wide .seg{position:relative;isolation:isolate} /* position : la place des bulles se mesure depuis le groupe, même pendant le glissement d'une page */
 #app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"]){position:relative;background:none}
 #app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:999px;pointer-events:none;background:color-mix(in srgb,var(--ink) 86%,transparent);box-shadow:var(--eclat),0 5px 12px -6px rgba(0,0,0,.5)}
 /* Boutons du haut : des pastilles de verre */
@@ -1013,7 +1013,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.33';
+const APP_VERSION='3.34';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -4089,7 +4089,7 @@ $app.addEventListener('click',e=>{
   if(UI.armed&&!['abandon','delp','delm','mergep','delt'].includes(a))UI.armed=null;
   if(el.dataset.act!=='undo'&&el.closest('.pad.repos'))return;
   switch(a){
-    case 'tab':UI.tab=el.dataset.k;UI.addOpen=false;if(UI.tab==='reglages')checkPersist(false).then(render);render();break;
+    case 'tab':UI.tab=el.dataset.k;UI.addOpen=false;if(UI.tab==='reglages'){const avant=UI.persisted;checkPersist(false).then(()=>{if(UI.persisted!==avant&&UI.tab==='reglages'&&!UI.screen)render();});}render();break;
     case 'mode':{
       const k=el.dataset.k;
       const sel=DB.lastSel.filter(id=>player(id));
