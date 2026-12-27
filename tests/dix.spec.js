@@ -176,8 +176,9 @@ test('favori en tête des listes, règles et conseil sur l’accueil', async ({ 
 
 test('le verre du menu et des fenêtres plie l’image de derrière, à la bonne taille', async ({ page }) => {
   await page.goto('/');
-  for (const sel of ['.tabs', '.sheet']) {
+  for (const sel of ['.tabs', '.sheet', '#app.wide>.btn']) {
     if (sel === '.sheet') await page.locator('[data-act=distance]').first().click();
+    if (sel.includes('btn')) await page.evaluate(() => { document.querySelector('.overlay').remove(); document.querySelector('.tuile[data-k=x01]').click(); });
     await expect(page.locator(sel)).toBeVisible();
     await expect
       .poll(() =>
@@ -189,4 +190,30 @@ test('le verre du menu et des fenêtres plie l’image de derrière, à la bonne
       )
       .toBe(true);
   }
+});
+
+test('la bulle du choix actif part de l’ancien choix, sauf sans animations', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const glisse = () =>
+    page.evaluate(() => {
+      UI.tab = 'jouer'; UI.screen = null; render();
+      const pseudo = () => document.getAnimations().filter(a => a.effect.pseudoElement === '::before' && a.effect.target.closest('.seg,.tabs')).map(a => ({ x: new DOMMatrix(a.effect.getKeyframes()[0].transform).e, act: a.effect.target.dataset.act }));
+      UI.tab = 'historique'; render();
+      const menu = pseudo();
+      UI.setup = { mode: 'x01', opts: { ...DEF_OPTS.x01, legs: 1 }, sel: [], starts: {} }; UI.screen = 'setup'; render();
+      const arrivee = pseudo().length;
+      UI.setup.opts.legs = 4; render();
+      return { menu, arrivee, choix: pseudo() };
+    });
+  const a = await glisse();
+  expect(a.menu).toHaveLength(1);
+  expect(a.menu[0].x).toBeLessThan(0);
+  expect(a.arrivee).toBe(0);
+  expect(a.choix).toHaveLength(1);
+  expect(a.choix[0]).toMatchObject({ act: 'opt' });
+  expect(a.choix[0].x).toBeLessThan(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const b = await glisse();
+  expect(b.menu.length + b.choix.length).toBe(0);
 });

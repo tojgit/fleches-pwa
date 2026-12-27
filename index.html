@@ -627,24 +627,45 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 #app.wide>.main{grid-row:1/-1;grid-column:1;margin:calc(-1*var(--mh,0px)) -16px calc(-1*var(--mb,0px));padding:calc(var(--mh,0px) + var(--haut,56px) + 12px) 16px calc(var(--mb,0px) + var(--bas,60px) + 14px);
   scroll-padding:calc(var(--mh,0px) + var(--haut,56px) + 12px) 0 calc(var(--mb,0px) + var(--bas,60px) + 14px)}
 #app.wide>.top::before{content:"";position:absolute;z-index:-1;inset:calc(-1*var(--mh,0px) - 60px) calc(50% - 50vw - 60px) -74px;pointer-events:none;
-  background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--verre);
+  background:color-mix(in srgb,var(--bg) 74%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--verre);
   -webkit-mask-image:linear-gradient(#000 calc(100% - 72px),transparent calc(100% - 60px));mask-image:linear-gradient(#000 calc(100% - 72px),transparent calc(100% - 60px))}
 .tabs{background:none;box-shadow:0 14px 30px -16px rgba(0,0,0,.35)}
 /* Zone floue plus grande que la barre, puis découpée : le flou reste entier jusqu'au bord */
-.tabs::before,#app.wide>.btn:disabled::before{content:"";position:absolute;z-index:-1;inset:-60px;clip-path:inset(60px round 999px);pointer-events:none;background:color-mix(in srgb,var(--surface2) 46%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre))}
+.tabs::before,#app.wide>.btn::before{content:"";position:absolute;z-index:-1;inset:-60px;clip-path:inset(60px round 999px);pointer-events:none;background:color-mix(in srgb,var(--surface2) 46%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre))}
 .tabs::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;box-shadow:var(--reflets)}
 :root{--reflets:inset 1px 1.5px 1px -.5px rgba(255,255,255,.95),inset -1px -1.5px 1px -.5px rgba(255,255,255,.7),inset 0 0 0 1px rgba(20,22,21,.05),inset 0 0 14px rgba(255,255,255,.35)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--reflets:inset 1px 1.5px 1px -.5px rgba(255,255,255,.42),inset -1px -1.5px 1px -.5px rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.07),inset 0 0 14px rgba(255,255,255,.05)}}
 :root[data-theme="dark"]{--reflets:inset 1px 1.5px 1px -.5px rgba(255,255,255,.42),inset -1px -1.5px 1px -.5px rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.07),inset 0 0 14px rgba(255,255,255,.05)}
 .tabs .tab:not([aria-current="page"]){color:var(--fg)}
-#app.wide>.btn:disabled{opacity:1;color:var(--muted);background:none;box-shadow:inset 0 0 0 1px var(--liseret)}
+/* 3.33 : boutons en verre. Celui qui flotte au-dessus de la page plie l'image de derrière ; dans les fenêtres, ils laissent passer
+   un peu de couleur ; ailleurs le fond est uni, il ne reste que les reflets du bord. */
+:root{--eclat:inset 1px 1.5px 1px -.5px rgba(255,255,255,.6),inset -1px -1.5px 1px -.5px rgba(255,255,255,.32),inset 0 10px 14px -10px rgba(255,255,255,.4)}
+.btn{box-shadow:var(--reflets)}
+.btn.primary,.btn.green,.btn.armed{box-shadow:var(--eclat),0 14px 26px -18px rgba(0,0,0,.6)}
+.sheet .btn{background:color-mix(in srgb,var(--surface) 58%,transparent)}
+.sheet .btn.primary,.sheet .btn.armed{background:color-mix(in srgb,var(--ink) 84%,transparent)}
+.sheet .btn.green{background:color-mix(in srgb,var(--vert-f) 84%,transparent)}
+#app.wide>.btn{border:0;background:none;min-height:54px;box-shadow:0 14px 30px -14px rgba(0,0,0,.5)}
+#app.wide>.btn::before{inset:0;clip-path:none;border-radius:inherit;box-shadow:var(--reflets)}
+#app.wide>.btn:not(:disabled){color:#fff}
+#app.wide>.btn:not(:disabled)::before{background:color-mix(in srgb,var(--vert-f) 78%,transparent);box-shadow:var(--eclat)}
+#app.wide>.btn:disabled{opacity:1;color:var(--muted);box-shadow:none}
 .overlay{background:rgba(5,10,7,.34)}
 .sheet{--muted:color-mix(in srgb,var(--fg) 78%,var(--surface));background:color-mix(in srgb,var(--surface) 68%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:var(--lentille,blur(16px) saturate(1.5));box-shadow:var(--reflets),0 24px 60px -24px rgba(0,0,0,.5)}
-.toast,.update{background:color-mix(in srgb,var(--fg) 78%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--verre)}
-.fete{background:rgba(9,22,16,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.toast,.update{background:color-mix(in srgb,var(--fg) 74%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre));box-shadow:var(--eclat),0 8px 26px -8px rgba(0,0,0,.45)}
+/* Victoire : une plaque de verre devant les rayons, qui se plient en passant derrière ses bords */
+.fete{background:rgba(9,22,16,.62);animation-fill-mode:backwards}
+.fete-rayons{width:640px;height:640px;top:50%;margin:-320px 0 0 -320px}
+.fete-boite{min-width:min(300px,84vw);padding:30px 26px 24px;border-radius:36px;background:rgba(20,48,34,.42);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre));box-shadow:var(--eclat),0 24px 60px -20px rgba(0,0,0,.6)}
+/* Choix et onglet actif : une bulle de verre, que glisserBulles() fait partir de l'ancien choix */
+#app.wide .seg{isolation:isolate}
+#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"]){position:relative;background:none}
+#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:999px;pointer-events:none;background:color-mix(in srgb,var(--ink) 86%,transparent);box-shadow:var(--eclat),0 5px 12px -6px rgba(0,0,0,.5)}
+/* Boutons du haut : des pastilles de verre */
+#app.wide>.top :is(.icon,.btn){border:0;background:color-mix(in srgb,var(--surface) 55%,transparent);box-shadow:var(--reflets),0 5px 14px -6px rgba(0,0,0,.35)}
 /* Sans flou possible, ou si le téléphone demande moins de transparence : des fonds pleins */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}.sheet{background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}}
-@media (prefers-reduced-transparency:reduce){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}.sheet{background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}#app.wide>.btn:not(:disabled)::before{background:var(--vert-f)}.sheet .btn:is(.primary,.armed){background:var(--ink)}.sheet .btn.green{background:var(--vert-f)}.sheet,.sheet .btn:not(.primary,.armed,.green){background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}.fete-boite{background:#14301f}#app.wide>.top :is(.icon,.btn){background:var(--surface2)}#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{background:var(--ink)}}
+@media (prefers-reduced-transparency:reduce){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}#app.wide>.btn:not(:disabled)::before{background:var(--vert-f)}.sheet .btn:is(.primary,.armed){background:var(--ink)}.sheet .btn.green{background:var(--vert-f)}.sheet,.sheet .btn:not(.primary,.armed,.green){background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}.fete-boite{background:#14301f}#app.wide>.top :is(.icon,.btn){background:var(--surface2)}#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{background:var(--ink)}}
 
 /* Glissement entre l'accueil et un mode de jeu */
 #app.glisse-g>*{animation:glisseG .38s cubic-bezier(.2,.8,.2,1) backwards}
@@ -992,7 +1013,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.32';
+const APP_VERSION='3.33';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1148,7 +1169,7 @@ function enseigne180(couleur){
 let toastTimer=null;
 function toast(msg,ms){
   let t=document.getElementById('toast');
-  if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);}
+  if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);verrer();}
   t.textContent=msg;t.hidden=false;
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},ms||2200);
 }
@@ -1163,7 +1184,7 @@ function celebrer(noms,egalite){
   for(let i=0;i<70;i++){const c=document.createElement('i');c.style.left=Math.random()*100+'%';c.style.background=cols[i%cols.length];c.style.animationDuration=(1.8+Math.random()*1.6)+'s';c.style.animationDelay=(Math.random()*.8)+'s';f.appendChild(c);}
   let fini=false;const fermer=()=>{if(fini)return;fini=true;f.classList.add('fin');setTimeout(()=>f.remove(),300);};
   f.addEventListener('click',fermer);setTimeout(fermer,5000);
-  document.body.appendChild(f);
+  document.body.appendChild(f);verrer();
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,180]);}catch(e){}
 }
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}}
@@ -2741,9 +2762,10 @@ addEventListener('resize',caler);
    le liseré irisé. Une carte de déplacement est dessinée à la taille de chaque élément. Seuls les navigateurs Chromium savent
    appliquer ce filtre à l'arrière-plan : les autres, iPhone compris, gardent le flou simple. */
 const VERRE_OK=/Chrom(e|ium)\//.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-transparency:reduce)').matches;
-const verres=new Map();
+const verres=new Map(),VITRES='.tabs,.sheet,#app.wide>.btn,.toast,.update,.fete-boite';
 function filtreVerre(w,h,rayon,marge){
   const id=['verre',w,h,rayon,marge].join('-');if(verres.has(id))return id;
+  const fin=h<90; // barres et boutons : moins de flou, pour que les bords pliés se voient
   const L=w+2*marge,H=h+2*marge,k=1,cw=Math.ceil(L*k),ch=Math.ceil(H*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
   const x=c.getContext('2d'),I=x.createImageData(cw,ch),ray=Math.min(rayon,w/2,h/2),bord=Math.min(26,h/2);
   for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){
@@ -2759,22 +2781,47 @@ function filtreVerre(w,h,rayon,marge){
   if(!svg){document.body.insertAdjacentHTML('beforeend','<svg id="verres" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>');svg=document.getElementById('verres');}
   const canal=(n,e,m)=>`<feDisplacementMap in="flou" in2="carte" scale="${e}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/><feColorMatrix in="d${n}" values="${m}" result="c${n}"/>`;
   svg.insertAdjacentHTML('beforeend',`<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${L}" height="${H}" color-interpolation-filters="sRGB">
-    <feImage href="${c.toDataURL()}" x="0" y="0" width="${L}" height="${H}" preserveAspectRatio="none" result="carte"/><feGaussianBlur in="SourceGraphic" stdDeviation="${marge?3:7}" result="flou"/>
-    ${canal(1,marge?64:52,'1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(2,76,'0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(3,marge?88:104,'0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0')}
+    <feImage href="${c.toDataURL()}" x="0" y="0" width="${L}" height="${H}" preserveAspectRatio="none" result="carte"/><feGaussianBlur in="SourceGraphic" stdDeviation="${fin?3:7}" result="flou"/>
+    ${canal(1,fin?64:52,'1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(2,76,'0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(3,fin?88:104,'0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0')}
     <feBlend in="c1" in2="c2" mode="screen" result="c12"/><feBlend in="c12" in2="c3" mode="screen" result="tout"/><feGaussianBlur in="tout" stdDeviation=".7" result="lisse"/><feColorMatrix in="lisse" type="saturate" values="1.5"/></filter>`);
   verres.set(id,1);
   // Les tailles qui ne servent plus sont retirées
   if(verres.size>12)for(const v of [...verres.keys()].slice(0,-1)){
-    if([...document.querySelectorAll('.tabs,.sheet')].some(e=>e.style.getPropertyValue('--lentille')===`url(#${v})`))continue;
+    if([...document.querySelectorAll(VITRES)].some(e=>e.style.getPropertyValue('--lentille')===`url(#${v})`))continue;
     verres.delete(v);const e=document.getElementById(v);if(e)e.remove();}
   return id;
 }
 const tailles=VERRE_OK&&window.ResizeObserver?new ResizeObserver(l=>l.forEach(({target:e})=>{
   const w=e.offsetWidth,h=e.offsetHeight;if(!w||!h||!e.isConnected)return;
-  const barre=!e.classList.contains('sheet');
-  e.style.setProperty('--lentille','url(#'+filtreVerre(w,h,barre?h/2:26,barre?60:0)+')');
+  const rayon=e.matches('.sheet')?26:Math.min(e.matches('.toast')?22:e.matches('.fete-boite')?36:h/2,h/2),marge=e.matches('.tabs')?60:0;
+  e.style.setProperty('--lentille','url(#'+filtreVerre(w,h,rayon,marge)+')');
 })):null;
-const verrer=()=>{if(tailles)document.querySelectorAll('.tabs,.sheet').forEach(e=>tailles.observe(e));};
+/* La bulle du choix actif part de l'ancien choix : placesBulles() la relève avant de redessiner, glisserBulles() l'anime après */
+const GROUPES='.seg,.tabs',ACTIF='[aria-pressed="true"],[aria-current="page"]';
+const cleGroupe=g=>[...g.children].map(b=>b.dataset.act+(b.dataset.k||'')+(b.dataset.v||'')).join();
+const placeDe=b=>({x:b.offsetLeft,y:b.offsetTop,w:b.offsetWidth,h:b.offsetHeight});
+function placesBulles(){
+  const m=new Map();
+  if(UI.screen!=='game')$app.querySelectorAll(GROUPES).forEach(g=>{const b=g.querySelector(ACTIF);if(b)m.set(cleGroupe(g),placeDe(b));});
+  return m;
+}
+function glisserBulles(avant){
+  if(!avant.size||UI.screen==='game'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  $app.querySelectorAll(GROUPES).forEach(g=>{
+    const b=g.querySelector(ACTIF),a=b&&avant.get(cleGroupe(g));if(!a)return;
+    const n=placeDe(b),dx=a.x-n.x,dy=a.y-n.y;if(!n.w||!n.h||(!dx&&!dy))return;
+    const large=dy?1:1+Math.min(.22,Math.abs(dx)/n.w*.12);
+    b.animate([
+      {transform:`translate(${dx}px,${dy}px) scale(${a.w/n.w},${a.h/n.h})`,easing:'cubic-bezier(.4,0,.5,1)'},
+      {transform:`translate(${dx*.4}px,${dy*.4}px) scale(${large},${dy?1:.9})`,offset:.4,easing:'cubic-bezier(.2,.7,.3,1)'},
+      {transform:`translate(${-dx*.025}px,${-dy*.025}px) scale(.985,1.03)`,offset:.78},
+      {transform:'none'}],{duration:420,pseudoElement:'::before'});
+    // Le texte ne change de couleur qu'à l'arrivée de la bulle
+    const autre=[...g.children].find(c=>c!==b),couleur=autre&&getComputedStyle(autre).color;
+    if(couleur)b.animate([{color:couleur},{color:couleur,offset:.4},{offset:.7,color:getComputedStyle(b).color},{color:getComputedStyle(b).color}],{duration:420});
+  });
+}
+const verrer=()=>{if(tailles)document.querySelectorAll(VITRES).forEach(e=>tailles.observe(e));};
 if(document.fonts)document.fonts.ready.then(caler);
 let derniereVue=null,dernierEcran=null,dernierOnglet=null;
 function render(){
@@ -2800,6 +2847,7 @@ function render(){
     const body=UI.tab==='jouer'?homeView():UI.tab==='joueurs'?playersView():UI.tab==='historique'?historyView():settingsView();
     h=`<header class="top">${BRAND}<h1 class="brand">Fléchettes</h1></header><main class="main">${body}</main>${tabs()}`;
   }
+  const bullesAvant=placesBulles();
   $app.innerHTML=h;
   // Glissement : une page plus profonde arrive par la droite, le retour revient par la gauche
   dernierEcran=UI.screen;
@@ -2818,6 +2866,7 @@ function render(){
   caler();verrer();
   const m2=$app.querySelector('.main'),g2=$app.querySelector('.gboard');
   if(m2)m2.scrollTop=sm;
+  glisserBulles(bullesAvant);
   if(g2)g2.scrollTop=sg;
   keepAwake(['game','salon'].includes(UI.screen));
   bientotRetour();
