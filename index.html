@@ -617,9 +617,35 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .mur .vitrine .bock{width:34px}.mur .vitrine .pile .bock+.bock{margin-left:-20px}.mur .mini-ardoise{width:42px;height:36px;margin:0;border-width:3px;gap:4px;padding:0 6px}
 .jeu-desc{margin:0;padding:0 4px;color:var(--muted)}.jeu-desc .mode-ch{display:block;margin-top:4px;color:var(--fg);font-size:.88rem}
 
+/* 3.32 : verre dépoli. Le contenu défile sous l'en-tête et le menu ; caler() donne leurs hauteurs (--haut, --bas) et les marges de la page. */
+:root{--verre:blur(18px) saturate(1.7);--liseret:rgba(255,255,255,.55)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--liseret:rgba(255,255,255,.09)}}
+:root[data-theme="dark"]{--liseret:rgba(255,255,255,.09)}
+#app.wide{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:0}
+#app.wide>.top,#app.wide>.tabs,#app.wide>.btn{grid-column:1;min-width:0;position:relative;z-index:2}
+#app.wide>.top{grid-row:1}#app.wide>.tabs,#app.wide>.btn{grid-row:3}
+#app.wide>.main{grid-row:1/-1;grid-column:1;margin:calc(-1*var(--mh,0px)) -16px calc(-1*var(--mb,0px));padding:calc(var(--mh,0px) + var(--haut,56px) + 12px) 16px calc(var(--mb,0px) + var(--bas,60px) + 14px);
+  scroll-padding:calc(var(--mh,0px) + var(--haut,56px) + 12px) 0 calc(var(--mb,0px) + var(--bas,60px) + 14px)}
+#app.wide>.top::before{content:"";position:absolute;z-index:-1;inset:calc(-1*var(--mh,0px) - 60px) calc(50% - 50vw - 60px) -74px;pointer-events:none;
+  background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--verre);
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 72px),transparent calc(100% - 60px));mask-image:linear-gradient(#000 calc(100% - 72px),transparent calc(100% - 60px))}
+.tabs{background:none;box-shadow:0 14px 30px -16px rgba(0,0,0,.35)}
+/* Zone floue plus grande que la barre, puis découpée : le flou reste entier jusqu'au bord */
+.tabs::before,#app.wide>.btn:disabled::before{content:"";position:absolute;z-index:-1;inset:-60px;clip-path:inset(60px round 999px);pointer-events:none;background:color-mix(in srgb,var(--surface2) 58%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--verre)}
+.tabs::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px var(--liseret)}
+.tabs .tab:not([aria-current="page"]){color:var(--fg)}
+#app.wide>.btn:disabled{opacity:1;color:var(--muted);background:none;box-shadow:inset 0 0 0 1px var(--liseret)}
+.overlay{background:rgba(5,10,7,.36);-webkit-backdrop-filter:blur(9px) saturate(1.3);backdrop-filter:blur(9px) saturate(1.3)}
+.sheet{background:color-mix(in srgb,var(--surface) 80%,transparent);box-shadow:inset 0 0 0 1px var(--liseret),0 24px 60px -24px rgba(0,0,0,.5)}
+.toast,.update{background:color-mix(in srgb,var(--fg) 78%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--verre)}
+.fete{background:rgba(9,22,16,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* Sans flou possible, ou si le téléphone demande moins de transparence : des fonds pleins */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}.sheet{background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}}
+@media (prefers-reduced-transparency:reduce){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}.sheet{background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}}
+
 /* Glissement entre l'accueil et un mode de jeu */
-#app.glisse-g>*{animation:glisseG .38s cubic-bezier(.2,.8,.2,1) both}
-#app.glisse-d>*{animation:glisseD .32s cubic-bezier(.2,.8,.2,1) both}
+#app.glisse-g>*{animation:glisseG .38s cubic-bezier(.2,.8,.2,1) backwards}
+#app.glisse-d>*{animation:glisseD .32s cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes glisseG{from{transform:translateX(70%);opacity:0}to{transform:none;opacity:1}}
 @keyframes glisseD{from{transform:translateX(-35%);opacity:0}to{transform:none;opacity:1}}
 html,body{overflow-x:hidden}
@@ -963,7 +989,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.31';
+const APP_VERSION='3.32';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -2701,6 +2727,14 @@ function keepAwake(on){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake(['game','salon'].includes(UI.screen));}});
 // Vue affichée : on garde la position de défilement seulement tant qu'on reste sur la même vue
 const vueCle=()=>[UI.screen||'',UI.tab,UI.playerId||'',UI.fiche,UI.tournoiId||'',UI.matchId||'',JSON.stringify(UI.h2h||''),UI.setup?UI.setup.mode:''].join('|');
+// Le contenu passe sous l'en-tête et sous le menu : la page réserve leur place, marges de l'écran comprises
+function caler(){
+  if(UI.screen==='game')return;
+  const h=$app.querySelector(':scope>.top'),b=$app.querySelector(':scope>.tabs,:scope>.btn'),r=$app.getBoundingClientRect(),v=(k,n)=>$app.style.setProperty(k,Math.max(0,Math.round(n))+'px');
+  v('--haut',h?h.offsetHeight:0);v('--bas',b?b.offsetHeight:0);v('--mh',r.top);v('--mb',innerHeight-r.bottom);
+}
+addEventListener('resize',caler);
+if(document.fonts)document.fonts.ready.then(caler);
 let derniereVue=null,dernierEcran=null,dernierOnglet=null;
 function render(){
   const ecranAvant=dernierEcran;
@@ -2740,6 +2774,7 @@ function render(){
   }
   $app.classList.toggle('ingame',UI.screen==='game');
   $app.classList.toggle('wide',UI.screen!=='game');
+  caler();
   const m2=$app.querySelector('.main'),g2=$app.querySelector('.gboard');
   if(m2)m2.scrollTop=sm;
   if(g2)g2.scrollTop=sg;
