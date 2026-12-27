@@ -44,7 +44,7 @@ async function partie(browser, opts = {}) {
   const relais = creerRelais();
   const a = await telephone(browser, relais, 'Ana', 'ana1'), b = await telephone(browser, relais, 'Bob', 'bob1');
   await a.page.goto('/');
-  await a.page.click('[data-act=dist-inviter]');
+  await a.page.click('[data-act=distance]'); await a.page.click('[data-d=inviter]');
   await a.page.evaluate(o => Object.assign(UI.setup.opts, o), opts);
   await a.page.click('[data-act=start]');
   const code = await a.page.textContent('.grand-code');
@@ -124,7 +124,7 @@ test('à distance : invitation annulée, partie déjà commencée, code faux', a
   const { a, b, relais, code } = await partie(browser);
   const c = await telephone(browser, relais, 'Cléo', 'cleo1');
   await c.page.goto('/');
-  await c.page.click('[data-act=dist-code]');
+  await c.page.click('[data-act=distance]'); await c.page.click('[data-d=code]');
   await c.page.fill('#code-partie', 'IO1');
   await c.page.click('[data-act=rejoindre]');
   await expect(c.page.locator('#toast')).toContainText('6 lettres');
@@ -132,7 +132,7 @@ test('à distance : invitation annulée, partie déjà commencée, code faux', a
   await c.page.click('[data-act=rejoindre]');
   await expect(c.page.locator('.main')).toContainText('déjà commencé');
   await c.page.click('[data-act=salon-quitter]');
-  await a.page.click('[data-act=pause]'); await a.page.click('[data-act=dist-inviter]'); await a.page.click('[data-act=start]');
+  await a.page.click('[data-act=pause]'); await a.page.click('[data-act=distance]'); await a.page.click('[data-d=inviter]'); await a.page.click('[data-act=start]');
   await c.page.evaluate(k => ouvrirRejoindre(k) || render(), await a.page.textContent('.grand-code'));
   await c.page.click('[data-act=rejoindre]');
   await expect(c.page.locator('.main')).toContainText('Tu es dans la partie');
