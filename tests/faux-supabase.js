@@ -27,7 +27,29 @@ function table(nom) {
   };
   return q;
 }
+// Canal temps réel : les messages passent par le test (window.relais), qui relie les téléphones entre eux
+const canaux = {};
+window.recevoirRelais = (sujet, m) => { const c = canaux[sujet]; if (c) c.recu(m); };
+function canal(sujet) {
+  const f = { broadcast: [], presence: [] }; let etat = {}, rappel = null;
+  const c = {
+    recu: m => {
+      if (m.type === 'presence') { etat = m.etat; f.presence.forEach(g => g()); }
+      else if (m.type === 'statut') rappel && rappel(m.statut);
+      else f.broadcast.forEach(g => g({ payload: m.payload }));
+    },
+    on: (type, _, g) => (f[type].push(g), c),
+    subscribe: g => { rappel = g; canaux[sujet] = c; Promise.resolve(window.relais && window.relais('entrer', sujet)).then(ok => ok !== false && canaux[sujet] === c && g('SUBSCRIBED')); return c; },
+    track: async d => { if (window.relais) window.relais('presence', sujet, d); },
+    send: async m => { if (window.relais) window.relais('message', sujet, JSON.parse(JSON.stringify(m.payload))); return 'ok'; },
+    presenceState: () => etat,
+    quitter: async () => { if (canaux[sujet] === c) delete canaux[sujet]; if (window.relais) await window.relais('sortir', sujet); },
+  };
+  return c;
+}
 export const createClient = () => ({
+  channel: canal,
+  removeChannel: c => c.quitter(),
   from: table,
   rpc: async nom => {
     if (nom === 'delete_my_account') { const d = lire(); ecrire({ lignes: [], session: null, supprime: true }); return { error: null }; }
