@@ -173,3 +173,20 @@ test('favori en tête des listes, règles et conseil sur l’accueil', async ({ 
   await page.click('[data-act=back-players]');
   await expect(page.locator('#plist .prow').first()).toContainText('Cléo');
 });
+
+test('le verre du menu et des fenêtres plie l’image de derrière, à la bonne taille', async ({ page }) => {
+  await page.goto('/');
+  for (const sel of ['.tabs', '.sheet']) {
+    if (sel === '.sheet') await page.locator('[data-act=distance]').first().click();
+    await expect(page.locator(sel)).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(s => {
+          const e = document.querySelector(s),
+            id = (e.style.getPropertyValue('--lentille').match(/#([\w-]+)/) || [])[1];
+          return !!id && !!document.getElementById(id) && id.startsWith(`verre-${e.offsetWidth}-${e.offsetHeight}-`);
+        }, sel),
+      )
+      .toBe(true);
+  }
+});

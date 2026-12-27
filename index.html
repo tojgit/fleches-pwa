@@ -631,12 +631,15 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
   -webkit-mask-image:linear-gradient(#000 calc(100% - 72px),transparent calc(100% - 60px));mask-image:linear-gradient(#000 calc(100% - 72px),transparent calc(100% - 60px))}
 .tabs{background:none;box-shadow:0 14px 30px -16px rgba(0,0,0,.35)}
 /* Zone floue plus grande que la barre, puis découpée : le flou reste entier jusqu'au bord */
-.tabs::before,#app.wide>.btn:disabled::before{content:"";position:absolute;z-index:-1;inset:-60px;clip-path:inset(60px round 999px);pointer-events:none;background:color-mix(in srgb,var(--surface2) 58%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--verre)}
-.tabs::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 1px var(--liseret)}
+.tabs::before,#app.wide>.btn:disabled::before{content:"";position:absolute;z-index:-1;inset:-60px;clip-path:inset(60px round 999px);pointer-events:none;background:color-mix(in srgb,var(--surface2) 46%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre))}
+.tabs::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;box-shadow:var(--reflets)}
+:root{--reflets:inset 1px 1.5px 1px -.5px rgba(255,255,255,.95),inset -1px -1.5px 1px -.5px rgba(255,255,255,.7),inset 0 0 0 1px rgba(20,22,21,.05),inset 0 0 14px rgba(255,255,255,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--reflets:inset 1px 1.5px 1px -.5px rgba(255,255,255,.42),inset -1px -1.5px 1px -.5px rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.07),inset 0 0 14px rgba(255,255,255,.05)}}
+:root[data-theme="dark"]{--reflets:inset 1px 1.5px 1px -.5px rgba(255,255,255,.42),inset -1px -1.5px 1px -.5px rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.07),inset 0 0 14px rgba(255,255,255,.05)}
 .tabs .tab:not([aria-current="page"]){color:var(--fg)}
 #app.wide>.btn:disabled{opacity:1;color:var(--muted);background:none;box-shadow:inset 0 0 0 1px var(--liseret)}
-.overlay{background:rgba(5,10,7,.36);-webkit-backdrop-filter:blur(9px) saturate(1.3);backdrop-filter:blur(9px) saturate(1.3)}
-.sheet{background:color-mix(in srgb,var(--surface) 80%,transparent);box-shadow:inset 0 0 0 1px var(--liseret),0 24px 60px -24px rgba(0,0,0,.5)}
+.overlay{background:rgba(5,10,7,.34)}
+.sheet{--muted:color-mix(in srgb,var(--fg) 78%,var(--surface));background:color-mix(in srgb,var(--surface) 68%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:var(--lentille,blur(16px) saturate(1.5));box-shadow:var(--reflets),0 24px 60px -24px rgba(0,0,0,.5)}
 .toast,.update{background:color-mix(in srgb,var(--fg) 78%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--verre)}
 .fete{background:rgba(9,22,16,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 /* Sans flou possible, ou si le téléphone demande moins de transparence : des fonds pleins */
@@ -2734,6 +2737,44 @@ function caler(){
   v('--haut',h?h.offsetHeight:0);v('--bas',b?b.offsetHeight:0);v('--mh',r.top);v('--mb',innerHeight-r.bottom);
 }
 addEventListener('resize',caler);
+/* Verre à la manière de l'iPhone : les bords arrondis plient l'image de derrière, un peu plus pour le bleu que pour le rouge, d'où
+   le liseré irisé. Une carte de déplacement est dessinée à la taille de chaque élément. Seuls les navigateurs Chromium savent
+   appliquer ce filtre à l'arrière-plan : les autres, iPhone compris, gardent le flou simple. */
+const VERRE_OK=/Chrom(e|ium)\//.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-transparency:reduce)').matches;
+const verres=new Map();
+function filtreVerre(w,h,rayon,marge){
+  const id=['verre',w,h,rayon,marge].join('-');if(verres.has(id))return id;
+  const L=w+2*marge,H=h+2*marge,k=1,cw=Math.ceil(L*k),ch=Math.ceil(H*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
+  const x=c.getContext('2d'),I=x.createImageData(cw,ch),ray=Math.min(rayon,w/2,h/2),bord=Math.min(26,h/2);
+  for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){
+    // distance au bord du rectangle arrondi (négative dedans) et direction vers l'extérieur
+    const px=(i+.5)/k-L/2,py=(j+.5)/k-H/2,qx=Math.abs(px)-w/2+ray,qy=Math.abs(py)-h/2+ray;
+    const ax=Math.max(qx,0),ay=Math.max(qy,0),l=Math.hypot(ax,ay),d=l+Math.min(Math.max(qx,qy),0)-ray;
+    let nx=0,ny=0;if(l>0){nx=ax/l;ny=ay/l;}else if(qx>qy)nx=1;else ny=1;
+    const t=d<0&&d>-bord?1+d/bord:0,f=1-Math.sqrt(1-t*t),o=(j*cw+i)*4;
+    I.data[o]=128-127*nx*Math.sign(px)*f;I.data[o+1]=128-127*ny*Math.sign(py)*f;I.data[o+2]=128;I.data[o+3]=255;
+  }
+  x.putImageData(I,0,0);
+  let svg=document.getElementById('verres');
+  if(!svg){document.body.insertAdjacentHTML('beforeend','<svg id="verres" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>');svg=document.getElementById('verres');}
+  const canal=(n,e,m)=>`<feDisplacementMap in="flou" in2="carte" scale="${e}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/><feColorMatrix in="d${n}" values="${m}" result="c${n}"/>`;
+  svg.insertAdjacentHTML('beforeend',`<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${L}" height="${H}" color-interpolation-filters="sRGB">
+    <feImage href="${c.toDataURL()}" x="0" y="0" width="${L}" height="${H}" preserveAspectRatio="none" result="carte"/><feGaussianBlur in="SourceGraphic" stdDeviation="${marge?3:7}" result="flou"/>
+    ${canal(1,marge?64:52,'1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(2,76,'0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(3,marge?88:104,'0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0')}
+    <feBlend in="c1" in2="c2" mode="screen" result="c12"/><feBlend in="c12" in2="c3" mode="screen" result="tout"/><feGaussianBlur in="tout" stdDeviation=".7" result="lisse"/><feColorMatrix in="lisse" type="saturate" values="1.5"/></filter>`);
+  verres.set(id,1);
+  // Les tailles qui ne servent plus sont retirées
+  if(verres.size>12)for(const v of [...verres.keys()].slice(0,-1)){
+    if([...document.querySelectorAll('.tabs,.sheet')].some(e=>e.style.getPropertyValue('--lentille')===`url(#${v})`))continue;
+    verres.delete(v);const e=document.getElementById(v);if(e)e.remove();}
+  return id;
+}
+const tailles=VERRE_OK&&window.ResizeObserver?new ResizeObserver(l=>l.forEach(({target:e})=>{
+  const w=e.offsetWidth,h=e.offsetHeight;if(!w||!h||!e.isConnected)return;
+  const barre=!e.classList.contains('sheet');
+  e.style.setProperty('--lentille','url(#'+filtreVerre(w,h,barre?h/2:26,barre?60:0)+')');
+})):null;
+const verrer=()=>{if(tailles)document.querySelectorAll('.tabs,.sheet').forEach(e=>tailles.observe(e));};
 if(document.fonts)document.fonts.ready.then(caler);
 let derniereVue=null,dernierEcran=null,dernierOnglet=null;
 function render(){
@@ -2774,7 +2815,7 @@ function render(){
   }
   $app.classList.toggle('ingame',UI.screen==='game');
   $app.classList.toggle('wide',UI.screen!=='game');
-  caler();
+  caler();verrer();
   const m2=$app.querySelector('.main'),g2=$app.querySelector('.gboard');
   if(m2)m2.scrollTop=sm;
   if(g2)g2.scrollTop=sg;
@@ -3642,7 +3683,7 @@ const fermerFond=f=>{f.classList.remove('open');setTimeout(()=>f.remove(),200);}
 const ouvrirFond=(html,label,key,siFond)=>{
   const f=document.createElement('div');f.className='overlay';f.dataset.k=key;
   f.innerHTML=`<div class="sheet" role="dialog" aria-label="${label}">${html}</div>`;
-  document.body.appendChild(f);requestAnimationFrame(()=>f.classList.add('open'));
+  document.body.appendChild(f);verrer();requestAnimationFrame(()=>f.classList.add('open'));
   f.addEventListener('click',ev=>{if(ev.target===f){if(siFond)siFond();fermerFond(f);}});
   return f;
 };
