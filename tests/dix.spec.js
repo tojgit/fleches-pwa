@@ -176,8 +176,9 @@ test('favori en tête des listes, règles et conseil sur l’accueil', async ({ 
 
 test('le verre du menu et des fenêtres plie l’image de derrière, à la bonne taille', async ({ page }) => {
   await page.goto('/');
-  for (const sel of ['.tabs', '.sheet']) {
+  for (const sel of ['.tabs', '.sheet', '#app.wide>.btn']) {
     if (sel === '.sheet') await page.locator('[data-act=distance]').first().click();
+    if (sel.includes('btn')) await page.evaluate(() => { document.querySelector('.overlay').remove(); document.querySelector('.tuile[data-k=x01]').click(); });
     await expect(page.locator(sel)).toBeVisible();
     await expect
       .poll(() =>
