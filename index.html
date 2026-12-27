@@ -617,9 +617,38 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .mur .vitrine .bock{width:34px}.mur .vitrine .pile .bock+.bock{margin-left:-20px}.mur .mini-ardoise{width:42px;height:36px;margin:0;border-width:3px;gap:4px;padding:0 6px}
 .jeu-desc{margin:0;padding:0 4px;color:var(--muted)}.jeu-desc .mode-ch{display:block;margin-top:4px;color:var(--fg);font-size:.88rem}
 
+/* 3.32 : verre dépoli. Le contenu défile sous l'en-tête et le menu ; caler() donne leurs hauteurs (--haut, --bas) et les marges de la page. */
+:root{--verre:blur(18px) saturate(1.7);--liseret:rgba(255,255,255,.55)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--liseret:rgba(255,255,255,.09)}}
+:root[data-theme="dark"]{--liseret:rgba(255,255,255,.09)}
+#app.wide{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:0}
+#app.wide>.top,#app.wide>.tabs,#app.wide>.btn{grid-column:1;min-width:0;position:relative;z-index:2}
+#app.wide>.top{grid-row:1}#app.wide>.tabs,#app.wide>.btn{grid-row:3}
+#app.wide>.main{grid-row:1/-1;grid-column:1;margin:calc(-1*var(--mh,0px)) -16px calc(-1*var(--mb,0px));padding:calc(var(--mh,0px) + var(--haut,56px) + 12px) 16px calc(var(--mb,0px) + var(--bas,60px) + 14px);
+  scroll-padding:calc(var(--mh,0px) + var(--haut,56px) + 12px) 0 calc(var(--mb,0px) + var(--bas,60px) + 14px)}
+#app.wide>.top::before{content:"";position:absolute;z-index:-1;inset:calc(-1*var(--mh,0px) - 60px) calc(50% - 50vw - 60px) -74px;pointer-events:none;
+  background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--verre);
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 72px),transparent calc(100% - 60px));mask-image:linear-gradient(#000 calc(100% - 72px),transparent calc(100% - 60px))}
+.tabs{background:none;box-shadow:0 14px 30px -16px rgba(0,0,0,.35)}
+/* Zone floue plus grande que la barre, puis découpée : le flou reste entier jusqu'au bord */
+.tabs::before,#app.wide>.btn:disabled::before{content:"";position:absolute;z-index:-1;inset:-60px;clip-path:inset(60px round 999px);pointer-events:none;background:color-mix(in srgb,var(--surface2) 46%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre))}
+.tabs::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;box-shadow:var(--reflets)}
+:root{--reflets:inset 1px 1.5px 1px -.5px rgba(255,255,255,.95),inset -1px -1.5px 1px -.5px rgba(255,255,255,.7),inset 0 0 0 1px rgba(20,22,21,.05),inset 0 0 14px rgba(255,255,255,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--reflets:inset 1px 1.5px 1px -.5px rgba(255,255,255,.42),inset -1px -1.5px 1px -.5px rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.07),inset 0 0 14px rgba(255,255,255,.05)}}
+:root[data-theme="dark"]{--reflets:inset 1px 1.5px 1px -.5px rgba(255,255,255,.42),inset -1px -1.5px 1px -.5px rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.07),inset 0 0 14px rgba(255,255,255,.05)}
+.tabs .tab:not([aria-current="page"]){color:var(--fg)}
+#app.wide>.btn:disabled{opacity:1;color:var(--muted);background:none;box-shadow:inset 0 0 0 1px var(--liseret)}
+.overlay{background:rgba(5,10,7,.34)}
+.sheet{--muted:color-mix(in srgb,var(--fg) 78%,var(--surface));background:color-mix(in srgb,var(--surface) 68%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:var(--lentille,blur(16px) saturate(1.5));box-shadow:var(--reflets),0 24px 60px -24px rgba(0,0,0,.5)}
+.toast,.update{background:color-mix(in srgb,var(--fg) 78%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--verre)}
+.fete{background:rgba(9,22,16,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* Sans flou possible, ou si le téléphone demande moins de transparence : des fonds pleins */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}.sheet{background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}}
+@media (prefers-reduced-transparency:reduce){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}.sheet{background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}}
+
 /* Glissement entre l'accueil et un mode de jeu */
-#app.glisse-g>*{animation:glisseG .38s cubic-bezier(.2,.8,.2,1) both}
-#app.glisse-d>*{animation:glisseD .32s cubic-bezier(.2,.8,.2,1) both}
+#app.glisse-g>*{animation:glisseG .38s cubic-bezier(.2,.8,.2,1) backwards}
+#app.glisse-d>*{animation:glisseD .32s cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes glisseG{from{transform:translateX(70%);opacity:0}to{transform:none;opacity:1}}
 @keyframes glisseD{from{transform:translateX(-35%);opacity:0}to{transform:none;opacity:1}}
 html,body{overflow-x:hidden}
@@ -963,7 +992,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.31';
+const APP_VERSION='3.32';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -2701,6 +2730,52 @@ function keepAwake(on){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake(['game','salon'].includes(UI.screen));}});
 // Vue affichée : on garde la position de défilement seulement tant qu'on reste sur la même vue
 const vueCle=()=>[UI.screen||'',UI.tab,UI.playerId||'',UI.fiche,UI.tournoiId||'',UI.matchId||'',JSON.stringify(UI.h2h||''),UI.setup?UI.setup.mode:''].join('|');
+// Le contenu passe sous l'en-tête et sous le menu : la page réserve leur place, marges de l'écran comprises
+function caler(){
+  if(UI.screen==='game')return;
+  const h=$app.querySelector(':scope>.top'),b=$app.querySelector(':scope>.tabs,:scope>.btn'),r=$app.getBoundingClientRect(),v=(k,n)=>$app.style.setProperty(k,Math.max(0,Math.round(n))+'px');
+  v('--haut',h?h.offsetHeight:0);v('--bas',b?b.offsetHeight:0);v('--mh',r.top);v('--mb',innerHeight-r.bottom);
+}
+addEventListener('resize',caler);
+/* Verre à la manière de l'iPhone : les bords arrondis plient l'image de derrière, un peu plus pour le bleu que pour le rouge, d'où
+   le liseré irisé. Une carte de déplacement est dessinée à la taille de chaque élément. Seuls les navigateurs Chromium savent
+   appliquer ce filtre à l'arrière-plan : les autres, iPhone compris, gardent le flou simple. */
+const VERRE_OK=/Chrom(e|ium)\//.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-transparency:reduce)').matches;
+const verres=new Map();
+function filtreVerre(w,h,rayon,marge){
+  const id=['verre',w,h,rayon,marge].join('-');if(verres.has(id))return id;
+  const L=w+2*marge,H=h+2*marge,k=1,cw=Math.ceil(L*k),ch=Math.ceil(H*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
+  const x=c.getContext('2d'),I=x.createImageData(cw,ch),ray=Math.min(rayon,w/2,h/2),bord=Math.min(26,h/2);
+  for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){
+    // distance au bord du rectangle arrondi (négative dedans) et direction vers l'extérieur
+    const px=(i+.5)/k-L/2,py=(j+.5)/k-H/2,qx=Math.abs(px)-w/2+ray,qy=Math.abs(py)-h/2+ray;
+    const ax=Math.max(qx,0),ay=Math.max(qy,0),l=Math.hypot(ax,ay),d=l+Math.min(Math.max(qx,qy),0)-ray;
+    let nx=0,ny=0;if(l>0){nx=ax/l;ny=ay/l;}else if(qx>qy)nx=1;else ny=1;
+    const t=d<0&&d>-bord?1+d/bord:0,f=1-Math.sqrt(1-t*t),o=(j*cw+i)*4;
+    I.data[o]=128-127*nx*Math.sign(px)*f;I.data[o+1]=128-127*ny*Math.sign(py)*f;I.data[o+2]=128;I.data[o+3]=255;
+  }
+  x.putImageData(I,0,0);
+  let svg=document.getElementById('verres');
+  if(!svg){document.body.insertAdjacentHTML('beforeend','<svg id="verres" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>');svg=document.getElementById('verres');}
+  const canal=(n,e,m)=>`<feDisplacementMap in="flou" in2="carte" scale="${e}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/><feColorMatrix in="d${n}" values="${m}" result="c${n}"/>`;
+  svg.insertAdjacentHTML('beforeend',`<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${L}" height="${H}" color-interpolation-filters="sRGB">
+    <feImage href="${c.toDataURL()}" x="0" y="0" width="${L}" height="${H}" preserveAspectRatio="none" result="carte"/><feGaussianBlur in="SourceGraphic" stdDeviation="${marge?3:7}" result="flou"/>
+    ${canal(1,marge?64:52,'1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(2,76,'0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(3,marge?88:104,'0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0')}
+    <feBlend in="c1" in2="c2" mode="screen" result="c12"/><feBlend in="c12" in2="c3" mode="screen" result="tout"/><feGaussianBlur in="tout" stdDeviation=".7" result="lisse"/><feColorMatrix in="lisse" type="saturate" values="1.5"/></filter>`);
+  verres.set(id,1);
+  // Les tailles qui ne servent plus sont retirées
+  if(verres.size>12)for(const v of [...verres.keys()].slice(0,-1)){
+    if([...document.querySelectorAll('.tabs,.sheet')].some(e=>e.style.getPropertyValue('--lentille')===`url(#${v})`))continue;
+    verres.delete(v);const e=document.getElementById(v);if(e)e.remove();}
+  return id;
+}
+const tailles=VERRE_OK&&window.ResizeObserver?new ResizeObserver(l=>l.forEach(({target:e})=>{
+  const w=e.offsetWidth,h=e.offsetHeight;if(!w||!h||!e.isConnected)return;
+  const barre=!e.classList.contains('sheet');
+  e.style.setProperty('--lentille','url(#'+filtreVerre(w,h,barre?h/2:26,barre?60:0)+')');
+})):null;
+const verrer=()=>{if(tailles)document.querySelectorAll('.tabs,.sheet').forEach(e=>tailles.observe(e));};
+if(document.fonts)document.fonts.ready.then(caler);
 let derniereVue=null,dernierEcran=null,dernierOnglet=null;
 function render(){
   const ecranAvant=dernierEcran;
@@ -2740,6 +2815,7 @@ function render(){
   }
   $app.classList.toggle('ingame',UI.screen==='game');
   $app.classList.toggle('wide',UI.screen!=='game');
+  caler();verrer();
   const m2=$app.querySelector('.main'),g2=$app.querySelector('.gboard');
   if(m2)m2.scrollTop=sm;
   if(g2)g2.scrollTop=sg;
@@ -3607,7 +3683,7 @@ const fermerFond=f=>{f.classList.remove('open');setTimeout(()=>f.remove(),200);}
 const ouvrirFond=(html,label,key,siFond)=>{
   const f=document.createElement('div');f.className='overlay';f.dataset.k=key;
   f.innerHTML=`<div class="sheet" role="dialog" aria-label="${label}">${html}</div>`;
-  document.body.appendChild(f);requestAnimationFrame(()=>f.classList.add('open'));
+  document.body.appendChild(f);verrer();requestAnimationFrame(()=>f.classList.add('open'));
   f.addEventListener('click',ev=>{if(ev.target===f){if(siFond)siFond();fermerFond(f);}});
   return f;
 };
