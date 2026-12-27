@@ -154,10 +154,15 @@ test('plusieurs parties en cours : aucune ne se perd', async ({ page }) => {
 
 test('favori en tête des listes, règles et conseil sur l’accueil', async ({ page }) => {
   await installer(page, [{ ...COURT, joueurs: [0, 1] }]);
-  await expect(page.locator('.mode[data-k=x01] .mode-ch')).toHaveText('1 partie · moy. 101,3 · record 180');
-  await page.click('[data-act=regles][data-k=cricket]');
+  await expect(page.locator('.tuile[data-k=x01]')).toContainText('1 partie');
+  await page.click('.tuile[data-k=x01]');
+  await expect(page.locator('.mode-ch')).toHaveText('1 partie · moy. 101,3 · record 180');
+  await page.click('[data-act=home]');
+  await page.click('.tuile[data-k=cricket]');
+  await page.click('[data-act=regles]');
   await expect(page.locator('.regles')).toContainText('3 marques');
   await page.click('[data-n=ok]');
+  await page.click('[data-act=home]');
   const avant = await page.locator('.conseil span').textContent();
   await page.click('.conseil');
   await expect(page.locator('.conseil span')).not.toHaveText(avant);

@@ -471,7 +471,7 @@ h2.sec{font:800 .72rem/1 var(--f-display);letter-spacing:.16em;color:var(--muted
   height:60px;border-radius:14px;border:0;background:var(--mark);color:var(--onmark);
   font:800 1.15rem/1 var(--f-display);font-stretch:105%;letter-spacing:.01em;position:relative}
 .glyph::after{content:"";position:absolute;inset:4px;border:1px solid rgba(244,239,225,.28);border-radius:10px}
-.mode .g-atc,.mode .g-countup,.mode .g-finish{background:var(--fg);color:var(--bg)}
+:is(.mode,.tuile) .g-atc,:is(.mode,.tuile) .g-countup,:is(.mode,.tuile) .g-finish{background:var(--fg);color:var(--bg)}
 .g-atc::after,.g-countup::after,.g-finish::after{border-color:color-mix(in srgb,var(--bg) 30%,transparent)}
 /* Navigation du bas : pilules */
 .tabs{background:var(--surface2);border:0;border-radius:999px;padding:4px}
@@ -552,13 +552,13 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 :root{--j-x01:#1f4d36;--j-cricket:#7a2630;--j-killer:#4b2d52;--j-shanghai:#1e3858;--j-baseball:#6e3f1e;--j-atc:#1f4f55;--j-countup:#b5832a}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--j-x01:#2a6b4a;--j-cricket:#8e3440;--j-killer:#61406a;--j-shanghai:#2a4b72;--j-baseball:#85512a;--j-atc:#2a6268;--j-countup:#c9973a}}
 :root[data-theme="dark"]{--j-x01:#2a6b4a;--j-cricket:#8e3440;--j-killer:#61406a;--j-shanghai:#2a4b72;--j-baseball:#85512a;--j-atc:#2a6268;--j-countup:#c9973a}
-.mode .g-x01{background:var(--j-x01)} .mode .g-cricket{background:var(--j-cricket)} .mode .g-killer{background:var(--j-killer)}
-.mode .g-shanghai{background:var(--j-shanghai)} .mode .g-baseball{background:var(--j-baseball)} .mode .g-atc{background:var(--j-atc);color:var(--onmark)}
-.mode .g-countup{background:var(--j-countup);color:#1b1a16} .mode .g-countup::after{border-color:rgba(27,26,22,.25)}
-.mode .g-atc::after{border-color:rgba(244,239,225,.28)}
-.mode .g-secteur{background:#59602f;color:#f4efe1}
-.mode .g-moitie{background:#2f4a63}.mode .g-gotcha{background:#8a4a1f}.mode .g-golf{background:#3f6b2f}.mode .g-bobs{background:#6b2a4a}.mode .g-cent21{background:#35545a}.mode .g-tournoi{background:var(--j-x01)}
-.mode :is(.g-moitie,.g-gotcha,.g-golf,.g-bobs,.g-cent21,.g-tournoi){color:#f4efe1}.g-tournoi svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+:is(.mode,.tuile) .g-x01{background:var(--j-x01)} :is(.mode,.tuile) .g-cricket{background:var(--j-cricket)} :is(.mode,.tuile) .g-killer{background:var(--j-killer)}
+:is(.mode,.tuile) .g-shanghai{background:var(--j-shanghai)} :is(.mode,.tuile) .g-baseball{background:var(--j-baseball)} :is(.mode,.tuile) .g-atc{background:var(--j-atc);color:var(--onmark)}
+:is(.mode,.tuile) .g-countup{background:var(--j-countup);color:#1b1a16} :is(.mode,.tuile) .g-countup::after{border-color:rgba(27,26,22,.25)}
+:is(.mode,.tuile) .g-atc::after{border-color:rgba(244,239,225,.28)}
+:is(.mode,.tuile) .g-secteur{background:#59602f;color:#f4efe1}
+:is(.mode,.tuile) .g-moitie{background:#2f4a63}:is(.mode,.tuile) .g-gotcha{background:#8a4a1f}:is(.mode,.tuile) .g-golf{background:#3f6b2f}:is(.mode,.tuile) .g-bobs{background:#6b2a4a}:is(.mode,.tuile) .g-cent21{background:#35545a}:is(.mode,.tuile) .g-tournoi{background:var(--j-x01)}
+:is(.mode,.tuile) :is(.g-moitie,.g-gotcha,.g-golf,.g-bobs,.g-cent21,.g-tournoi){color:#f4efe1}.g-tournoi svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .seg.seg3{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);border-radius:24px}
 .cibles.robots{grid-template-columns:repeat(5,1fr)}.robots button{font-size:.92rem}.robots button:disabled{opacity:.4}
 .rep b small{display:block;font-weight:500;color:var(--muted);font-size:.76rem}.dbls{border-top:1px solid var(--line);padding-top:14px}
@@ -571,12 +571,9 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .champion .glyph{width:64px;border-radius:16px;position:relative}.g-tournoi{background:var(--j-x01);color:#f4efe1}
 .champion small{color:var(--muted)}.prochain .defi-but .muted{font-size:.75em}
 /* Accueil : les chiffres du jeu et le bouton des règles */
-.mode-l{position:relative}.mode-l .mode{height:100%}
 .mode>span:last-child{padding-right:30px}.mode .mode-ch{margin-right:-26px}
 .stat b{font-size:1.6rem;white-space:nowrap}
 .mode .mode-ch{display:block;margin-top:5px;font-weight:700;color:var(--fg);font-size:.84rem}
-.mode-i{position:absolute;right:2px;top:2px;width:46px;height:46px;display:grid;place-items:center;border-radius:50%}
-.mode-i i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);color:var(--muted);font:italic 800 .95rem/1 Georgia,serif}
 .regles{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:9px}.regles li::marker{color:var(--orange)}
 .conseil{display:block;width:100%;text-align:left;padding:2px 0 2px 14px;border-left:3px solid var(--orange);border-radius:0;line-height:1.35}
 .conseil small{display:block;color:var(--muted);font-weight:700;font-size:.78rem;margin-bottom:2px}
@@ -599,14 +596,26 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .grand-code{font:900 clamp(2.2rem,12vw,3.2rem)/1.1 var(--f-display);letter-spacing:.12em;padding-left:.12em;user-select:all;-webkit-user-select:all}
 .salon{text-align:center}.salon-jeu{margin:0;padding:0 4px}
 .code-champ{text-transform:uppercase;font-weight:800;font-size:1.5rem;letter-spacing:.16em;text-align:center}.code-champ::placeholder{opacity:.4}
-.distance .dist-t{display:block;font:800 1.15rem/1.15 var(--f-display);text-transform:uppercase;letter-spacing:.01em}.distance .grow{min-width:0}
-.g-distance{position:relative;width:56px;flex:none;background:#2c5561;color:#f4efe1}.g-distance svg{width:30px;height:30px}
 .micro{position:relative;width:44px;height:44px;margin:-6px -4px -6px 0;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--surface2);color:var(--fg)}
 .micro svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .micro[aria-pressed="true"]{background:var(--rouge-f);color:#fff}
 .micro[aria-pressed="true"]::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--rouge-f);animation:onde 1.6s ease-out infinite}
 @keyframes onde{from{transform:none;opacity:.8}to{transform:scale(1.5);opacity:0}}
 @media (prefers-reduced-motion:reduce){.micro::after{animation:none!important}}
+
+/* 3.31 : accueil allégé */
+.grands{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tuile{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.tuile .glyph{position:relative;width:100%;height:64px;border-radius:16px;font-size:1.35rem}
+.tuile b{font:700 .9rem/1.2 var(--f-body);max-width:100%}
+.tuile.grand .glyph{height:138px;border-radius:20px;align-content:center;gap:5px;font-size:2.3rem;font-weight:900}.tuile.grand .glyph::after{border-radius:16px}
+.tuile.grand b{font:800 1.05rem/1.1 var(--f-display);text-transform:uppercase;letter-spacing:.04em}.tuile.grand small{font:600 .84rem/1.2 var(--f-body);opacity:.85}
+.tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px}
+.duo{display:flex;gap:10px}.duo>.card{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;min-height:56px;padding:12px 14px;text-align:left}
+.duo>.card>svg{width:25px;height:25px;flex:none;fill:none;stroke:var(--green);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.duo b{font:800 1rem/1.15 var(--f-display)}.duo b small{display:block;font:600 .8rem/1.2 var(--f-body);color:var(--muted)}
+.mur .vitrine .bock{width:34px}.mur .vitrine .pile .bock+.bock{margin-left:-20px}.mur .mini-ardoise{width:42px;height:36px;margin:0;border-width:3px;gap:4px;padding:0 6px}
+.jeu-desc{margin:0;padding:0 4px;color:var(--muted)}.jeu-desc .mode-ch{display:block;margin-top:4px;color:var(--fg);font-size:.88rem}
 
 /* Glissement entre l'accueil et un mode de jeu */
 #app.glisse-g>*{animation:glisseG .38s cubic-bezier(.2,.8,.2,1) both}
@@ -954,7 +963,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.30';
+const APP_VERSION='3.31';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1760,7 +1769,7 @@ function defiCard(){
     <b class="defi-but">${esc(d.but)}</b>
     <div class="piste" role="progressbar" aria-valuemin="0" aria-valuemax="${d.sur}" aria-valuenow="${d.fait}" aria-label="${esc(d.but)}"><i style="width:calc((100% - 30px)*${part.toFixed(3)})"></i><span class="vole" style="left:calc((100% - 30px)*${part.toFixed(3)})">${FLECHETTE}</span>${BRAND}</div>
     <div class="defi-bas"><span>${quand}</span><b>${nb(d.fait)} / ${nb(d.sur)}</b></div>
-    ${d.detail&&!d.reussi?'<p class="muted small" style="margin:0">Compte les fléchettes notées une par une, pas les totaux de volée.</p>':''}${nbR?`<p class="muted small" style="margin:0">${plural(nbR,'défi')} ${nbR>1?'réussis':'réussi'} en tout</p>`:''}</section>`;
+    ${d.detail&&!d.reussi?'<p class="muted small" style="margin:0">Avec les fléchettes notées une par une</p>':''}${nbR?`<p class="muted small" style="margin:0">${plural(nbR,'défi')} ${nbR>1?'réussis':'réussi'} en tout</p>`:''}</section>`;
 }
 
 /* ---------- Ardoise des records : un tenant par ligne, sur ce téléphone ---------- */
@@ -1822,10 +1831,10 @@ function tabs(){
   const T=[['jouer','Jouer',ICON.play],['joueurs','Joueurs',ICON.users],['historique','Historique',ICON.hist],['reglages','Réglages',ICON.gear]];
   return `<nav class="tabs" aria-label="Navigation">${T.map(([k,l,i])=>`<button class="tab" data-act="tab" data-k="${k}" ${UI.tab===k?'aria-current="page"':''}>${i}<span>${l}</span></button>`).join('')}</nav>`;
 }
-function modeCard(k,ch){
-  const m=MODES[k];
-  return `<div class="mode-l"><button class="card mode" data-act="mode" data-k="${k}"><span class="glyph ${m.cls}">${m.glyph}</span><span><b>${m.name}</b><span>${m.desc}</span>${ch?`<span class="mode-ch">${ch}</span>`:''}</span></button><button class="mode-i" data-act="regles" data-k="${k}" aria-label="Règles : ${m.name}"><i aria-hidden="true">i</i></button></div>`;
-}
+const NOMS_COURTS={atc:'Cadran',finish:'Finish'};
+const tuile=k=>`<button class="tuile" data-act="mode" data-k="${k}" aria-label="${MODES[k].name}. ${MODES[k].desc}"><span class="glyph ${MODES[k].cls}">${MODES[k].glyph}</span><b>${NOMS_COURTS[k]||MODES[k].name}</b></button>`;
+// Sur l'accueil, on ne garde que le nombre de parties et la moyenne
+const grandJeu=(k,ch)=>`<button class="tuile grand" data-act="mode" data-k="${k}" aria-label="${MODES[k].name}. ${MODES[k].desc}"><span class="glyph ${MODES[k].cls}"><span>${MODES[k].glyph}</span><b>${MODES[k].name}</b><small>${ch?ch.split(' · ')[0]:k==='x01'?'Le classique':'Fermer les numéros'}</small></span></button>`;
 // Sous chaque jeu : les parties de ce téléphone, tous joueurs confondus, sans les robots ni les parties des amis
 function chiffresJeux(){
   const T={};
@@ -1894,11 +1903,11 @@ const conseilView=()=>`<button class="conseil" data-act="conseil" aria-label="Co
 function vitrine(){
   if(!DB.trophees)majTrophees();
   const T=DB.trophees,eus=TROPHEES.filter(([id])=>T[id]).sort((a,b)=>T[b[0]].t-T[a[0]].t),pile=(eus.length?eus:TROPHEES).slice(0,3);
-  return `<button class="card vitrine" data-act="trophees"><span class="pile">${pile.map(t=>sousBock(t,T[t[0]])).join('')}</span><span><b>Trophées</b><span class="muted small">${eus.length?eus.length+' sur '+TROPHEES.length+' dans la collection':'Exploits, cumuls et secrets à décrocher'}</span></span></button>`;
+  return `<button class="card vitrine" data-act="trophees"><span class="pile">${pile.map(t=>sousBock(t,T[t[0]])).join('')}</span><span><b>Trophées</b><span class="muted small">${eus.length} sur ${TROPHEES.length}</span></span></button>`;
 }
 function carteArdoise(){
   const n=Object.keys(ardoise()).length;
-  return `<button class="card vitrine" data-act="ardoise"><span class="mini-ardoise" aria-hidden="true"><i></i><i></i><i></i></span><span><b>Ardoise des records</b><span class="muted small">${n?plural(n,'record')+' à battre':'Tous les records sont à prendre'}</span></span></button>`;
+  return `<button class="card vitrine" data-act="ardoise"><span class="mini-ardoise" aria-hidden="true"><i></i><i></i><i></i></span><span><b>Ardoise</b><span class="muted small">${n?plural(n,'record'):'Les records'}</span></span></button>`;
 }
 function homeView(){
   const enCours=[DB.current,...DB.pauses].filter(Boolean);
@@ -1907,21 +1916,21 @@ function homeView(){
     return `<div class="encours"><div><b>${esc(modeName(g))}</b> <span class="muted">· ${esc(g.players.map(p=>p.name).join(', '))}</span><div class="muted small">${S.over?'Terminée, à enregistrer':esc(gameSub(g,S))+' · '+plural(g.darts.length,'saisie')}</div></div>
       <div class="row2"><button class="btn primary grow" data-act="resume" data-id="${g.id}">Reprendre</button>
       <button class="btn ${UI.armed===k?'armed':'danger'}" data-act="abandon" data-id="${g.id}">${UI.armed===k?'Confirmer ?':'Abandonner'}</button></div></div>`;}).join('')}</section>`:'';
-  const ks=Object.keys(MODES);
-  h='<h2 class="titre2"><span>Ce soir, une partie</span><b><mark>au pub</mark></b></h2>'+conseilView()+h+(DB.salon?carteDistance():'')+defiCard();
-  const C=chiffresJeux(),carte=k=>modeCard(k,C[k]);
-  h+=(DB.salon?'':carteDistance())+carteTournoi()+'<h2 class="sec">Jeux</h2>'+ks.filter(k=>!MODES[k].train&&!MODES[k].soir).map(carte).join('');
-  h+='<h2 class="sec">Pour la soirée</h2>'+ks.filter(k=>MODES[k].soir).map(carte).join('');
-  h+='<h2 class="sec">Entraînement</h2>'+ks.filter(k=>MODES[k].train).map(carte).join('');
-  h+='<h2 class="sec">Au mur</h2>'+vitrine()+carteArdoise();
-  return h+TIROIR;
+  // L'accueil va à l'essentiel : deux grands jeux, puis des tuiles. Descriptions, chiffres et règles sont sur la page du jeu.
+  const C=chiffresJeux(),ks=Object.keys(MODES),t=DB.tournois.filter(t=>!t.fini).length;
+  const tuiles=(titre,f)=>`<h2 class="sec">${titre}</h2><div class="tuiles">${ks.filter(f).map(k=>tuile(k)).join('')}</div>`;
+  return '<h2 class="titre2"><span>Ce soir, une partie</span><b><mark>au pub</mark></b></h2>'+(DB.salon?carteSalon():'')+h
+    +`<div class="grands">${ks.filter(k=>!MODES[k].train&&!MODES[k].soir).map(k=>grandJeu(k,C[k])).join('')}</div>
+    <div class="duo">${DB.salon?'':`<button class="card" data-act="distance">${ICONE_DISTANCE}<b>À distance</b></button>`}<button class="card" data-act="tournois">${COUPE}<b>Tournoi${t?` <small>${t} en cours</small>`:''}</b></button></div>`
+    +tuiles('Pour la soirée',k=>MODES[k].soir)+tuiles('Entraînement',k=>MODES[k].train)
+    +defiCard()+`<div class="duo mur">${vitrine()}${carteArdoise()}</div>`+conseilView()+TIROIR;
 }
 const segOpt=(k,vals,o,lab)=>`<div class="seg">${vals.map(v=>`<button data-act="opt" data-k="${k}" data-v="${v}" aria-pressed="${o[k]===v}">${lab?lab(v):v}</button>`).join('')}</div>`;
 const segChoix=(act,vals,v)=>`<div class="seg">${vals.map(([k,l])=>`<button data-act="${act}" data-k="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>`;
 const togOpt=(k,o,t,sub)=>`<button class="tog" data-act="tog" data-k="${k}" aria-pressed="${!!o[k]}"><span><span class="opt-label">${t}</span><span class="opt-sub">${sub}</span></span><span class="sw"></span></button>`;
 function teamsOK(st){return st.sel.length>=4&&st.sel.length%2===0;}
 function setupView(){
-  const st=UI.setup,m=MODES[st.mode],o=st.opts;
+  const st=UI.setup,m=MODES[st.mode],o=st.opts,ch=chiffresJeux()[st.mode];
   let opts='';
   const matchOpts=()=>`<div class="stack"><span class="opt-label">Manches pour gagner</span>${segOpt('legs',[1,2,3,4,5],o)}</div>
     <div class="stack"><span class="opt-label">Sets pour gagner</span>${segOpt('sets',[1,2,3],o)}<span class="opt-sub">${esc(matchLabel(o)||'Une seule manche')}. Le joueur qui commence change à chaque manche.</span></div>`;
@@ -1989,8 +1998,9 @@ function setupView(){
     <p class="muted small" style="margin:0">${robot===MIROIR?`<b>Robot miroir</b>, réglé sur ${st.sel.length>1?'votre moyenne récente':'ta moyenne récente'} : ${fmt(moy)} en X01.`:robot?`<b>Robot ${ROBOTS[robot].nom}</b>, environ ${ROBOTS[robot].moy} de moyenne au 501. Il lance tout seul, après toi.`:'Pour jouer contre un adversaire, du niveau 1 au niveau 8. Le miroir joue à ton niveau'+(moy?'.':', après une première partie de X01.')}</p>${nbJ>8?'<p class="note">8 joueurs maximum, robot compris.</p>':''}</section>`;
   }
   const valid=st.sel.length&&nbJ<=8&&(!(m.teams&&o.teams)||teamsOK(st))&&(st.mode!=='killer'||nbJ>=2||st.dist);
-  return `<div class="top"><button class="icon" data-act="home" aria-label="Retour">${ICON.back}</button><h1 class="brand ell">${m.name}</h1></div>
+  return `<div class="top"><button class="icon" data-act="home" aria-label="Retour">${ICON.back}</button><h1 class="brand ell grow">${m.name}</h1><button class="btn sm" data-act="regles" data-k="${st.mode}">Règles</button></div>
   <div class="main">
+    <p class="jeu-desc">${m.desc}${ch?`<b class="mode-ch">${ch}</b>`:''}</p>
     <section class="card stack"><h2 class="sec">Réglages</h2>${opts}</section>
     <section class="card stack"><h2 class="sec">${st.dist?'Qui joue sur ce téléphone ?':'Joueurs (dans l’ordre de passage)'}</h2>
       ${list||'<p class="muted">Aucun profil pour le moment. Ajoute le premier joueur ci-dessous.</p>'}
@@ -2406,10 +2416,6 @@ const etatTournoi=t=>{
   const reste=t.matchs.filter(m=>m.g===null).length;
   return t.fini?'Gagné par '+joueurT(t,gagnantTournoi(t)).name:reste?plural(reste,'match')+' à jouer'+(t.format==='mixte'&&!t.matchs.some(m=>m.tour)?', puis le tableau':''):'';
 };
-function carteTournoi(){
-  const c=DB.tournois.filter(t=>!t.fini);
-  return `<button class="card mode" data-act="tournois"><span class="glyph g-tournoi">${COUPE}</span><span><b>Tournoi</b><span>Tableau ou poules, jusqu’à ${MAX_TOURNOI} joueurs, avec tirage au sort.</span>${c.length?`<span class="mode-ch">${c.length>1?c.length+' tournois en cours':'En cours · '+etatTournoi(c[0])}</span>`:''}</span></button>`;
-}
 const nomMode=t=>t.mode==='x01'?String(t.opts.start):'Cricket';
 function tournoisView(){
   return `<div class="top"><button class="icon" data-act="home" aria-label="Retour">${ICON.back}</button><h1 class="brand grow">Tournois</h1></div><div class="main">
@@ -3283,12 +3289,23 @@ function rejoindreView(){
       <div class="row2"><input type="text" id="qa-name" maxlength="20" placeholder="Nouveau joueur" autocomplete="off" aria-label="Nom du nouveau joueur"><button class="btn" data-act="quickadd">Ajouter</button></div></section></div>
   <button class="btn primary block" data-act="rejoindre">Rejoindre la partie</button>`;
 }
-function carteDistance(){
+const ICONE_DISTANCE='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="9" height="17" rx="2.4"/><rect x="20" y="8" width="9" height="17" rx="2.4"/><path d="M13.5 5.5a5 5 0 0 1 5 0M14.5 16.5h3"/></svg>';
+function carteSalon(){
   const s=DB.salon;
-  if(s)return `<section class="card resume stack"><h2 class="sec">Partie à distance</h2><div class="encours"><div><b>${s.hote?'Invitation '+s.code:'Partie '+s.code}</b><div class="muted small">${s.hote?s.joueurs.length>1?esc(s.joueurs.filter(p=>p.loin).map(p=>p.name).join(', '))+' t’attend pour commencer':'En attente de ton ami':'En attente du début'}</div></div>
+  return `<section class="card resume stack"><h2 class="sec">Partie à distance</h2><div class="encours"><div><b>${s.hote?'Invitation '+s.code:'Partie '+s.code}</b><div class="muted small">${s.hote?s.joueurs.length>1?esc(s.joueurs.filter(p=>p.loin).map(p=>p.name).join(', '))+' t’attend pour commencer':'En attente de ton ami':'En attente du début'}</div></div>
     <button class="btn primary block" data-act="salon">Ouvrir</button></div></section>`;
-  return `<section class="card stack distance"><div class="row2"><span class="glyph g-distance"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="9" height="17" rx="2.4"/><rect x="20" y="8" width="9" height="17" rx="2.4"/><path d="M13.5 5.5a5 5 0 0 1 5 0M14.5 16.5h3"/></svg></span><span class="grow"><b class="dist-t">À distance</b><span class="muted small">Chacun sa cible, le même score. Possible aussi depuis les réglages de chaque jeu.</span></span></div>
-    <div class="row2"><button class="btn green grow" data-act="dist-inviter">Inviter un ami</button><button class="btn grow" data-act="dist-code">J’ai un code</button></div></section>`;
+}
+function choisirDistance(){
+  const f=ouvrirFond(`<h2>Jouer à distance</h2><p class="muted" style="margin:0">Chacun sa cible, chacun son téléphone, le même score. Tu peux aussi l’activer dans les réglages de chaque jeu.</p>
+    <button class="btn green block" data-d="inviter">Inviter un ami</button><button class="btn block" data-d="code">J’ai un code</button>`,'Jouer à distance','distance');
+  f.addEventListener('click',e=>{
+    const b=e.target.closest('[data-d]');if(!b)return;
+    fermerFond(f);if(b.dataset.d==='code')ouvrirRejoindre();else inviterDistance();render();
+  });
+}
+function inviterDistance(){
+  const sel=DB.lastSel.filter(id=>player(id)).slice(0,1);
+  UI.setup={mode:'x01',opts:Object.assign({},DEF_OPTS.x01),sel:sel.length?sel:DB.players.length===1?[DB.players[0].id]:[],starts:{},dist:true};UI.screen='setup';
 }
 // Ligne d'état pendant la partie
 function etatDistance(g,S){
@@ -3987,8 +4004,7 @@ $app.addEventListener('click',e=>{
     case 'robot':UI.setup.robot=Number(el.dataset.n);render();break;
     case 'start':startGame();break;
     case 'dist':UI.setup.dist=!UI.setup.dist;if(UI.setup.dist){UI.setup.opts.teams=false;UI.setup.opts.handicap=false;}render();break;
-    case 'dist-inviter':{const sel=DB.lastSel.filter(id=>player(id)).slice(0,1);UI.setup={mode:'x01',opts:Object.assign({},DEF_OPTS.x01),sel:sel.length?sel:DB.players.length===1?[DB.players[0].id]:[],starts:{},dist:true};UI.screen='setup';render();break;}
-    case 'dist-code':ouvrirRejoindre();render();break;
+    case 'distance':choisirDistance();break;
     case 'rejoindre':rejoindre();break;
     case 'salon':UI.screen='salon';render();break;
     case 'salon-inviter':partagerInvitation();break;
