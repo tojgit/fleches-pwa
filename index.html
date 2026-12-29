@@ -63,7 +63,7 @@ img{max-width:100%}
 .compteur b{display:block;font:900 1.45rem/1.1 var(--f-display);font-variant-numeric:tabular-nums}.compteur span{color:var(--muted);font-size:.82rem;font-weight:600}
 .tro-fiche{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
 .tro-gros{width:170px;margin:4px 0}
-.tro-fiche.neuf .tro-gros{animation:troTombe .42s cubic-bezier(.5,0,.8,.6) both,troChoc .3s .42s ease-out}
+.tro-fiche.neuf .tro-gros{animation:troTombe .42s .18s cubic-bezier(.5,0,.8,.6) both,troChoc .3s .6s ease-out}
 @keyframes troTombe{from{transform:translateY(-55vh) rotate(-140deg)}}
 @keyframes troChoc{30%{scale:1.06 .9}65%{scale:.98 1.03}}
 .vitrine{display:flex;align-items:center;gap:14px;width:100%;text-align:left}
@@ -674,6 +674,26 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 @keyframes glisseD{from{transform:translateX(-35%);opacity:0}to{transform:none;opacity:1}}
 html,body{overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){#app.glisse-g>*,#app.glisse-d>*{animation:none}}
+/* Ouvertures et fermetures : les fenêtres montent du bas, les messages descendent du haut. Le voile change de couleur et non
+   d'opacité, sinon le verre de la fenêtre perd son flou pendant le mouvement. */
+.overlay{animation:voileIn .3s ease both}.overlay .sheet{animation:feuilleIn .38s cubic-bezier(.2,.9,.25,1) both}
+.overlay.haut .sheet{--loin:calc(-100% - 40px)}
+#app .overlay:not(.entre),#app .overlay:not(.entre) .sheet{animation:none}
+.overlay.part{pointer-events:none;animation:voileOut .24s ease both}.overlay.part .sheet{animation:feuilleOut .24s cubic-bezier(.5,0,.85,.5) both}
+.overlay.part .fleche-ios{display:none}
+@keyframes voileIn{from{background-color:transparent}}
+@keyframes voileOut{to{background-color:transparent}}
+@keyframes feuilleIn{from{transform:translateY(var(--loin,calc(100% + 40px)))}}
+@keyframes feuilleOut{to{transform:translateY(var(--loin,calc(100% + 40px)))}}
+.toast{animation:toastIn .32s cubic-bezier(.2,1.2,.4,1) both}.toast.part{animation:toastOut .2s ease-in both}
+@keyframes toastIn{from{translate:0 -28px;opacity:0}}
+@keyframes toastOut{to{translate:0 -20px;opacity:0}}
+.update{animation:majIn .36s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes majIn{from{translate:0 36px;opacity:0}}
+#app.fiche-g .main>:not(:first-child){animation:ongletG .26s cubic-bezier(.2,.8,.2,1) both}
+#app.fiche-d .main>:not(:first-child){animation:ongletD .26s cubic-bezier(.2,.8,.2,1) both}
+.fantome{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.overlay,.overlay .sheet,.toast,.update{animation:none!important}}
 /* 3.24 : textes lisibles, scores visibles sur petit téléphone */
 .btn.green,.key.bull,.tog[aria-pressed="true"] .sw,.guide-ios .n,.pick[aria-pressed="true"] .badge,.pad .seg button[aria-pressed="true"][data-m="2"]{background:var(--vert-f);color:#f4efe1}
 .tag.red,.pad .seg button[aria-pressed="true"][data-m="3"]{background:var(--rouge-f);color:#fff}
@@ -1013,7 +1033,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.34';
+const APP_VERSION='3.35';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1170,8 +1190,11 @@ let toastTimer=null;
 function toast(msg,ms){
   let t=document.getElementById('toast');
   if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);verrer();}
-  t.textContent=msg;t.hidden=false;
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},ms||2200);
+  t.textContent=msg;t.hidden=false;t.classList.remove('part');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{
+    if(calme()){t.hidden=true;return;}
+    t.classList.add('part');toastTimer=setTimeout(()=>{t.hidden=true;},200);
+  },ms||2200);
 }
 // Animation du gagnant : coupe qui surgit, rayons qui tournent, nom du gagnant et confettis. Un appui la ferme.
 function celebrer(noms,egalite){
@@ -1765,7 +1788,7 @@ function feterTrophees(neufs,apres){
   const f=ouvrirFond(`<div class="tro-fiche neuf"><h2 class="sec">${titre}</h2>${detailTrophee(t,defi?{t:Date.now(),qui:''}:DB.trophees[t[0]])}</div><button class="btn primary block" data-n="ok">${suite.length?'Suivant ('+suite.length+')':'Santé !'}</button>`,titre,'trophee',suivant);
   f.querySelector('[data-n=ok]').onclick=()=>{fermerFond(f);suivant();};
   buzz([40,60,90]);
-  setTimeout(()=>{const g=f.isConnected&&f.querySelector('.tro-gros');if(!g)return;const r=g.getBoundingClientRect();lancer(innerWidth+40,innerHeight*.75,r.left+r.width*.5,r.top+r.height*.26,{taille:104,angle:222,bull:true,tient:1500,couleur:'#c9a35a'});},420);
+  setTimeout(()=>{const g=f.isConnected&&f.querySelector('.tro-gros');if(!g)return;const r=g.getBoundingClientRect();lancer(innerWidth+40,innerHeight*.75,r.left+r.width*.5,r.top+r.height*.26,{taille:104,angle:222,bull:true,tient:1500,couleur:'#c9a35a'});},600);
 }
 
 /* ---------- Défi de la semaine ----------
@@ -1961,7 +1984,7 @@ function carteArdoise(){
 }
 function homeView(){
   const enCours=[DB.current,...DB.pauses].filter(Boolean);
-  let h=enCours.length?`<section class="card resume stack"><h2 class="sec">${enCours.length>1?'Parties en cours':'Partie en cours'}</h2>${enCours.map(g=>{
+  let h=enCours.length?`<section class="card resume stack" data-bloc="encours"><h2 class="sec">${enCours.length>1?'Parties en cours':'Partie en cours'}</h2>${enCours.map(g=>{
     const S=compute(g),k='abandon-'+g.id;
     return `<div class="encours"><div><b>${esc(modeName(g))}</b> <span class="muted">· ${esc(g.players.map(p=>p.name).join(', '))}</span><div class="muted small">${S.over?'Terminée, à enregistrer':esc(gameSub(g,S))+' · '+plural(g.darts.length,'saisie')}</div></div>
       <div class="row2"><button class="btn primary grow" data-act="resume" data-id="${g.id}">Reprendre</button>
@@ -2052,7 +2075,7 @@ function setupView(){
   <div class="main">
     <p class="jeu-desc">${m.desc}${ch?`<b class="mode-ch">${ch}</b>`:''}</p>
     <section class="card stack"><h2 class="sec">Réglages</h2>${opts}</section>
-    <section class="card stack"><h2 class="sec">${st.dist?'Qui joue sur ce téléphone ?':'Joueurs (dans l’ordre de passage)'}</h2>
+    <section class="card stack" data-bloc="joueurs"><h2 class="sec">${st.dist?'Qui joue sur ce téléphone ?':'Joueurs (dans l’ordre de passage)'}</h2>
       ${list||'<p class="muted">Aucun profil pour le moment. Ajoute le premier joueur ci-dessous.</p>'}
       <div class="row2"><input type="text" id="qa-name" maxlength="20" placeholder="Nouveau joueur" autocomplete="off" aria-label="Nom du nouveau joueur"><button class="btn" data-act="quickadd">Ajouter</button></div>
       ${st.sel.length>1?'<button class="btn" data-act="shuffle">Mélanger l’ordre</button>':''}
@@ -2821,9 +2844,77 @@ function glisserBulles(avant){
     if(couleur)b.animate([{color:couleur},{color:couleur,offset:.4},{offset:.7,color:getComputedStyle(b).color},{color:getComputedStyle(b).color}],{duration:420});
   });
 }
+/* Ce qui apparaît ou disparaît sans changer de page (« Nouveau joueur », équipes, robot, partie abandonnée…) se déplie et se
+   replie. Chaque bloc a un nom : on compare ceux d'avant et d'après le nouveau dessin. */
+const nomBloc=e=>{
+  const d=e.dataset;if(d.bloc)return d.bloc;if(e.id)return e.id;
+  if(d.act)return [d.act,d.k,d.id].join();
+  const t=e.querySelector(':scope>h2,:scope>.opt-label'),i=e.matches('.row2,.encours')&&e.querySelector('[data-id]');
+  return e.tagName+(t?t.textContent:e.classList[0]||'')+(i?i.dataset.id:'');
+};
+function releverBlocs(){
+  const blocs=new Map(),main=$app.querySelector('.main');
+  const voir=(p,cle)=>{
+    const vus={};
+    for(const e of p.children){
+      if(e.classList.contains('fantome'))continue;
+      const n=cle+'>'+nomBloc(e),k=n+'#'+(vus[n]=(vus[n]||0)+1);
+      blocs.set(k,{e,parent:cle,h:e.offsetHeight});
+      if(e.matches('section,.stack,#plist'))voir(e,k);
+    }
+  };
+  if(main){blocs.set('',{e:main});voir(main,'');}
+  return {blocs,togs:new Map([...$app.querySelectorAll('.tog')].map(t=>[nomBloc(t),{oui:t.getAttribute('aria-pressed'),fond:getComputedStyle(t.querySelector('.sw')).backgroundColor}]))};
+}
+function deplier(e,h,sens){
+  const s=getComputedStyle(e),ecart=parseFloat(getComputedStyle(e.parentElement).rowGap)||0;
+  const plein={height:h+'px',opacity:1,overflow:'clip',minHeight:0,paddingTop:s.paddingTop,paddingBottom:s.paddingBottom,marginTop:s.marginTop,marginBottom:s.marginBottom};
+  const vide={height:0,opacity:0,overflow:'clip',minHeight:0,paddingTop:0,paddingBottom:0,marginTop:0,marginBottom:-ecart+'px'};
+  return e.animate(sens>0?[vide,plein]:[plein,vide],{duration:sens>0?280:220,easing:'cubic-bezier(.3,.7,.2,1)',fill:sens>0?'none':'forwards'});
+}
+function animerBlocs(avant){
+  const A=avant.blocs,{blocs:B}=releverBlocs();
+  // Un bloc contenu dans un autre qui arrive ou qui part bouge avec lui
+  const seuls=(X,Y)=>[...X].filter(([k,b])=>k&&b.h&&!Y.has(k)&&Y.has(b.parent));
+  const partis=seuls(A,B),venus=seuls(B,A),foule=partis.length+venus.length>12;
+  if(foule)venus.forEach(([,b])=>b.e.animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'}));
+  else{
+    venus.forEach(([,b])=>deplier(b.e,b.h,1));
+    const cles=[...A.keys()];
+    partis.forEach(([k,b])=>{
+      const suite=cles.slice(cles.indexOf(k)+1).find(c=>A.get(c).parent===b.parent&&B.has(c)),e=b.e;
+      // L'ancien bloc reste le temps de se replier : il ne doit plus répondre à rien
+      e.classList.add('fantome');e.inert=true;e.setAttribute('aria-hidden','true');
+      [e,...e.querySelectorAll('*')].forEach(x=>{x.removeAttribute('id');delete x.dataset.act;});
+      B.get(b.parent).e.insertBefore(e,suite?B.get(suite).e:null);
+      finir(e,deplier(e,b.h,-1));
+    });
+  }
+  // Les interrupteurs glissent au lieu de sauter
+  $app.querySelectorAll('.tog').forEach(t=>{
+    const a=avant.togs.get(nomBloc(t)),oui=t.getAttribute('aria-pressed');if(!a||a.oui===oui)return;
+    const sw=t.querySelector('.sw'),o={duration:200,easing:'ease-out'};
+    sw.animate([{backgroundColor:a.fond},{}],o);
+    sw.animate([{transform:oui==='true'?'none':'translateX(18px)'},{}],{...o,pseudoElement:'::after'});
+  });
+}
+// Les « Voir les autres » et « Matchs » se déplient aussi
+{
+  const enCours=new WeakMap();
+  document.addEventListener('click',e=>{
+    const s=e.target.closest('summary'),d=s&&s.parentElement;if(!d||calme())return;
+    e.preventDefault();
+    const a=enCours.get(d),ferme=a?!a.ferme:d.open,h=d.offsetHeight;
+    if(a)a.anim.cancel();
+    d.open=!ferme;const but=d.offsetHeight;d.open=true;
+    const anim=d.animate([{height:h+'px',overflow:'clip'},{height:but+'px',overflow:'clip'}],{duration:260,easing:'cubic-bezier(.3,.7,.2,1)'});
+    enCours.set(d,{anim,ferme});
+    anim.finished.then(()=>{enCours.delete(d);if(ferme)d.open=false;}).catch(()=>{});
+  });
+}
 const verrer=()=>{if(tailles)document.querySelectorAll(VITRES).forEach(e=>tailles.observe(e));};
 if(document.fonts)document.fonts.ready.then(caler);
-let derniereVue=null,dernierEcran=null,dernierOnglet=null;
+let derniereVue=null,dernierEcran=null,dernierOnglet=null,derniereFiche='';
 function render(){
   const ecranAvant=dernierEcran;
   const m=$app.querySelector('.main'),gb=$app.querySelector('.gboard');
@@ -2848,23 +2939,34 @@ function render(){
     h=`<header class="top">${BRAND}<h1 class="brand">Fléchettes</h1></header><main class="main">${body}</main>${tabs()}`;
   }
   const bullesAvant=placesBulles();
+  const blocsAvant=memeVue&&UI.screen!=='game'&&!calme()?releverBlocs():null;
+  // Finish et fin de partie : ces fenêtres font partie de l'écran de jeu, redessiné à chaque saisie
+  const fenetreAvant=$app.querySelector('.overlay');
   $app.innerHTML=h;
+  const fenetre=$app.querySelector('.overlay');
+  if(fenetre&&!fenetreAvant)fenetre.classList.add('entre');
+  if(fenetreAvant&&!fenetre&&!calme()){document.body.append(fenetreAvant);fermerFond(fenetreAvant);}
   // Glissement : une page plus profonde arrive par la droite, le retour revient par la gauche
   dernierEcran=UI.screen;
   // La partie est plus « profonde » qu'une fiche, elle-même plus profonde que les onglets
-  const niveau=e=>e==null?0:e==='game'?2:1,ecart=niveau(UI.screen)-niveau(ecranAvant);
+  const niveau=e=>e==null?0:{game:2,tournoi:1.6,'tn-nouveau':1.5,salon:1.5,match:1.5}[e]||1,ecart=niveau(UI.screen)-niveau(ecranAvant);
   const ongletAvant=dernierOnglet;dernierOnglet=UI.tab;
-  $app.classList.remove('glisse-g','glisse-d','onglet-g','onglet-d');
+  const fiche=UI.screen==='player'?UI.playerId+'|'+UI.fiche:'',ficheAvant=derniereFiche;derniereFiche=fiche;
+  $app.classList.remove('glisse-g','glisse-d','onglet-g','onglet-d','fiche-g','fiche-d');
   if(ecart){
     void $app.offsetWidth;$app.classList.add(ecart>0?'glisse-g':'glisse-d');
   }else if(!UI.screen&&ongletAvant&&ongletAvant!==UI.tab){
     const o=['jouer','joueurs','historique','reglages'];
     void $app.offsetWidth;$app.classList.add(o.indexOf(UI.tab)>o.indexOf(ongletAvant)?'onglet-g':'onglet-d');
+  }else if(fiche&&ficheAvant&&ficheAvant!==fiche&&ficheAvant.split('|')[0]===UI.playerId){
+    const o=['profil','jeux','objectifs'];
+    void $app.offsetWidth;$app.classList.add(o.indexOf(UI.fiche)>o.indexOf(ficheAvant.split('|')[1])?'fiche-g':'fiche-d');
   }
   $app.classList.toggle('ingame',UI.screen==='game');
   $app.classList.toggle('wide',UI.screen!=='game');
   caler();verrer();
   const m2=$app.querySelector('.main'),g2=$app.querySelector('.gboard');
+  if(blocsAvant)animerBlocs(blocsAvant);
   if(m2)m2.scrollTop=sm;
   glisserBulles(bullesAvant);
   if(g2)g2.scrollTop=sg;
@@ -3728,7 +3830,11 @@ const POPUP_DELAI_JOURS=7;
 let installPrompt=null;
 const reporte=k=>{try{const t=+localStorage.getItem(k);return !!t&&Date.now()-t<POPUP_DELAI_JOURS*864e5;}catch(e){return false;}};
 const reporter=k=>{try{localStorage.setItem(k,String(Date.now()));}catch(e){}};
-const fermerFond=f=>{f.classList.remove('open');setTimeout(()=>f.remove(),200);};
+const fermerFond=f=>{
+  if(!f||f.classList.contains('part'))return;
+  f.classList.remove('open');f.classList.add('part');f.inert=true;delete f.dataset.k;
+  if(calme())f.remove();else setTimeout(()=>f.remove(),240);
+};
 const ouvrirFond=(html,label,key,siFond)=>{
   const f=document.createElement('div');f.className='overlay';f.dataset.k=key;
   f.innerHTML=`<div class="sheet" role="dialog" aria-label="${label}">${html}</div>`;
@@ -3794,7 +3900,7 @@ function fenetreCode(){
     <div class="row2"><button class="btn sm grow" data-c="renvoi">Renvoyer</button><button class="btn sm grow" data-c="autre" style="white-space:nowrap">Changer d’adresse</button></div>
     <button class="btn block" data-c="non">Plus tard</button>`,'Code de connexion','code');
   const champ=f.querySelector('#c-code'),note=f.querySelector('#c-note'),go=f.querySelector('#c-go');
-  champ.focus();
+  champ.focus({preventScroll:true});
   f.querySelector('form').addEventListener('submit',async ev=>{
     ev.preventDefault();
     if(go.disabled)return;
@@ -3859,7 +3965,7 @@ function showWelcome(){
 // force : demandé depuis Réglages ou depuis le hub, on ignore le délai et on explique quoi faire même sans invite du navigateur
 function afficherInstall(force){
   if(estInstallee())return;
-  if(!force&&(reporte('fleches-install-reporte')||document.querySelector('.overlay')))return;
+  if(!force&&(reporte('fleches-install-reporte')||document.querySelector('.overlay:not(.part)')))return;
   const iphone=!installPrompt&&estIphone();
   if(!installPrompt&&!iphone&&!force)return;
   const texte=installPrompt?'<p class="muted small" style="margin:0">Ajoute l’appli sur l’écran d’accueil pour l’ouvrir en un geste, même hors connexion.</p>'
@@ -3876,7 +3982,7 @@ function afficherInstall(force){
   });
 }
 // Venu du hub : on attend quelques secondes l'invite du navigateur, puis on ouvre la fenêtre d'installation
-if(DEMANDE_INSTALL){let attente=0;const essai=()=>{if(estInstallee())return;if(installPrompt||estIphone()||attente>=5000){const o=document.querySelector('.overlay');if(o)fermerFond(o);afficherInstall(true);return;}attente+=250;setTimeout(essai,250);};setTimeout(essai,400);}
+if(DEMANDE_INSTALL){let attente=0;const essai=()=>{if(estInstallee())return;if(installPrompt||estIphone()||attente>=5000){fermerFond(document.querySelector('.overlay:not(.part)'));afficherInstall(true);return;}attente+=250;setTimeout(essai,250);};setTimeout(essai,400);}
 function proposerInstall(){
   // attend que la fenêtre de connexion soit fermée
   if(document.querySelector('.overlay[data-k=welcome]')){setTimeout(proposerInstall,3000);return;}
@@ -3918,7 +4024,7 @@ function marquerHomonymes(){
 }
 // À l'arrivée d'un ami homonyme : demander si c'est la même personne
 function proposerHomonymes(){
-  if(UI.screen==='game'||document.querySelector('.overlay'))return;
+  if(UI.screen==='game'||document.querySelector('.overlay:not(.part)'))return;
   const vus=(DB.settings.homonymes||[]).slice();
   const h=homonymes().find(({q,x})=>!q.moi&&!q.lien&&!DB.players.some(y=>!y.ext&&String(y.lien||'')===x.id)&&!vus.includes(q.id+'|'+x.id));
   if(!h)return;
