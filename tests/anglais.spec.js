@@ -16,11 +16,11 @@ test('anglais : le traducteur ne touche qu’aux textes affichés', () => {
   expect(js("plural(n,'partie');envoyer({t:'partie'});if(m==='partie')y")).toBe("plural(n,`game`);envoyer({t:'partie'});if(m==='partie')y");
   expect(js("h='<b title=\"Réussi !\">Réussi !</b>'")).toBe('h=`<b title="Done!">Done!</b>`');
   expect(js("function f(){return a+' sur '+b}function g(){return a+' sur '+b}")).toContain("function g(){return a+' sur '+b}");
-  js("z='Pas prévu'");
-  expect([...t.manquants.keys()]).toEqual(['Pas prévu']);
+  js("z='Pas prévu';z='contre '+nom");
+  expect([...t.manquants.keys()]).toEqual(['{0} sur {1}', 'Pas prévu', 'contre {0}']);
 });
 
-const FRANCAIS = /[éèêàçùœ«»]|\b(les?|la|du|des|une?|et|ou|sur|pour|avec|dans|par|ton|tes|ta|partie|manche|joueurs?|cible|fl\.|coups?|victoires?|moy|vies?|triple|jeu)\b| [:!?](\s|$)/i;
+const FRANCAIS = /[éèêàçùœ«»]|\b(les?|la|du|des|une?|et|ou|sur|pour|avec|dans|par|ton|tes|ta|partie|manche|joueurs?|cible|fl\.|coups?|victoires?|moy|vies?|triple|jeu|contre)\b| [:!?](\s|$)/i;
 // Tout ce qui se lit ou s'entend sur l'écran
 const lire = page =>
   page.evaluate(() => {
@@ -83,6 +83,13 @@ test.describe('anglais : à l’écran', () => {
       DB.tournois.unshift(t); UI.tournoiId = t.id; UI.screen = 'tournoi'; render();
     }, format);
     await va('tournoi-fini', () => { const t = DB.tournois[0]; let m; while ((m = t.matchs.find(jouable))) resultatMatch(t, m, m.a, [2, 1]); render(); });
+    for (const i of [0, 1, 2]) {
+      await va('titre-' + i, i => {
+        const t = DB.tournois[i]; let m; while ((m = t.matchs.find(jouable))) resultatMatch(t, m, m.a, [2, 1]);
+        document.querySelectorAll('.sacre').forEach(x => x.remove()); UI.tournoiId = t.id; UI.screen = 'tournoi'; render(); sacrer(t);
+      }, i);
+      await page.evaluate(() => document.querySelectorAll('.sacre').forEach(x => x.remove()));
+    }
     await va('tournoi-nouveau', () => { UI.screen = 'tournois'; render(); document.querySelector('[data-act=tn-nouveau]').click(); });
     await va('installer', () => { UI.screen = null; render(); afficherInstall(); });
     await page.evaluate(() => document.querySelectorAll('.overlay').forEach(x => x.remove()));

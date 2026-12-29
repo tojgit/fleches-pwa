@@ -82,10 +82,12 @@ function creer(textes, ignores = [], mots = {}) {
       const [, av, coeur, ap] = m.texte.match(/^(\s*)([\s\S]*?)(\s*)$/),
         ordre = [],
         cle = coeur.replace(TROU, (_, i) => '{' + (ordre.push(+i) - 1) + '}').replace(/\s*\n\s*/g, ' ');
-      const visible = m.attribut || m.balises || sur ? lettres(coeur) : phrase(coeur);
-      if (!coeur || ignore.has(cle)) return { suite: m.texte };
+      // Un mot collé à une espace ('contre '+nom) complète presque toujours une phrase affichée
+      const colle = /^(\{\d\} )*[a-zà-ÿ’']+( \{\d\})*$/.test(cle) && (av || ap || cle.includes(' '));
+      const visible = m.attribut || m.balises || sur ? lettres(coeur) : colle || phrase(coeur);
       const mot = sur || !mots[lieu] ? undefined : mots[lieu][cle];
       if (mot !== undefined) motsVus.add(lieu + ' : ' + cle);
+      if (!coeur || (mot === undefined && ignore.has(cle))) return { suite: m.texte };
       if (!visible && mot === undefined) {
         if (lettres(coeur) || /[À-ÿ»«]| [:!?%]/.test(coeur.replace(TROU, 'x'))) douteux.set(cle, (douteux.get(cle) || new Set()).add(lieu));
         return { suite: m.texte };

@@ -1050,7 +1050,15 @@
   "Nouveau record !": "New record!",
   "Fléchettes, version {0}{1}": "Darts Scorer, version {0}{1}",
   "Quart de finale": "Quarter-final",
-  "Huitième de finale": "Round of 16"
+  "Huitième de finale": "Round of 16",
+  "Revoir la remise du titre": "Replay the trophy ceremony",
+  "Deuxième": "Second",
+  "Première place": "First place",
+  "Matchs gagnés": "Matches won",
+  "Continuer": "Continue",
+  "contre {0}": "vs {0}",
+  "Son parcours": "Road to the title",
+  "{0} remporte le tournoi !": "{0} wins the tournament!"
  },
  "mots": {
   "": {
@@ -1197,6 +1205,13 @@
   }
  },
  "ignores": [
+  "fonce",
+  "repos",
+  "cr",
+  "on",
+  "simple",
+  "triple",
+  "fete sacre",
   "(display-mode: standalone)",
   "(prefers-color-scheme: dark)",
   "(prefers-reduced-motion: reduce)",
