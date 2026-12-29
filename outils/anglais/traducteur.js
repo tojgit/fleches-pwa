@@ -16,6 +16,7 @@ const phrase = s => {
   const t = s.replace(TROU, ' ').trim();
   if (!lettres(t)) return false;
   if (/^(https?:|\.{0,2}\/|[#.\[@]|data:|--|rgba?\(|M[\d-])/.test(t) || /[{}]|=>|;\s*$|:\s*(var|calc)\(/.test(t)) return false;
+  if (/^[\w.#:>-]+(,[\w.#:>-]+)+$/.test(t) && /[.#]/.test(t)) return false; // liste de sélecteurs CSS
   return /[À-ÿœŒ’«»…]/.test(t) || /^[A-Z][a-z]+/.test(t) || /[a-z]{2,}[ ,.!?:]+[a-z]{2,}/i.test(t);
 };
 
