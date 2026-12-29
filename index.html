@@ -811,6 +811,8 @@ h2.sec{font-size:.84rem;letter-spacing:.12em}.tab{font-size:.8rem}
 <div id="vols" aria-hidden="true"></div>
 <div id="modal"></div>
 <script>
+// Une seule source pour les deux langues : la version anglaise est fabriquée par outils/anglais (voir son LISEZMOI.md)
+const EN=document.documentElement.lang==='en',LOCALE=!EN?'fr-FR':/^en\b/i.test(navigator.language)?navigator.language:'en-GB';
 /*ENGINE*/
 const DARTS=[];
 for(let n=1;n<=20;n++)for(let m=1;m<=3;m++)DARTS.push({n,m});
@@ -1077,7 +1079,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.37';
+const APP_VERSION='3.37.1';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1283,9 +1285,10 @@ const initial=n=>(n.trim()[0]||'?').toUpperCase();
 // Initiale claire sur les couleurs foncées, foncée sur les autres
 const fonce=c=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return false;const l=[16,8,0].map(d=>(parseInt(m[1],16)>>d&255)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*l[0]+.7152*l[1]+.0722*l[2]<.18;};
 const avatar=(p,cls='')=>`<span class="avatar ${cls}${fonce(p.color)?' fonce':''}" style="--pc:${esc(p.color)}">${esc(initial(p.name))}</span>`;
-const fmt=(x,d=1)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmt=(x,d=1)=>x.toLocaleString(LOCALE,{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
-const plural=(n,w)=>n+' '+w+(n>1?'s':'');
+const plusieurs=n=>EN?n!==1:n>1;
+const plural=(n,w)=>{const [un,des=un+'s']=w.split('|');return n+' '+(plusieurs(n)?des:un);};
 function modeName(g){return g.mode==='x01'?String(g.opts.start):MODES[g.mode]?MODES[g.mode].name:g.mode;}
 function matchLabel(o){
   const L=o.legs||1,ST=o.sets||1;
@@ -1328,8 +1331,8 @@ function gameSub(g,S){
   else if(g.mode==='cricket'&&varianteCricket(o))parts.push(varianteCricket(o));
   return parts.join(' · ');
 }
-const dateFmt=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' · '+new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-const dateShort=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+const dateFmt=t=>new Date(t).toLocaleDateString(LOCALE,{weekday:'short',day:'numeric',month:'short'})+' · '+new Date(t).toLocaleTimeString(LOCALE,{hour:'2-digit',minute:'2-digit'});
+const dateShort=t=>new Date(t).toLocaleDateString(LOCALE,{day:'numeric',month:'short'});
 function sideName(g,s){return sidesOf(g)[s].map(i=>g.players[i].name).join(' & ');}
 function sideColor(g,s){return g.players[sidesOf(g)[s][0]].color;}
 function winnerIds(g,S){return S.winners.flatMap(s=>sidesOf(g)[s].map(i=>g.players[i].id));}
@@ -1353,8 +1356,8 @@ function say(text){
   try{
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(text);
-    u.lang='fr-FR';u.rate=1.02;
-    const v=speechSynthesis.getVoices().find(x=>/^fr(-|_|$)/i.test(x.lang));
+    u.lang=LOCALE;u.rate=1.02;
+    const voix=speechSynthesis.getVoices(),v=EN&&voix.find(x=>x.lang.replace('_','-')===LOCALE)||voix.find(x=>(EN?/^en(-|_|$)/i:/^fr(-|_|$)/i).test(x.lang));
     if(v)u.voice=v;
     pauseEcoute(text,u);
     speechSynthesis.speak(u);
@@ -1720,7 +1723,7 @@ function badgeSet(pid){return new Set(Object.keys(statsFor(pid).badges));}
    Communs à tout le téléphone, toutes parties et tous joueurs confondus (les parties des amis n'y comptent pas).
    DB.trophees garde ce qui est gagné, {id:{t:date,qui:nom}} : supprimer une partie n'en retire aucun. */
 const FAMILLES=[['exploit','Exploits','Les coups durs, par n’importe quel joueur'],['cumul','Au compteur','Toutes les parties du téléphone additionnées'],['pub','Soirées','L’assiduité au comptoir'],['secret','Secrets','À découvrir en jouant']];
-const nb=n=>n.toLocaleString('fr-FR');
+const nb=n=>n.toLocaleString(LOCALE);
 // [id, famille, sigle, nom, comment l'obtenir, couleur, cumul suivi, seuil]
 const TROPHEES=[
   ['t180','exploit','180','Le maximum','Marquer 180 en une volée','x01'],
@@ -1753,7 +1756,7 @@ const TROPHEES=[
   ['folie','secret','D1','La maison des fous','Finir une manche sur le double 1','killer'],
   ['minuit','secret','00 h','Dernière tournée','Terminer une partie entre minuit et 5 h','shanghai'],
 ];
-function fmtK(n){return (n/1000).toLocaleString('fr-FR')+'K';}
+function fmtK(n){return (n/1000).toLocaleString(LOCALE)+'K';}
 // Rejoue toutes les parties dans l'ordre : dates d'obtention et compteurs
 function bilanTrophees(){
   const dates={},C={points:0,fleches:0,max:0,bulls:0,parties:0,jour:0,jeux:0,semaines:0,defis:Object.keys(DB.defis).length};
@@ -1827,7 +1830,7 @@ function tropheesView(){
   majTrophees();
   const {C}=bilanTrophees(),T=DB.trophees,eus=TROPHEES.filter(([id])=>T[id]).length;
   let h=`<div class="top"><button class="icon" data-act="home" aria-label="Retour">${ICON.back}</button><h1 class="brand grow">Trophées</h1><b class="muted">${eus} / ${TROPHEES.length}</b></div><div class="main">`;
-  h+=`<section class="card compteur"><div><b>${nb(C.points)}</b><span>points</span></div><div><b>${nb(C.fleches)}</b><span>fléchettes</span></div><div><b>${nb(C.parties)}</b><span>${C.parties>1?'parties':'partie'}</span></div></section>`;
+  h+=`<section class="card compteur"><div><b>${nb(C.points)}</b><span>points</span></div><div><b>${nb(C.fleches)}</b><span>fléchettes</span></div><div><b>${nb(C.parties)}</b><span>${plusieurs(C.parties)?'parties':'partie'}</span></div></section>`;
   for(const [f,titre,sous] of FAMILLES){
     const l=TROPHEES.filter(t=>t[1]===f);
     h+=`<section class="card stack"><div><h2 class="sec">${titre} · ${l.filter(([id])=>T[id]).length}/${l.length}</h2><p class="muted small" style="margin:4px 0 0">${sous}</p></div><div class="bocks">`
@@ -2343,8 +2346,8 @@ function settingsView(){
     ${(UI.liens||[]).length?(UI.liens||[]).map(l=>`<div class="row2"><span class="grow small">${esc(l.label)}</span><button class="btn sm" data-act="delier" data-id="${esc(l.uid)}">Retirer</button></div>`).join(''):'<p class="muted small">Aucun compte lié.</p>'}`:''}
   </section>
   ${estInstallee()?'':`<section class="card stack"><h2 class="sec">Installer l’appli</h2><p class="muted small">Ajoute l’appli à l’écran d’accueil : elle s’ouvre comme une application et marche hors connexion.</p><button class="btn green block" data-act="installer">Installer l’appli</button></section>`}
-  <a class="card prow" href="https://tiroirdeshabitudes.com/carnet/?appli=flechettes" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="grow"><b>Le Carnet</b><span class="pmeta" style="display:block">Règles du 501, finishs et conseils</span></span><span aria-hidden="true">›</span></a>
-  ${TIROIR}<p class="muted small" style="text-align:center">Fléchettes, version ${APP_VERSION} · <a href="https://tiroirdeshabitudes.com/applis/flechettes/" target="_blank" rel="noopener" style="color:inherit">Présentation de l’appli</a></p>`;
+  ${EN?'':`<a class="card prow" href="https://tiroirdeshabitudes.com/carnet/?appli=flechettes" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="grow"><b>Le Carnet</b><span class="pmeta" style="display:block">Règles du 501, finishs et conseils</span></span><span aria-hidden="true">›</span></a>`}
+  ${TIROIR}<p class="muted small" style="text-align:center">Fléchettes, version ${APP_VERSION}${EN?'':` · <a href="https://tiroirdeshabitudes.com/applis/flechettes/" target="_blank" rel="noopener" style="color:inherit">Présentation de l’appli</a>`}</p>`;
 }
 function turnText(t){return t.darts.map(d=>isVisit(d)?'volée '+d.v:lab(d)).join(' ');}
 function matchView(){
@@ -2445,7 +2448,7 @@ async function partagerAffiche(d){
     setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast('Image enregistrée');
   }catch(e){if(e.name!=='AbortError')toast('Partage impossible sur ce téléphone');}
 }
-const jourLong=t=>new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+const jourLong=t=>new Date(t).toLocaleDateString(LOCALE,{day:'numeric',month:'long',year:'numeric'});
 function donneesPartie(m){
   const S=cmp(m),seul=S.sides.length===1,noms=S.winners.map(s=>sideName(m,s));
   return {titre:modeName(m),sous:[jourLong(m.date),modeDetail(m)].filter(Boolean).join(' · '),etiquette:seul?'PARTIE TERMINÉE':noms.length>1?'ÉGALITÉ':'VICTOIRE DE',gagnant:noms.join(' & '),
@@ -2461,7 +2464,7 @@ const FORMATS={ko:['Tableau','Élimination directe : qui perd sort.',2],poule:['
 const MAX_TOURNOI=16,MAX_POULE=8;
 const tournoi=id=>DB.tournois.find(t=>t.id===id);
 const nomTour=n=>({2:'Finale',4:'Demi-finales',8:'Quarts de finale',16:'Huitièmes de finale'})[n];
-const nomEtape=(t,m)=>m.tour?(m.tour===2?'Finale':nomTour(m.tour).replace(/s de finale/,' de finale').replace('Demi-finales','Demi-finale')):t.poules.length>1?'Poule '+'ABCD'[m.poule]:'Poule';
+const nomEtape=(t,m)=>m.tour?(m.tour===2?'Finale':({4:'Demi-finale',8:'Quart de finale',16:'Huitième de finale'})[m.tour]):t.poules.length>1?'Poule '+'ABCD'[m.poule]:'Poule';
 // Places d'un tableau : les premiers de la liste sont le plus loin possible les uns des autres, et reçoivent les tours gratuits
 function places(taille){let l=[1];while(l.length<taille){const n=l.length*2+1;l=l.flatMap(x=>[x,n-x]);}return l;}
 function poserTableau(t,qui){
@@ -2668,7 +2671,7 @@ function partagerTournoi(){
   const f=t.matchs.find(m=>m.tour===2),fin=f?(f.a===g?f.b:f.a):null;
   V.sort((a,b)=>(b.j===g)-(a.j===g)||(b.j===fin)-(a.j===fin)||b.v-a.v||a.m-b.m);
   partagerAffiche({titre:'Tournoi',sous:[jourLong(t.fini),nomMode(t),plural(t.joueurs.length,'joueur')].join(' · '),etiquette:'VAINQUEUR',gagnant:joueurT(t,g).name,
-    lignes:V.map(l=>({nom:joueurT(t,l.j).name,ligne:(l.j===g?'Vainqueur · ':l.j===fin?'Finaliste · ':'')+l.v+(l.v>1?' victoires':' victoire'),couleur:joueurT(t,l.j).color}))});
+    lignes:V.map(l=>({nom:joueurT(t,l.j).name,ligne:(l.j===g?'Vainqueur · ':l.j===fin?'Finaliste · ':'')+plural(l.v,'victoire'),couleur:joueurT(t,l.j).color}))});
 }
 
 /* ---------- Ecran de partie ---------- */
@@ -3680,6 +3683,21 @@ function etatDistance(g,S){
 const RECO=window.SpeechRecognition||window.webkitSpeechRecognition;
 const voixPossible=()=>!!RECO&&!estIos();
 const MOTS_N={zero:0,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,vingts:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100};
+// L'anglais dit aussi « one eighty » pour 180
+const MOTS_EN={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fourty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+function nombresEn(mots){
+  const r=[];let i=0;
+  const v=k=>MOTS_EN[mots[k]];
+  const petit=()=>{const n=v(i++);return n>=20&&v(i)>=1&&v(i)<=9?n+v(i++):n;};
+  while(i<mots.length){
+    if(/^\d+$/.test(mots[i])){r.push(Number(mots[i++]));continue;}
+    const cent=mots[i]==='hundred'?1:v(i)===1&&mots[i+1]==='hundred'?2:0;
+    if(cent){i+=cent;const et=mots[i]==='and'?1:0;if(v(i+et)>=1){i+=et;r.push(100+petit());}else r.push(100);continue;}
+    if(v(i)===1&&v(i+1)>=40){i++;r.push(100+petit());continue;}
+    if(v(i)===undefined)r.push(mots[i++]);else r.push(petit());
+  }
+  return r;
+}
 // « cent quatre vingts » → 180. Un nombre s'arrête quand le mot suivant ne peut plus le prolonger.
 function nombresFr(mots){
   const r=[];let i=0;
@@ -3702,23 +3720,28 @@ function nombresFr(mots){
   }
   return r;
 }
-const VOIX_VIDE=new Set([',','de','du','le','la','les','et','puis','alors','euh','voila','point','points','fleche','fleches','flechette','flechettes','une','dans']);
+const nombresDits=mots=>EN?nombresEn(mots):nombresFr(mots);
+const VOIX=EN?{annule:/^(undo|cancel|delete|remove)$/,total:/^(total|visit)$/,ratees:/^(miss|misses|missed)$/,rate:/^(miss|misses|missed|outside|nothing)$/,simple:/^(simple|single|singles)$/,double:/^(double|doubles)$/,triple:/^(triple|triples|treble|trebles|trouble)$/,bull:/^(bull|bulls|centre)$/,touche:/^(hit|hits|inside)$/}
+  :{annule:/^(annule|annuler|annulee|annulez|efface|effacer)$/,total:/^(total|volee)$/,ratees:/^(rate|rates|ratee|ratees|dehors)$/,rate:/^(rate|rates|ratee|ratees|dehors|rien)$/,simple:/^(simple|simples)$/,double:/^(double|doubles)$/,triple:/^(triple|triples)$/,bull:/^(bull|bulle|boule|bul|boul|bulls|centre)$/,touche:/^(touche|touchee|touches|dedans)$/};
+// « bullseye » vaut 50, « outer bull » 25, « double top » le double 20
+const anglicismes=t=>!EN?t:t.replace(/\b(bull[’']?s? ?eyes?|inner bull)\b/g,'centre').replace(/\bouter bull\b/g,'bull').replace(/\b(single|treble|triple) top\b/g,'$1 20').replace(/\b(double )?tops?\b/g,'double 20').replace(/\bno score\b/g,'total 0');
+const VOIX_VIDE=new Set(EN?[',','and','then','the','a','an','um','uh','point','points','dart','darts','on','in','of','scored']:[',','de','du','le','la','les','et','puis','alors','euh','voila','point','points','fleche','fleches','flechette','flechettes','une','dans']);
 // Phrase entendue → {annuler}, {total} ou {darts}. null si un seul mot n'est pas compris : une conversation ne marque pas de points.
 function lireVoix(texte,ctx){
-  const mots=String(texte).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b([sdt])\s?(\d{1,2})\b/g,(_,l,n)=>({s:'simple ',d:'double ',t:'triple '})[l]+n).replace(/[,;]/g,' , ').replace(/[^a-z0-9,]+/g,' ').trim().split(' ').filter(Boolean);
+  const mots=anglicismes(String(texte).toLowerCase()).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b([sdt])\s?(\d{1,2})\b/g,(_,l,n)=>({s:'simple ',d:'double ',t:'triple '})[l]+n).replace(/[,;]/g,' , ').replace(/[^a-z0-9,]+/g,' ').trim().split(' ').filter(Boolean);
   if(!mots.length)return null;
-  if(/^(annule|annuler|annulee|annulez|efface|effacer)$/.test(mots[0])&&mots.length<4)return {annuler:true};
-  const l=nombresFr(mots),darts=[];let m=0,total=false,fois=0;
+  if(VOIX.annule.test(mots[0])&&mots.length<4)return {annuler:true};
+  const l=nombresDits(mots),darts=[];let m=0,total=false,fois=0;
   const nombres=l.filter(x=>typeof x==='number');
   // Un total de volée : « cent quarante », « total 15 »
-  if(ctx.volee&&nombres.length===1&&l.every(x=>typeof x==='number'||/^(total|volee)$/.test(x)||VOIX_VIDE.has(x))){
-    total=l.some(x=>/^(total|volee)$/.test(x));
+  if(ctx.volee&&nombres.length===1&&l.every(x=>typeof x==='number'||VOIX.total.test(x)||VOIX_VIDE.has(x))){
+    total=l.some(x=>VOIX.total.test(x));
     if(total||nombres[0]>20&&nombres[0]!==25)return nombres[0]<=180?{total:nombres[0]}:null;
   }
   for(let i=0;i<l.length;i++){
     const x=l[i];
     if(typeof x==='number'){
-      if(!m&&x>=1&&x<=3&&/^(rate|rates|ratee|ratees|dehors)$/.test(l[i+1]||'')){fois=x;continue;}
+      if(!m&&x>=1&&x<=3&&VOIX.ratees.test(l[i+1]||'')){fois=x;continue;}
       const mm=m||1;
       if(x===0)darts.push({n:0,m:1});
       else if(x<=20)darts.push({n:x,m:mm});
@@ -3728,15 +3751,15 @@ function lireVoix(texte,ctx){
       else if(x<30&&l.length>1)darts.push({n:20,m:mm},{n:x-20,m:1});
       else return null;
       m=0;
-    }else if(/^(simple|simples)$/.test(x))m=1;
-    else if(/^(double|doubles)$/.test(x))m=2;
-    else if(/^(triple|triples)$/.test(x))m=3;
-    else if(/^(bull|bulle|boule|bul|boul|bulls|centre)$/.test(x)){
+    }else if(VOIX.simple.test(x))m=1;
+    else if(VOIX.double.test(x))m=2;
+    else if(VOIX.triple.test(x))m=3;
+    else if(VOIX.bull.test(x)){
       if(l[i+1]===50){darts.push({n:25,m:2});i++;}
       else{if(l[i+1]===25)i++;darts.push({n:25,m:m===2||x==='centre'?2:1});}
       m=0;
-    }else if(/^(rate|rates|ratee|ratees|dehors|rien)$/.test(x)){for(let k=0;k<(fois||1);k++)darts.push({n:0,m:1});fois=0;m=0;}
-    else if(ctx.cible&&/^(touche|touchee|touches|dedans)$/.test(x)){darts.push({n:ctx.cible.n,m:m||ctx.cible.m});m=0;}
+    }else if(VOIX.rate.test(x)){for(let k=0;k<(fois||1);k++)darts.push({n:0,m:1});fois=0;m=0;}
+    else if(ctx.cible&&VOIX.touche.test(x)){darts.push({n:ctx.cible.n,m:m||ctx.cible.m});m=0;}
     else if(!VOIX_VIDE.has(x))return null;
   }
   // « double » tout court, dans les jeux qui imposent le numéro
@@ -3754,7 +3777,7 @@ function relancerEcoute(){
   const g=DB.current;
   if(UI.screen!=='game'||document.hidden||!g){ecouter(false);return;}
   if(horsSaisie(g,compute(g)))return; // reprise au prochain affichage, quand c'est à ce téléphone de noter
-  const r=m.reco=new RECO();r.lang='fr-FR';r.continuous=false;r.interimResults=false;r.maxAlternatives=4;
+  const r=m.reco=new RECO();r.lang=LOCALE;r.continuous=false;r.interimResults=false;r.maxAlternatives=4;
   r.onresult=e=>{if(micro===m&&!m.parle){m.dernier=Date.now();entendu(Array.from(e.results[e.results.length-1]).map(a=>a.transcript));}};
   r.onerror=e=>{
     if(micro!==m)return;
@@ -3780,7 +3803,7 @@ function entendu(phrases){
   let S=compute(g);if(S.over||horsSaisie(g,S))return;
   const c=['secteur','bobs','golf'].includes(g.mode)?ciblePad(g,S):null;
   const ctx={volee:VOLEE_OK.includes(g.mode)&&!S.turn.length,cible:c?{n:c.n,m:c.t[0][0]}:null};
-  if(UI.askDarts){const n=nombresFr(phrases[0].toLowerCase().split(/\W+/).filter(Boolean)).find(x=>[1,2,3].includes(x));if(n&&hint(S.sd[S.cur].rem,n,outDe(g.opts))){const v=UI.askDarts;UI.askDarts=null;UI.visit='';pushEntry({v,k:n});}return;}
+  if(UI.askDarts){const n=nombresDits(phrases[0].toLowerCase().split(/\W+/).filter(Boolean)).find(x=>[1,2,3].includes(x));if(n&&hint(S.sd[S.cur].rem,n,outDe(g.opts))){const v=UI.askDarts;UI.askDarts=null;UI.visit='';pushEntry({v,k:n});}return;}
   let r=null;for(const t of phrases)if((r=lireVoix(t,ctx)))break;
   if(!r){toast('Pas compris : « '+String(phrases[0]).trim().slice(0,40)+' »',2500);return;}
   if(r.annuler){undo();toast('Dernière saisie annulée');return;}

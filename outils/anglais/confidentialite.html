@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- D’après la version française du 24 décembre 2026 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Privacy policy · Darts Scorer</title>
+<style>
+:root{color-scheme:light dark;--fond:#f8f6f0;--txt:#141615;--mut:#686c68;--lien:#1f4d36}
+@media (prefers-color-scheme:dark){:root{--fond:#0e1311;--txt:#f2eee4;--mut:#9aa39d;--lien:#6cc496}}
+body{margin:0;background:var(--fond);color:var(--txt);font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 18px 60px}
+h1{font-size:26px;line-height:1.2;margin:8px 0 4px} h2{font-size:19px;margin:28px 0 8px} a{color:var(--lien)}
+.retour{display:inline-flex;align-items:center;min-height:44px;font-weight:700} .petit{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<a class="retour" id="retour" href="./">‹ Back to the app</a>
+<h1>Privacy policy</h1>
+<p class="petit">“Darts Scorer” app. Last updated: 24 December 2026.</p>
+
+<h2>1. Who is responsible</h2>
+<p>The app is published by <strong>Thomas</strong>. For any question about your data, write to <strong>contact@tiroirdeshabitudes.com</strong>.</p>
+
+<h2>2. What data is stored</h2>
+<p>The app works without an account. In that case, everything stays on your device. If you choose to sign in, it stores online:</p>
+<ul>
+<li><strong>Your email address</strong>, used only to sign you in with a code or a link, without a password.</li>
+<li><strong>Your players</strong>: their name and colour.</li>
+<li><strong>Your games</strong>: the date, the game, the players, the darts scored and the result.</li>
+<li><strong>Your friend links</strong> with other accounts, your friend code and whether you share your history.</li>
+</ul>
+<p>The players you add are just names: a first name or a nickname is enough. Ask people before you record their games.</p>
+<p>The app uses no advertising, no tracking tools and no audience analytics.</p>
+
+<h2>3. What your friends see</h2>
+<p>A friend is an account you have given your code to, or whose code you have entered. They see your player name, your colour, your basic statistics, and the games their profile played with you. They see the rest of your profile’s games only if you turn on history sharing in Settings. Removing a friend ends this access.</p>
+
+<h2>4. Why, and on what basis</h2>
+<p>This data is used only to provide the service: finding your games on all your devices and sharing them with your friends. The processing is based on your consent, which you give by asking to sign in.</p>
+
+<h2>5. Where the data is stored</h2>
+<p>Account data is hosted by <strong>Supabase</strong> in the Europe region (Ireland). This provider also sends the sign-in emails. The app is published on GitHub Pages: like any web host, GitHub receives your device’s IP address when you open the app.</p>
+<p>The fonts and the sign-in library come with the app: no other service is contacted to display it.</p>
+<p><strong>Online games.</strong> When you play with a friend on another phone, the players’ names and colours and the darts scored go through Supabase, which passes them on straight away without storing them. Anyone who has the game code can follow the game: only give it to your friends. No account is needed.</p>
+<p><strong>Score by voice.</strong> This option is off by default. If you turn it on and tap the microphone, your browser recognises what is said. Depending on the browser, the sound is sent to its own speech service, Google’s for Chrome. The app only receives the text and does not store it.</p>
+
+<h2>6. How long it is kept</h2>
+<p>Your data is kept for as long as your account exists. As soon as you delete the account, the data is erased.</p>
+
+<h2>7. Deleting your account</h2>
+<p>In the app: Settings, then “Delete my account”. Deletion is permanent. The account is shared by the apps from The Little Drawer and Tiroir des Habitudes: deleting it also erases what <strong>Bodyweight Workouts and Game Scores</strong> saved online. Games kept on your device are not affected.</p>
+
+<h2>8. Your rights</h2>
+<p>You have the right to access, correct, erase, restrict and transfer your data. You can exercise these rights by writing to <strong>contact@tiroirdeshabitudes.com</strong>. You can also lodge a complaint with your local data protection authority or with the French one, the CNIL (<a href="https://www.cnil.fr/en">cnil.fr</a>).</p>
+
+<h2>9. Children</h2>
+<p>The account is not intended for children under 13, and the app does not knowingly collect data about them.</p>
+
+<h2>10. Changes</h2>
+<p>This policy may change. The date at the top of the page shows the latest update.</p>
+</main>
+<script>
+// Venu de l'appli : on y revient sans l'ouvrir une deuxième fois
+document.getElementById('retour').onclick=e=>{if(document.referrer.startsWith(location.origin)&&history.length>1){e.preventDefault();history.back();}};
+</script>
+</body>
+</html>
