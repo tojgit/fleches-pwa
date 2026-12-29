@@ -1,0 +1,117 @@
+const { test, expect } = require('./outils.js');
+
+// Partout ailleurs les tests coupent les animations : ici on vérifie qu'elles jouent, puis qu'elles ne laissent rien derrière elles
+test.use({ reducedMotion: 'no-preference' });
+const ouvrir = async page => {
+  await page.goto('/');
+  await expect(page.locator('#ouverture')).toHaveCount(0);
+};
+const creer = async (page, noms) => {
+  await page.locator('.tabs [data-k=joueurs]').click();
+  for (const n of noms) {
+    await page.locator('[data-act=addp]').click();
+    await page.locator('#pn-new').fill(n);
+    await page.locator('[data-act=savep]').click();
+    await expect(page.locator('#plist')).toContainText(n);
+  }
+  await page.locator('.tabs [data-k=jouer]').click();
+};
+// Noms des animations en cours sur un élément juste après un geste
+const joue = (page, geste, cible) =>
+  page.evaluate(
+    ([g, c]) => {
+      document.querySelector(g).click();
+      return new Promise(o =>
+        requestAnimationFrame(() => requestAnimationFrame(() => o([...document.querySelectorAll(c)].flatMap(e => e.getAnimations().map(a => a.animationName || 'geste')))))
+      );
+    },
+    [geste, cible]
+  );
+
+test('« À distance » monte à l’ouverture et redescend à la fermeture', async ({ page }) => {
+  await ouvrir(page);
+  expect(await joue(page, '[data-act=distance]', '.overlay .sheet')).toContain('feuilleIn');
+  await page.waitForTimeout(450);
+  await page.mouse.click(195, 20);
+  await expect(page.locator('.overlay.part')).toHaveCount(1);
+  await expect(page.locator('.overlay')).toHaveCount(0);
+});
+test('les règles et les messages sont animés aussi', async ({ page }) => {
+  await ouvrir(page);
+  await page.locator('[data-act=mode][data-k=x01]').click();
+  await page.waitForTimeout(450);
+  expect(await joue(page, '[data-act=regles]', '.overlay .sheet')).toContain('feuilleIn');
+  await page.evaluate(() => toast('Bonjour', 300));
+  await expect(page.locator('.toast.part')).toHaveCount(1);
+  await expect(page.locator('.toast')).toBeHidden();
+});
+test('« Nouveau » joueur se déplie puis se replie, sans reste', async ({ page }) => {
+  await ouvrir(page);
+  await page.locator('.tabs [data-k=joueurs]').click();
+  await page.waitForTimeout(350);
+  const section = () => page.locator('.main>section.card');
+  expect(await joue(page, '[data-act=addp]', '.main>section.card')).toContain('geste');
+  await page.waitForTimeout(350);
+  await expect(page.locator('#pn-new')).toBeFocused();
+  await page.locator('[data-act=addp]').click();
+  await expect(page.locator('.fantome')).toHaveCount(1);
+  await expect(page.locator('#pn-new')).toHaveCount(0);
+  await expect(page.locator('.fantome')).toHaveCount(0);
+  await expect(section()).toHaveCount(0);
+});
+test('les réglages qui apparaissent se déplient, seuls eux bougent', async ({ page }) => {
+  await ouvrir(page);
+  await creer(page, ['Ana', 'Bob']);
+  await page.locator('[data-act=mode][data-k=x01]').click();
+  for (const id of await page.locator('[data-act=pick][aria-pressed=false]').evaluateAll(l => l.map(e => e.dataset.id))) await page.locator(`[data-act=pick][data-id="${id}"]`).click();
+  await page.waitForTimeout(400);
+  await page.locator('[data-act=tog][data-k=handicap]').click();
+  await expect(page.locator('.stepper')).toHaveCount(2);
+  await page.waitForTimeout(400);
+  // « Jouer à distance » retire le handicap et le robot, mais la liste des joueurs ne bouge pas
+  const bouge = await page.evaluate(() => {
+    document.querySelector('[data-act=dist]').click();
+    return { fantomes: document.querySelectorAll('.fantome').length, joueurs: document.querySelector('[data-bloc=joueurs]').getAnimations().length };
+  });
+  expect(bouge.fantomes).toBeGreaterThan(1);
+  expect(bouge.joueurs).toBe(0);
+  await expect(page.locator('.fantome')).toHaveCount(0);
+  await expect(page.locator('[data-act=robot]')).toHaveCount(0);
+});
+test('la fin de partie monte une seule fois, puis redescend', async ({ page }) => {
+  await ouvrir(page);
+  await creer(page, ['Ana']);
+  await page.evaluate(() => {
+    const p = DB.players[0];
+    DB.settings.input = 'visit';
+    DB.current = { id: 'p1', mode: 'x01', opts: Object.assign({}, DEF_OPTS.x01, { start: 101, dOut: false }), players: [{ id: p.id, name: p.name, color: p.color }], teams: null, darts: [{ v: 41 }], started: Date.now() };
+    UI.screen = 'game';
+    render();
+    submitVisit(60);
+  });
+  if (await page.locator('[data-act=vfin]').count()) {
+    await expect(page.locator('.overlay.entre')).toHaveCount(1);
+    await page.locator('[data-act=vfin]:enabled').last().click();
+  }
+  await expect(page.locator('[data-act=finish]')).toBeVisible();
+  // Un nouveau dessin de l'écran ne rejoue pas l'ouverture
+  await page.evaluate(() => render());
+  expect(await page.locator('#app .overlay .sheet').evaluate(e => e.getAnimations().length)).toBe(0);
+  await page.evaluate(() => document.querySelector('.fete')?.remove());
+  await page.locator('#app [data-act=undo]').last().click();
+  await expect(page.locator('.overlay.part')).toHaveCount(1);
+  await expect(page.locator('.overlay')).toHaveCount(0);
+});
+test('« Comment ça monte ? » se déplie et se replie', async ({ page }) => {
+  await ouvrir(page);
+  await creer(page, ['Ana']);
+  await page.locator('.tabs [data-k=joueurs]').click();
+  await page.locator('#plist .prow').click();
+  await page.waitForTimeout(500);
+  const d = page.locator('details').first();
+  expect(await joue(page, 'details summary', 'details')).toContain('geste');
+  await expect(d).toHaveAttribute('open', '');
+  await page.waitForTimeout(350);
+  await d.locator('summary').click();
+  await expect(d).not.toHaveAttribute('open', '');
+});
