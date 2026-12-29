@@ -115,3 +115,18 @@ test('« Comment ça monte ? » se déplie et se replie', async ({ page }) => {
   await d.locator('summary').click();
   await expect(d).not.toHaveAttribute('open', '');
 });
+test('victoire : l’enseigne porte le nom du gagnant, sa fléchette est à sa couleur, un appui la remonte', async ({ page }) => {
+  await ouvrir(page);
+  await page.evaluate(() => celebrer([{ nom: 'Ana & <Bob>', couleur: '#4a86d0' }], 'Finish · moy. 54,2'));
+  await expect(page.locator('.fete-noms')).toHaveText('Ana & <Bob>');
+  await expect(page.locator('.fete-ligne')).toHaveText('Finish · moy. 54,2');
+  await expect(page.locator('.fete-cible .flechette')).toHaveCount(1);
+  expect(await page.locator('.fete-cible .flechette').evaluate(e => e.style.getPropertyValue('--vol'))).toBe('#4a86d0');
+  await page.locator('.fete').click({ position: { x: 10, y: 400 } });
+  await expect(page.locator('.fete')).toHaveCount(0);
+  // Égalité : une fléchette par gagnant, trois au plus
+  await page.evaluate(() => celebrer(['Ana', 'Bob', 'Cléo', 'Dan'].map(nom => ({ nom, couleur: '#d9483b' })), ''));
+  await expect(page.locator('.fete-titre')).toHaveText('Égalité !');
+  await expect(page.locator('.fete-cible .flechette')).toHaveCount(3);
+  await expect(page.locator('.fete-ligne')).toHaveCount(0);
+});

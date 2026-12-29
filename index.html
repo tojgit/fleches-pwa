@@ -382,22 +382,40 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 @keyframes fleche-ios{from{transform:translateY(0)}to{transform:translateY(10px)}}
 .fleche-ios.haut{animation-name:fleche-ios-h}
 @keyframes fleche-ios-h{from{transform:translateY(0)}to{transform:translateY(-10px)}}
-.fete{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:rgba(9,22,16,.86);overflow:hidden;animation:fete-in .25s ease both;cursor:pointer}
-.fete.fin{animation:fete-out .3s ease both}
-.fete-boite{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;color:#fffdf8;padding:20px;max-width:92vw}
-.fete-rayons{position:absolute;width:360px;height:360px;left:50%;top:90px;margin:-180px 0 0 -180px;animation:fete-tourne 9s linear infinite;pointer-events:none}
-.fete-coupe{position:relative;width:150px;height:150px;animation:fete-coupe .8s cubic-bezier(.3,1.6,.5,1) both}
-.fete-titre{position:relative;font:900 2.6rem/1 var(--f-display);letter-spacing:.02em;animation:fete-monte .5s .3s both;text-shadow:0 3px 0 rgba(0,0,0,.35)}
-.fete-noms{position:relative;font:800 1.5rem/1.2 var(--f-display);color:#ffc233;animation:fete-monte .5s .45s both;word-break:break-word}
-.fete-boite small{position:relative;opacity:.8;font-size:.85rem;animation:fete-monte .5s .7s both}
-.fete i{position:absolute;top:-24px;width:15px;height:20px;clip-path:polygon(50% 100%,0 62%,0 0,50% 22%,100% 0,100% 62%);animation:fete-tombe linear forwards}
-@keyframes fete-in{from{opacity:0}}
-@keyframes fete-out{to{opacity:0}}
-@keyframes fete-coupe{0%{transform:scale(0) rotate(-35deg)}100%{transform:none}}
-@keyframes fete-monte{from{opacity:0;transform:translateY(18px) scale(.9)}}
-@keyframes fete-tourne{to{transform:rotate(360deg)}}
-@keyframes fete-tombe{to{transform:translateY(115vh) rotate(760deg)}}
-@media (prefers-reduced-motion:reduce){.fete,.fete *{animation:none!important}.fete i,.fete-rayons{display:none}}
+/* Victoire : l'enseigne du pub descend au bout de ses chaînes, la fléchette du gagnant se plante au centre de la cible, puis son nom apparaît */
+.fete{position:fixed;inset:0;z-index:45;display:grid;place-items:center;overflow:hidden;cursor:pointer;background:rgba(8,16,12,.85);animation:voileIn .35s ease both}
+.fete::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 95% 62% at 50% 40%,rgba(255,214,140,.34),rgba(255,200,120,.09) 55%,transparent 75%);animation:fete-lampe 1s .1s both}
+.pancarte{position:relative;width:min(80vw,330px);margin-top:44px;transform-origin:50% -46vh;animation:fete-descend .66s cubic-bezier(.3,.9,.4,1) both,fete-balance 1.9s .86s ease-out}
+.pancarte::before,.pancarte::after{content:"";position:absolute;bottom:calc(100% - 7px);width:10px;height:100vh;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='26'%3E%3Cg fill='none' stroke='%23c9a35a' stroke-width='2'%3E%3Crect x='1.5' y='1' width='7' height='14' rx='3.5'/%3E%3Cpath d='M5 13v12'/%3E%3C/g%3E%3C/svg%3E") 0 100%/10px 26px repeat-y}
+.pancarte::before{left:26px}.pancarte::after{right:26px}
+.panneau{position:relative;padding:104px 26px 28px;border-radius:22px;text-align:center;color:#f4efe1;background:repeating-linear-gradient(91deg,rgba(0,0,0,.07) 0 1px,transparent 1px 7px),linear-gradient(180deg,#28634a,#1a4531);box-shadow:inset 0 0 0 5px #17382a,inset 0 0 0 8px #c9a35a,inset 0 0 0 13px #1f4d36,inset 0 0 0 14px rgba(201,163,90,.65),0 30px 60px -18px rgba(0,0,0,.75)}
+.fete-cible{position:absolute;left:50%;top:-88px;width:176px;height:176px;margin-left:-88px;border-radius:50%;box-shadow:0 0 0 4px #c9a35a,0 14px 26px -8px rgba(0,0,0,.7);animation:oChoc .32s .86s ease-out}
+.fete-cible>svg:first-child{display:block;width:100%;height:100%}
+.fete-cible .flechette{--fl-tige:#b9bdb6;left:calc(50% - 128px);top:calc(50% - 15px);width:128px;height:31px;animation:fete-vol .26s .6s cubic-bezier(.4,0,.9,.6) both,oTremble .46s .86s ease-out}
+.fete-cible .flechette+.flechette{animation-delay:.74s,1s}.fete-cible .flechette+.flechette+.flechette{animation-delay:.88s,1.14s}
+.fete-cible u{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;border:3px solid #f0c874;opacity:0;animation:fete-onde .7s .86s ease-out}.fete-cible u+u{animation-delay:1s}
+.fete-titre{display:flex;align-items:center;justify-content:center;gap:12px;font:800 1rem/1 var(--f-display);letter-spacing:.16em;text-transform:uppercase;color:#f0c874;animation:fete-monte .4s .95s cubic-bezier(.2,1.3,.4,1) both}
+.fete-titre::before,.fete-titre::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,#c9a35a)}.fete-titre::after{transform:scaleX(-1)}
+.fete-noms{margin-top:14px;font:900 var(--t,2.9rem)/1.02 var(--f-display);font-stretch:110%;text-transform:uppercase;letter-spacing:-.01em;overflow-wrap:anywhere;text-shadow:0 3px 0 rgba(0,0,0,.35);animation:fete-frappe .42s 1.04s cubic-bezier(.2,1.3,.4,1) both}
+.fete-ligne{margin-top:14px;font:600 .95rem/1.35 var(--f-body);color:#dfe3d3;animation:fete-monte .4s 1.24s both}
+.fete-suite{position:relative;margin-top:26px;padding:10px 18px;border-radius:99px;font:600 .85rem/1.2 var(--f-body);color:#fffdf8;background:rgba(255,255,255,.12);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre));box-shadow:var(--eclat);animation:fete-monte .4s 1.7s both}
+.fete-scene{position:relative;display:flex;flex-direction:column;align-items:center}
+/* Des ailettes tombent, aux couleurs des gagnants */
+.fete i{position:absolute;top:-30px;width:14px;height:20px;clip-path:polygon(50% 100%,0 62%,0 0,50% 22%,100% 0,100% 62%);animation:fete-tombe linear both}
+.fete.fin{pointer-events:none;animation:voileOut .34s ease both}
+.fete.fin::before,.fete.fin i,.fete.fin .fete-suite{opacity:0;transition:opacity .2s;animation:none}
+.fete.fin .pancarte{animation:fete-remonte .34s cubic-bezier(.5,0,.85,.5) both}
+@keyframes fete-lampe{0%{opacity:0}35%{opacity:.8}45%{opacity:.35}100%{opacity:1}}
+@keyframes fete-descend{0%{transform:translateY(-105vh)}72%{transform:translateY(16px)}100%{transform:none}}
+@keyframes fete-remonte{to{transform:translateY(-110vh)}}
+@keyframes fete-balance{0%{transform:none}14%{transform:rotate(-2.6deg)}38%{transform:rotate(1.7deg)}60%{transform:rotate(-.9deg)}80%{transform:rotate(.4deg)}100%{transform:none}}
+@keyframes fete-vol{from{transform:translateX(-110vmax) scale(1.6)}to{transform:none}}
+@keyframes fete-onde{from{transform:none;opacity:.95}to{transform:scale(8);opacity:0}}
+@keyframes fete-frappe{from{opacity:0;transform:scale(1.5)}}
+@keyframes fete-monte{from{opacity:0;transform:translateY(12px)}}
+@keyframes fete-tombe{0%{transform:none}25%{transform:translate(18px,28vh) rotate(140deg) rotateY(160deg)}50%{transform:translate(-14px,56vh) rotate(250deg) rotateY(20deg)}75%{transform:translate(16px,84vh) rotate(420deg) rotateY(200deg)}100%{transform:translate(-8px,112vh) rotate(560deg)}}
+@media (max-height:520px){.fete-scene{zoom:.68}}
+@media (prefers-reduced-motion:reduce){.fete,.fete::before,.fete *,.pancarte::before{animation:none!important}.fete i{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Tablette et paysage */
@@ -545,7 +563,6 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .sheet h2{font-weight:900;font-size:1.9rem;letter-spacing:-.01em}
 .toast{border-radius:22px}.update{border-radius:999px}
 .update button{background:var(--orange);border-radius:999px}
-.fete-titre,.fete-noms{font-family:var(--f-display)}
 .tiroir{background:var(--surface);border:0;border-radius:20px;box-shadow:var(--ombre)}
 @media (min-width:420px){.titre2 b{font-size:2.5rem}}
 /* Une couleur de pub par jeu, dans le ton du vert anglais : bordeaux, prune, marine, acajou, pétrole, moutarde */
@@ -654,9 +671,6 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .sheet{--muted:color-mix(in srgb,var(--fg) 78%,var(--surface));background:color-mix(in srgb,var(--surface) 68%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:var(--lentille,blur(16px) saturate(1.5));box-shadow:var(--reflets),0 24px 60px -24px rgba(0,0,0,.5)}
 .toast,.update{background:color-mix(in srgb,var(--fg) 74%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre));box-shadow:var(--eclat),0 8px 26px -8px rgba(0,0,0,.45)}
 /* Victoire : une plaque de verre devant les rayons, qui se plient en passant derrière ses bords */
-.fete{background:rgba(9,22,16,.62);animation-fill-mode:backwards}
-.fete-rayons{width:640px;height:640px;top:50%;margin:-320px 0 0 -320px}
-.fete-boite{min-width:min(300px,84vw);padding:30px 26px 24px;border-radius:36px;background:rgba(20,48,34,.42);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre));box-shadow:var(--eclat),0 24px 60px -20px rgba(0,0,0,.6)}
 /* Choix et onglet actif : une bulle de verre, que glisserBulles() fait partir de l'ancien choix */
 #app.wide .seg{position:relative;isolation:isolate} /* position : la place des bulles se mesure depuis le groupe, même pendant le glissement d'une page */
 #app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"]){position:relative;background:none}
@@ -664,8 +678,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 /* Boutons du haut : des pastilles de verre */
 #app.wide>.top :is(.icon,.btn){border:0;background:color-mix(in srgb,var(--surface) 55%,transparent);box-shadow:var(--reflets),0 5px 14px -6px rgba(0,0,0,.35)}
 /* Sans flou possible, ou si le téléphone demande moins de transparence : des fonds pleins */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}#app.wide>.btn:not(:disabled)::before{background:var(--vert-f)}.sheet .btn:is(.primary,.armed){background:var(--ink)}.sheet .btn.green{background:var(--vert-f)}.sheet,.sheet .btn:not(.primary,.armed,.green){background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}.fete-boite{background:#14301f}#app.wide>.top :is(.icon,.btn){background:var(--surface2)}#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{background:var(--ink)}}
-@media (prefers-reduced-transparency:reduce){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}#app.wide>.btn:not(:disabled)::before{background:var(--vert-f)}.sheet .btn:is(.primary,.armed){background:var(--ink)}.sheet .btn.green{background:var(--vert-f)}.sheet,.sheet .btn:not(.primary,.armed,.green){background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}.fete-boite{background:#14301f}#app.wide>.top :is(.icon,.btn){background:var(--surface2)}#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{background:var(--ink)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}#app.wide>.btn:not(:disabled)::before{background:var(--vert-f)}.sheet .btn:is(.primary,.armed){background:var(--ink)}.sheet .btn.green{background:var(--vert-f)}.sheet,.sheet .btn:not(.primary,.armed,.green){background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}.fete-suite{background:#14301f}#app.wide>.top :is(.icon,.btn){background:var(--surface2)}#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{background:var(--ink)}}
+@media (prefers-reduced-transparency:reduce){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}#app.wide>.btn:not(:disabled)::before{background:var(--vert-f)}.sheet .btn:is(.primary,.armed){background:var(--ink)}.sheet .btn.green{background:var(--vert-f)}.sheet,.sheet .btn:not(.primary,.armed,.green){background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}.fete-suite{background:#14301f}#app.wide>.top :is(.icon,.btn){background:var(--surface2)}#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{background:var(--ink)}}
 
 /* Glissement entre l'accueil et un mode de jeu */
 #app.glisse-g>*{animation:glisseG .38s cubic-bezier(.2,.8,.2,1) backwards}
@@ -1033,7 +1047,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.35';
+const APP_VERSION='3.36';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1196,17 +1210,33 @@ function toast(msg,ms){
     t.classList.add('part');toastTimer=setTimeout(()=>{t.hidden=true;},200);
   },ms||2200);
 }
-// Animation du gagnant : coupe qui surgit, rayons qui tournent, nom du gagnant et confettis. Un appui la ferme.
-function celebrer(noms,egalite){
-  const vieille=document.querySelector('.fete');if(vieille)vieille.remove();
-  const f=document.createElement('div');f.className='fete';f.setAttribute('role','status');
-  const rayons=Array.from({length:12},(_,i)=>`<path d="M180 180 L${(180+200*Math.cos((i*30-4)*Math.PI/180)).toFixed(1)} ${(180+200*Math.sin((i*30-4)*Math.PI/180)).toFixed(1)} L${(180+200*Math.cos((i*30+4)*Math.PI/180)).toFixed(1)} ${(180+200*Math.sin((i*30+4)*Math.PI/180)).toFixed(1)} Z" fill="#ffc233" opacity=".28"/>`).join('');
-  const coupe='<svg class="fete-coupe" viewBox="0 0 120 120" aria-hidden="true"><path d="M36 26H20v8a16 16 0 0 0 18 16" fill="none" stroke="#1d3557" stroke-width="5" stroke-linecap="round"/><path d="M84 26h16v8a16 16 0 0 1-18 16" fill="none" stroke="#1d3557" stroke-width="5" stroke-linecap="round"/><path d="M34 18h52v26a26 26 0 0 1-52 0z" fill="#ffc233" stroke="#1d3557" stroke-width="5" stroke-linejoin="round"/><path d="M60 28l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#fffdf8"/><rect x="53" y="70" width="14" height="14" fill="#ffc233" stroke="#1d3557" stroke-width="5"/><rect x="38" y="84" width="44" height="14" rx="4" fill="#e63946" stroke="#1d3557" stroke-width="5"/></svg>';
-  f.innerHTML=`<svg class="fete-rayons" viewBox="0 0 360 360" aria-hidden="true">${rayons}</svg><div class="fete-boite">${coupe}<div class="fete-titre">${egalite?'Égalité !':'Victoire !'}</div><div class="fete-noms">${noms.map(n=>String(n).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))).join(' & ')}</div><small>Touche pour continuer</small></div>`;
-  const cols=['#a8322b','#c9a35a','#2a6b4a','#3d6394','#7a5583','#f4efe1'];
-  for(let i=0;i<70;i++){const c=document.createElement('i');c.style.left=Math.random()*100+'%';c.style.background=cols[i%cols.length];c.style.animationDuration=(1.8+Math.random()*1.6)+'s';c.style.animationDelay=(Math.random()*.8)+'s';f.appendChild(c);}
-  let fini=false;const fermer=()=>{if(fini)return;fini=true;f.classList.add('fin');setTimeout(()=>f.remove(),300);};
-  f.addEventListener('click',fermer);setTimeout(fermer,5000);
+// La cible de l'enseigne, avec ses vingt secteurs
+const CIBLE_PUB=(()=>{
+  const pt=(r,a)=>[(50+r*Math.sin(a)).toFixed(2),(50-r*Math.cos(a)).toFixed(2)].join(' ');
+  const part=(r1,r2,i,c)=>{const a=(i-.5)*Math.PI/10,b=(i+.5)*Math.PI/10;return `<path fill="${c}" d="M${pt(r1,a)}L${pt(r2,a)}A${r2} ${r2} 0 0 1 ${pt(r2,b)}L${pt(r1,b)}A${r1} ${r1} 0 0 0 ${pt(r1,a)}Z"/>`;};
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#14201a"/>${BOARD.map((n,i)=>{
+    const clair=i%2,fond=clair?'#e9dfc4':'#1c211f',vif=clair?'#2a6b4a':'#a8322b',[x,y]=pt(44,i*Math.PI/10).split(' ');
+    return part(6,38,i,fond)+part(20,23,i,vif)+part(35,38.5,i,vif)+`<text x="${x}" y="${y}" fill="#f4efe1" font-size="6.4" font-weight="800" text-anchor="middle" dominant-baseline="central">${n}</text>`;}).join('')}
+    <circle cx="50" cy="50" r="6.4" fill="#2a6b4a"/><circle cx="50" cy="50" r="3" fill="#a8322b"/></svg>`;
+})();
+// Fin de partie gagnée. Un appui la ferme, sinon elle repart seule. gagnants : [{nom, couleur}], ligne : le résumé de la partie
+function celebrer(gagnants,ligne){
+  document.querySelectorAll('.fete').forEach(e=>e.remove());
+  const f=document.createElement('div'),noms=gagnants.map(g=>g.nom).join(' & '),egalite=gagnants.length>1;
+  f.className='fete';f.setAttribute('role','status');
+  // Le plus long mot décide aussi de la taille : un nom ne doit pas être coupé
+  const mot=Math.max(...noms.split(/\s+/).map(m=>m.length)),taille=Math.min(noms.length>34?1.35:noms.length>20?1.7:noms.length>12?2.2:2.9,21/mot);
+  const angles=egalite?[222,-42,262]:[222];
+  const lancees=gagnants.slice(0,3).map((g,i)=>FLECHETTE.replace('class="flechette"',`class="flechette" style="--vol:${esc(g.couleur)};rotate:${angles[i]}deg"`)).join('');
+  f.innerHTML=`<div class="fete-scene"><div class="pancarte"><div class="panneau"><div class="fete-cible">${CIBLE_PUB}${lancees}<u></u><u></u></div>
+    <div class="fete-titre">${egalite?'Égalité !':'Victoire !'}</div><div class="fete-noms" style="--t:${taille.toFixed(2)}rem">${esc(noms)}</div>${ligne?`<div class="fete-ligne">${esc(ligne)}</div>`:''}</div></div><div class="fete-suite">Touche pour continuer</div></div>`;
+  if(!calme()){
+    const cols=[...gagnants.map(g=>g.couleur),...gagnants.map(g=>g.couleur),'#c9a35a','#f4efe1'],pluie=document.createDocumentFragment();
+    for(let i=0;i<30;i++){const c=document.createElement('i');c.style.cssText=`left:${Math.random()*96}%;background:${cols[i%cols.length]};scale:${(.7+Math.random()*.6).toFixed(2)};animation-duration:${(2.6+Math.random()*1.8).toFixed(2)}s;animation-delay:${(.9+Math.random()*1.3).toFixed(2)}s`;pluie.append(c);}
+    f.prepend(pluie);
+  }
+  let fini=false;const fermer=()=>{if(fini)return;fini=true;if(calme()){f.remove();return;}f.classList.add('fin');setTimeout(()=>f.remove(),340);};
+  f.addEventListener('click',fermer);setTimeout(fermer,6000);
   document.body.appendChild(f);verrer();
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,180]);}catch(e){}
 }
@@ -2785,7 +2815,7 @@ addEventListener('resize',caler);
    le liseré irisé. Une carte de déplacement est dessinée à la taille de chaque élément. Seuls les navigateurs Chromium savent
    appliquer ce filtre à l'arrière-plan : les autres, iPhone compris, gardent le flou simple. */
 const VERRE_OK=/Chrom(e|ium)\//.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-transparency:reduce)').matches;
-const verres=new Map(),VITRES='.tabs,.sheet,#app.wide>.btn,.toast,.update,.fete-boite';
+const verres=new Map(),VITRES='.tabs,.sheet,#app.wide>.btn,.toast,.update,.fete-suite';
 function filtreVerre(w,h,rayon,marge){
   const id=['verre',w,h,rayon,marge].join('-');if(verres.has(id))return id;
   const fin=h<90; // barres et boutons : moins de flou, pour que les bords pliés se voient
@@ -2816,7 +2846,7 @@ function filtreVerre(w,h,rayon,marge){
 }
 const tailles=VERRE_OK&&window.ResizeObserver?new ResizeObserver(l=>l.forEach(({target:e})=>{
   const w=e.offsetWidth,h=e.offsetHeight;if(!w||!h||!e.isConnected)return;
-  const rayon=e.matches('.sheet')?26:Math.min(e.matches('.toast')?22:e.matches('.fete-boite')?36:h/2,h/2),marge=e.matches('.tabs')?60:0;
+  const rayon=e.matches('.sheet')?26:Math.min(e.matches('.toast')?22:h/2,h/2),marge=e.matches('.tabs')?60:0;
   e.style.setProperty('--lentille','url(#'+filtreVerre(w,h,rayon,marge)+')');
 })):null;
 /* La bulle du choix actif part de l'ancien choix : placesBulles() la relève avant de redessiner, glisserBulles() l'anime après */
@@ -3107,7 +3137,11 @@ function poserSaisie(d){
   g.darts.push(d);UI.mult=1;save();
   const S=compute(g),ev=S.last;
   if(ev&&ev.bust){toast('Bust ! Retour à '+(g.mode==='gotcha'?S.sd[ev.s].score:S.sd[ev.s].rem));buzz([60,40,60]);}
-  else if(ev&&(ev.win||S.over)){buzz(160);if(S.over&&!before.over&&S.winners.some(w=>!g.players[S.sides[w][0]].bot)){const noms=S.winners.map(w=>sideName(g,w));setTimeout(()=>celebrer(noms,noms.length>1),350);}}
+  else if(ev&&(ev.win||S.over)){buzz(160);if(S.over&&!before.over&&S.winners.some(w=>!g.players[S.sides[w][0]].bot)){
+    const camps=S.winners.map(w=>({nom:sideName(g,w),couleur:g.players[S.sides[w][0]].color}));
+    const ligne=camps.length>1?'':(classer(g,S).find(x=>x.s===S.winners[0])||{}).ligne;
+    setTimeout(()=>celebrer(camps,ligne),350);
+  }}
   else if(ev&&ev.legWin){
     const sc=S.sd.map(q=>(g.opts.sets||1)>1&&ev.setWon?q.sets:q.legs).join(' – ');
     toast((ev.setWon?'Set pour ':'Manche pour ')+sideName(g,ev.s)+' ('+sc+')',3000);buzz(120);
