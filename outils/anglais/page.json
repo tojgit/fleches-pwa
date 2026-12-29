@@ -1,0 +1,68 @@
+{
+ "index": [
+  [
+   "<html lang=\"fr\">",
+   "<html lang=\"en\">"
+  ],
+  [
+   "<meta name=\"apple-mobile-web-app-title\" content=\"Fléchettes\">",
+   "<meta name=\"apple-mobile-web-app-title\" content=\"Darts\">"
+  ],
+  [
+   "Compteur de fléchettes en ligne gratuit : 501, Cricket, Killer",
+   "Darts Scorer: free online scoreboard for 501, Cricket, Killer"
+  ],
+  [
+   "Compteur de points pour les fléchettes : 301, 501, 701, Cricket, Killer, Shanghai et entraînements. Finishs proposés, statistiques, sans publicité, même hors connexion.",
+   "Free darts scoreboard: 301, 501, 701, Cricket, Killer, Shanghai and practice games. Checkout suggestions, statistics, no ads, works offline."
+  ],
+  [
+   "property=\"og:site_name\" content=\"Fléchettes\"",
+   "property=\"og:site_name\" content=\"Darts Scorer\""
+  ],
+  [
+   "content=\"fr_FR\"",
+   "content=\"en_GB\""
+  ],
+  [
+   "\"name\": \"Fléchettes\", \"alternateName\": \"Fléchettes, Tiroir des Habitudes\"",
+   "\"name\": \"Darts Scorer\", \"alternateName\": \"Darts Scorer, The Little Drawer\""
+  ],
+  [
+   "\"inLanguage\": \"fr\"",
+   "\"inLanguage\": \"en\""
+  ],
+  [
+   "<b>Fléchettes</b></div>",
+   "<b>Darts Scorer</b></div>"
+  ],
+  [
+   "<div id=\"app\"><main class=\"presentation\">\n<h1>Fléchettes, le compteur de points gratuit</h1>\n<p>Touchez la case atteinte par chaque fléchette : l’appli calcule le score, propose le finish et garde les statistiques de chaque joueur. Sans publicité, sans compte obligatoire, même hors connexion.</p>\n<h2>Les jeux</h2>\n<ul><li>X01 : de 101 à 1001, en manches et sets, avec sortie double, triple ou libre</li><li>Cricket : normal, cut-throat, sans points ou avec des numéros au hasard</li><li>Killer, Shanghai, Baseball, Halve-It, Gotcha et Golf</li><li>Entraînements : Bob’s 27, 121, tour du cadran, count-up, finishs et tir par secteur</li><li>Tournois en tableau ou en poules</li><li>Seul, contre un robot à huit niveaux ou à votre niveau</li></ul>\n<p>L’appli a besoin de JavaScript pour compter les points.</p>\n<p><a href=\"https://tiroirdeshabitudes.com/applis/flechettes/\">Présentation de l’appli Fléchettes</a> · <a href=\"https://tiroirdeshabitudes.com/carnet/regles-501-flechettes/\">Règles du 501</a> · <a href=\"https://tiroirdeshabitudes.com/\">Tiroir des Habitudes</a></p>\n",
+   "<div id=\"app\"><main class=\"presentation\">\n<h1>Darts Scorer, the free darts scoreboard</h1>\n<p>Tap the area each dart hits: the app works out the score, suggests a checkout and keeps statistics for every player. No ads, no account needed, and it works offline.</p>\n<h2>The games</h2>\n<ul><li>X01: from 101 to 1001, in legs and sets, with double, master or straight out</li><li>Cricket: standard, cut-throat, no-score or with random numbers</li><li>Killer, Shanghai, Baseball, Halve-It, Gotcha and Golf</li><li>Practice: Bob’s 27, 121, Around the Clock, Count-up, Checkouts and Targets</li><li>Knockout or group tournaments</li><li>On your own, against a robot with eight levels, or against one that plays like you</li></ul>\n<p>The app needs JavaScript to keep score.</p>\n<p><a href=\"https://thelittledrawer.com/\">The Little Drawer</a></p>\n"
+  ],
+  [
+   "https://flechettes.tiroirdeshabitudes.com/",
+   "https://darts.thelittledrawer.com/"
+  ],
+  [
+   "https://tiroirdeshabitudes.com/applis/og/flechettes.png",
+   "https://darts.thelittledrawer.com/icons/icon-512.png"
+  ],
+  [
+   "name=\"twitter:card\" content=\"summary_large_image\"",
+   "name=\"twitter:card\" content=\"summary\""
+  ]
+ ],
+ "script": [
+  [
+   "href=\"https://tiroirdeshabitudes.com/\" target",
+   "href=\"https://thelittledrawer.com/\" target"
+  ]
+ ],
+ "manifeste": {
+  "name": "Darts Scorer",
+  "short_name": "Darts",
+  "description": "Darts scoreboard with player profiles, X01 in legs and sets, Cricket, Killer, Shanghai, Baseball, practice games and statistics.",
+  "lang": "en"
+ }
+}
