@@ -130,3 +130,37 @@ test('victoire : l’enseigne porte le nom du gagnant, sa fléchette est à sa c
   await expect(page.locator('.fete-cible .flechette')).toHaveCount(3);
   await expect(page.locator('.fete-ligne')).toHaveCount(0);
 });
+test('tournoi gagné : l’ardoise raconte le parcours, un appui montre tout, « Continuer » ferme', async ({ page }) => {
+  await ouvrir(page);
+  await creer(page, ['Ana', 'Bob', 'Cléo', 'Dan']);
+  await page.evaluate(() => {
+    const t = creerTournoi({ format: 'ko', mode: 'x01', opts: Object.assign({}, DEF_OPTS.x01, { legs: 2 }), joueurs: DB.players.map(p => ({ id: p.id, name: p.name, color: p.color })) });
+    DB.tournois.unshift(t);
+    let n = 0;
+    for (const m of t.matchs.filter(m => m.tour === 4)) resultatMatch(t, m, m.a, n++ ? [2, 0] : [2, 1]);
+    UI.tournoiId = t.id; UI.screen = 'tournoi'; render();
+  });
+  // La finale est donnée à la main : elle n'a pas de score, mais la remise du titre s'ouvre
+  await page.locator('[data-act=tn-forfait]').click();
+  await page.locator('.overlay.open [data-j]').first().click();
+  const s = page.locator('.sacre');
+  await expect(s).toBeVisible();
+  const nom = await page.evaluate(() => { const t = DB.tournois[0]; return joueurT(t, gagnantTournoi(t)).name; });
+  await expect(s.locator('.fete-noms')).toHaveText(nom);
+  await expect(s.locator('.ardoise li')).toHaveCount(2);
+  await expect(s.locator('.ardoise li').last()).toContainText('Finale');
+  await expect(s.locator('.ardoise li').last()).toContainText('✓');
+  await expect(s.locator('.sacre-ch')).toContainText('2/2');
+  await expect(s.locator('.sacre-ch')).toContainText('2 – 1');
+  await s.locator('.fete-noms').click();
+  expect(await s.locator('.sacre-act').evaluate(e => getComputedStyle(e).opacity)).toBe('1');
+  await s.locator('[data-s=ok]').click();
+  await expect(s).toHaveCount(0);
+  await page.locator('[data-act=tn-sacre]').click();
+  await expect(s).toBeVisible();
+  // La touche « retour » du téléphone la ferme sans quitter le tournoi
+  await page.waitForTimeout(200);
+  await page.goBack();
+  await expect(s).toHaveCount(0);
+  await expect(page.locator('.champion')).toBeVisible();
+});
