@@ -1077,7 +1077,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.37';
+const APP_VERSION='3.37.1';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -4284,7 +4284,7 @@ async function accSignOut(){
 function supprimerCompte(){
   if(!sbUser)return;
   const f=ouvrirFond(`<h2>Supprimer mon compte</h2>
-    <p style="margin:0">Ton compte <b>${esc(sbUser.email||'')}</b> sert à toutes les applis du Tiroir des Habitudes. Le supprimer efface aussi ce que <b>Séances poids du corps et Score de jeux</b> ont enregistré en ligne.</p>
+    <p style="margin:0">Ton compte <b>${esc(sbUser.email||'')}</b> sert à toutes les applis du Tiroir des Habitudes. Le supprimer efface aussi ce que <b>Pompes et compagnie et Score de jeux</b> ont enregistré en ligne.</p>
     <p class="muted small" style="margin:0">Tes amis ne verront plus ton profil. Les parties gardées sur cet appareil restent ici. C’est définitif.</p>
     <p class="small" id="s-note" role="alert" style="margin:0"></p>
     <button class="btn block danger" data-s="oui">Supprimer définitivement</button>
