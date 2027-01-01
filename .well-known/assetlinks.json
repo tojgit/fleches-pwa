@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.tiroirdeshabitudes.flechettes",
+    "sha256_cert_fingerprints": ["87:56:8B:C1:4E:9D:00:CD:91:60:49:6A:F1:07:22:8A:A0:0B:E8:B3:1C:31:95:4D:E0:3D:F5:D0:69:70:75:6C"]
+  }
+}]
