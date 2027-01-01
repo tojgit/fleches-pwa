@@ -333,3 +333,41 @@ test('réglages : tout tient sur un écran ou presque, le reste est dans deux pa
     await expect(page.locator('[data-act=theme]').first()).toBeVisible();
   }
 });
+
+test('le pavé ne montre que les numéros utiles au jeu', async ({ page }) => {
+  await page.goto('/index.html');
+  const partie = (mode, opts, n, darts = []) =>
+    page.evaluate(([mode, opts, n, darts]) => {
+      DB.current = { id: 'p1', mode, opts: Object.assign({}, DEF_OPTS[mode], opts), started: Date.now(), darts: darts.map(([n, m]) => ({ n, m })),
+        players: ['Ana', 'Bob', 'Chloé', 'Dan'].slice(0, n).map((name, i) => ({ id: 'j' + i, name, color: COLORS[i] })) };
+      UI.screen = 'game'; render();
+      const l = [...document.querySelectorAll('.pad .key:not(.miss)[data-act=key]:not([data-x])')];
+      return l.map(b => (b.classList.contains('dim') ? '-' : '') + b.dataset.n + (b.dataset.m ? 'x' + b.dataset.m : ''));
+    }, [mode, opts, n, darts]);
+  // Killer : les numéros des joueurs, en doubles. Ceux des autres sont grisés tant qu'on n'est pas killer, ou une fois éliminés
+  const numbers = [5, 12, 18, 3];
+  expect(await partie('killer', { numbers }, 4)).toEqual(['5x2', '-12x2', '-18x2', '-3x2']);
+  expect(await partie('killer', { numbers, lives: 1 }, 4, [[5, 2], [12, 2]])).toEqual(['5x2', '-12x2', '18x2', '3x2']);
+  expect(await partie('killer', { numbers, zone: true }, 4, [[5, 3]])).toEqual(['5', '12', '18', '3']);
+  // Cricket : grisé quand tout le monde a fermé, ou dès que le joueur a fermé quand on joue sans points
+  expect(await partie('cricket', {}, 2, [[20, 3]])).toEqual(['20', '19', '18', '17', '16', '15', '25']);
+  expect((await partie('cricket', { sans: true }, 2, [[20, 3]]))[0]).toBe('-20');
+  expect((await partie('cricket', {}, 2, [[20, 3], [0, 1], [0, 1], [20, 3]]))[0]).toBe('-20');
+  // Une seule cible à la fois
+  expect(await partie('shanghai', {}, 1)).toEqual(['1x1', '1x2', '1x3']);
+  expect(await partie('baseball', {}, 1)).toEqual(['1x1', '1x2', '1x3']);
+  expect(await partie('atc', {}, 1, [[1, 1]])).toEqual(['2x1', '2x2', '2x3']);
+  expect(await partie('moitie', {}, 1)).toEqual(['15x1', '15x2', '15x3']);
+  expect(await partie('moitie', {}, 1, Array(15).fill([0, 1]))).toHaveLength(20); // triples : pas de Bull
+  expect(await partie('x01', {}, 1)).toHaveLength(21);
+
+  // « Raté » au Killer : la fléchette compte, mais pas comme hors cible dans les statistiques
+  await partie('killer', { numbers: [5, 12] }, 2);
+  await page.click('.pad [data-x="3"]');
+  const r = await page.evaluate(() => {
+    const g = DB.current; DB.matches = [{ ...g, date: 1, winners: [] }];
+    const s = statsFor('j0');
+    return { darts: packDarts(g.darts), tour: compute(g).cur, lancees: s.thrown, hors: s.miss };
+  });
+  expect(r).toEqual({ darts: '0.1 0.1 0.1', tour: 1, lancees: 0, hors: 0 });
+});
