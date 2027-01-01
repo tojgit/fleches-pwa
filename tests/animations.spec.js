@@ -164,3 +164,26 @@ test('tournoi gagné : l’ardoise raconte le parcours, un appui montre tout, «
   await expect(s).toHaveCount(0);
   await expect(page.locator('.champion')).toBeVisible();
 });
+
+test('un nom de gagnant trop long rétrécit au lieu d’être coupé', async ({ page }) => {
+  // Sans animation, pour mesurer les mots à leur place définitive
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/index.html');
+  await page.evaluate(() => document.fonts.ready);
+  // Lignes occupées par chaque mot, et mots qui sortent de la place prévue
+  const mesure = sel => page.locator(sel).evaluate(e => {
+    const b = e.getBoundingClientRect(), mots = [...e.querySelectorAll('.mot-entier')];
+    return { texte: e.textContent, sort: mots.filter(m => { const r = m.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1 || r.height > parseFloat(getComputedStyle(e).fontSize) * 1.3; }).length, lignes: new Set(mots.map(m => m.offsetTop)).size };
+  });
+  for (const [nom, lignes] of [['Ana', 1], ['Maximilien', 1], ['WWWWWWWWWWWWWWWWWWWW', 1], ['Marie-Christine-Anna', 1], ['Jean Christophe', 2]]) {
+    await page.evaluate(n => celebrer([{ nom: n, couleur: '#4a86d0' }], ''), nom);
+    expect(await mesure('.fete-noms'), nom).toEqual({ texte: nom, sort: 0, lignes });
+    // La fenêtre de fin affiche le même nom
+    await page.evaluate(n => {
+      DB.current = { id: 't', mode: 'x01', opts: { ...DEF_OPTS.x01, start: 101, dOut: false }, players: [{ id: 'a', name: n, color: '#4a86d0' }], teams: null, darts: [{ v: 101, k: 3 }], started: 1 };
+      UI.screen = 'game'; render();
+    }, nom);
+    expect((await mesure('.fin-partie h2')).sort, nom).toBe(0);
+  }
+});
