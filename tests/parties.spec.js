@@ -353,6 +353,13 @@ test('le pavé ne montre que les numéros utiles au jeu', async ({ page }) => {
   expect(await partie('cricket', {}, 2, [[20, 3]])).toEqual(['20', '19', '18', '17', '16', '15', '25']);
   expect((await partie('cricket', { sans: true }, 2, [[20, 3]]))[0]).toBe('-20');
   expect((await partie('cricket', {}, 2, [[20, 3], [0, 1], [0, 1], [20, 3]]))[0]).toBe('-20');
+  // Cricket : pas de vue agrandie, même quand le réglage est actif. Elle revient dans les autres jeux
+  await page.evaluate(() => { DB.settings.far = true; });
+  await partie('cricket', {}, 4);
+  await expect(page.locator('.game.far, [data-act=far]')).toHaveCount(0);
+  await partie('x01', {}, 2);
+  await expect(page.locator('.game.far [data-act=far]')).toHaveCount(1);
+  await page.evaluate(() => { DB.settings.far = false; });
   // Une seule cible à la fois
   expect(await partie('shanghai', {}, 1)).toEqual(['1x1', '1x2', '1x3']);
   expect(await partie('baseball', {}, 1)).toEqual(['1x1', '1x2', '1x3']);
@@ -370,4 +377,29 @@ test('le pavé ne montre que les numéros utiles au jeu', async ({ page }) => {
     return { darts: packDarts(g.darts), tour: compute(g).cur, lancees: s.thrown, hors: s.miss };
   });
   expect(r).toEqual({ darts: '0.1 0.1 0.1', tour: 1, lancees: 0, hors: 0 });
+});
+
+test('à huit joueurs, le tableau suit celui qui lance et rien n’est coupé', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/index.html');
+  const noms = ['Axel', 'Thomas', 'Corentin', 'Damien', 'Maximilien', 'Eve', 'Jean-Baptiste', 'Fred'];
+  const visible = () =>
+    page.evaluate(() => {
+      const G = document.querySelector('.gboard').getBoundingClientRect(), c = document.querySelector('.tile.cur,.cc.h.cur'), C = c.getBoundingClientRect();
+      return C.top >= G.top - 2 && C.bottom <= G.bottom + 2 && C.left >= G.left - 2 && C.right <= G.right + 2 ? c.textContent.match(/[A-Z][a-z]+(-[A-Z][a-z]+)?/)[0] : 'hors vue';
+    });
+  for (const mode of ['cricket', 'killer', 'x01']) {
+    await page.evaluate(([mode, noms]) => {
+      DB.current = { id: 'p1', mode, opts: Object.assign({}, DEF_OPTS[mode], { numbers: [5, 12, 18, 3, 7, 9, 20, 14] }), started: Date.now(), darts: [], players: noms.map((name, i) => ({ id: 'j' + i, name, color: COLORS[i] })) };
+      UI.screen = 'game'; render();
+    }, [mode, noms]);
+    // Un tour complet, jusqu'au retour au premier joueur
+    for (let i = 0; i < 9; i++) {
+      await expect.poll(visible).toBe(noms[i % 8]);
+      if (i === 7)
+        expect(await page.evaluate(() => [...document.querySelectorAll('.tile :is(.ell,.big,.sub),.cc.h:not(.n)>span:first-child,.kjeu .ell')].filter(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width > e.clientWidth + 0.5; }).map(e => e.textContent))).toEqual([]);
+      await page.evaluate(() => { for (let k = 0; k < 3; k++) pushEntry({ n: 0, m: 1 }); });
+    }
+  }
 });

@@ -342,9 +342,6 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
 .far .tile:not(.cur){padding:6px 10px}
 .far .tile:not(.cur) .sub,.far .tile:not(.cur) .inn,.far .tile:not(.cur) .legs,.far .tile:not(.cur) .mem,.far .tile:not(.cur) .tag{display:none}
 .far .hint{font-size:1.5rem}
-.far .cricket .cc{min-height:54px;font-size:1.9rem}
-.far .cricket .cc.sc{font-size:2.6rem}
-.far .cricket .cc.h{font-size:1.05rem}
 
 .pc-zone{position:relative;width:min(100%,340px);margin:0 auto;touch-action:manipulation;cursor:crosshair}
 .pc-zone .dboard{display:block;width:100%;height:auto}
@@ -774,9 +771,13 @@ h2.sec{font-size:.84rem;letter-spacing:.12em}.tab{font-size:.8rem}
 /* Partie : le tableau des scores mesure la place qui lui reste et s'y adapte */
 .gboard{container-type:size}
 .cricket{--h:clamp(23px,calc((100cqh - 2px)/9),44px)}
-.cc,.cc.h,.far .cricket .cc{min-height:var(--h);padding-block:0}
+.cc,.cc.h{min-height:var(--h);padding-block:0}
 .cricket .cc{font-size:min(1.5rem,calc(var(--h)*.62))}.cricket .cc.sc{font-size:min(1.9rem,calc(var(--h)*.74))}
 .cricket .cc.h{font:700 .85rem/1.1 var(--f-body)}
+/* À quatre et plus : la couleur passe en trait au-dessus du nom, qui rétrécit pour tenir en entier */
+.serre .cc.h:not(.n){padding-inline:3px;box-shadow:inset 0 4px var(--pc)}
+/* Trop de colonnes pour la largeur : le tableau glisse, les numéros restent à gauche */
+.cricket{width:max(100%,calc(48px + 62px*var(--np)));overflow:clip}.cricket .cc.n{position:sticky;left:0;z-index:1}.gboard{scrollbar-width:none}.gboard::-webkit-scrollbar{display:none}
 .mk{width:min(28px,calc(var(--h) - 3px));height:min(28px,calc(var(--h) - 3px))}
 @container (max-height:300px){
   .tiles{gap:6px;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
@@ -786,11 +787,14 @@ h2.sec{font-size:.84rem;letter-spacing:.12em}.tab{font-size:.8rem}
   .tile .sub{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tile .inn{margin-top:1px;line-height:1.1}.tile .bar{margin-top:2px}
   .tile .lives i{width:10px;height:10px}
-  .tile .tag{position:absolute;right:8px;top:6px}.tile{position:relative}
+  .tile .tag{position:absolute;right:8px;top:calc(8px + 1.4rem)}.tile{position:relative}
   .far .tile.cur{grid-column:1/-1;padding:4px 10px}.far .tile.cur .nm{font-size:1.1rem}
   .far .tile.cur .big{font-size:min(8rem,calc(100cqh - 132px))}.far .tile:not(.cur) .big{font-size:1.4rem}
 }
-@container (max-height:380px){.tiles[style*="--cols:3"]{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles[style*="--cols:3"] .tile{padding-inline:9px}.tiles[style*="--cols:3"] .tile:not(.far *) .big{font-size:min(2.3rem,calc((100cqh/var(--rangs) - 6px)*.42))}}
+@container (max-height:380px) or (max-width:520px){.tiles[style*="--cols:3"]{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles[style*="--cols:3"] .tile{padding-inline:9px}.tiles[style*="--cols:3"] .tile:not(.far *) .big{font-size:min(2.3rem,calc((100cqh/var(--rangs) - 6px)*.42))}}
+/* À cinq et plus : touches moins hautes pour laisser la place aux scores, et « KILLER » se lit déjà sous le numéro */
+.foule .ksec .key{min-height:min(13vh,100px)!important}
+.game:not(.far) .tiles[style*="--cols:3"] .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tiles[style*="--cols:3"] .tag.red{display:none}.tile .sub.tueur{color:var(--red)}.tile .big{white-space:nowrap;max-width:100%}
 /* Trop de joueurs pour tout montrer : le score d'abord */
 @container (max-height:215px){.tile .sub:has(~ .lives),.tile .sub:has(~ .inn){display:none}}
 @container (max-height:215px){.tiles[style*="--rangs:3"] .sub,.tiles[style*="--rangs:3"] .legs{display:none}}
@@ -1089,7 +1093,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.41';
+const APP_VERSION='3.41.1';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -2341,7 +2345,7 @@ function settingsView(){
   <h2 class="sec">Pendant la partie</h2>
   <section class="card liste-r">
     <div class="lr-seg" data-bloc="saisie"><div class="lr">${iconeR(ICON.keys)}${texteR('Saisie des scores',saisie[1])}</div><div class="seg" role="group" aria-label="Saisie des scores">${Object.entries(SAISIES).map(([k,[l]])=>`<button data-act="set-input" data-k="${k}" aria-pressed="${st.input===k}">${l}</button>`).join('')}</div></div>
-    ${togR('far',ICON.far,'Lisible de loin','Le score en énorme')}
+    ${togR('far',ICON.far,'Lisible de loin','Le score en énorme, sauf au Cricket')}
     ${togR('voice',ICON.voice,'Annonce vocale','Le score et le reste, à voix haute')}
     ${st.voice&&'speechSynthesis' in window?'<button class="btn sm lr-b" data-act="voice-test">Écouter un exemple</button>':''}
     ${voixPossible()?togR('micro',ICON.micro,'Score à la voix','Le son est envoyé au service vocal du navigateur (Google)'):''}
@@ -2753,17 +2757,17 @@ function touchesPad(g,S){
 function gameView(){
   const g=DB.current,S=compute(g),o=g.opts,sides=sidesOf(g),ns=sides.length;
   const col=s=>esc(sideColor(g,s));
-  const far=!!DB.settings.far;
+  const sansLoupe=g.mode==='cricket',far=!!DB.settings.far&&!sansLoupe; // Cricket : le tableau remplit déjà l'écran
   let board='';
   if(g.mode==='cricket'){
-    let cells=`<div class="cc h n">${o.cut?'<span>Cut</span>':''}</div>`+sides.map((_,s)=>`<div class="cc h ${s===S.cur?'cur':''}" style="--pc:${col(s)}"><span><span class="dot" style="display:inline-block;--pc:${col(s)}"></span> ${esc(sideName(g,s))}</span>${legsBadge(g,S,s)}</div>`).join('');
+    let cells=`<div class="cc h n">${o.cut?'<span>Cut</span>':''}</div>`+sides.map((_,s)=>`<div class="cc h ${s===S.cur?'cur':''}" style="--pc:${col(s)}"><span>${ns<4?`<span class="dot" style="display:inline-block;--pc:${col(s)}"></span> `:''}${esc(sideName(g,s))}</span>${legsBadge(g,S,s)}</div>`).join('');
     for(const k of numsDe(o)){
       const allShut=S.sd.every(q=>q.marks[k]>=3);
       cells+=`<div class="cc n ${allShut?'shut':''}">${k===25?'B':k}</div>`;
       cells+=S.sd.map((q,s)=>`<div class="cc ${s===S.cur?'cur':''} ${allShut?'shut':''}" style="--pc:${col(s)}">${q.marks[k]?MK[q.marks[k]]:''}</div>`).join('');
     }
     if(!o.sans)cells+=`<div class="cc n">Pts</div>`+S.sd.map((q,s)=>`<div class="cc sc ${s===S.cur?'cur':''}" style="--pc:${col(s)}">${q.score}</div>`).join('');
-    board=`<div class="cricket" style="--np:${ns}">${cells}</div>`;
+    board=`<div class="cricket${ns<4?'':' serre'}" style="--np:${ns}">${cells}</div>`;
   }else{
     // Petit écran : trois colonnes à partir de cinq scores, pour tout voir sans faire défiler
     const cols=ns===1?1:ns<5?2:3;
@@ -2772,13 +2776,12 @@ function gameView(){
       const sumAvg=()=>{const d=ip.reduce((a,x)=>a+x.darts,0),p=ip.reduce((a,x)=>a+x.points,0);return d?p/d*3:0;};
       let big='',sub='',extra='',cls='';
       if(g.mode==='x01'){
-        big=q.rem;sub=`Moy. ${fmt(sumAvg())}${q.start!==o.start?' · départ '+q.start:''}`;
-        if(!q.started)extra='<span class="tag">Ouvrir sur un double</span>';
+        big=q.rem;sub=q.started?`Moy. ${fmt(sumAvg())}${q.start!==o.start?' · départ '+q.start:''}`:'Ouvrir sur un double';
       }else if(g.mode==='atc'){
         big=q.idx>20?'Bull':q.idx;sub=`Cible · ${q.darts} fl.`;
         extra=`<div class="bar"><i style="width:${Math.min(100,(q.idx-1)/21*100)}%"></i></div>`;
       }else if(g.mode==='killer'){
-        big=q.num;sub=q.out?'Éliminé':q.killer?'Killer':o.zone?`Charge ${q.charge}/3`:'Touche le double '+q.num;
+        big=q.num;sub=q.out?'Éliminé':q.killer?'Killer':o.zone?`Charge ${q.charge}/3`:(cols>2?'Double ':'Touche le double ')+q.num;
         extra=`<span class="lives" aria-label="${plural(q.lives,'vie')}">${Array.from({length:o.lives},(_,j)=>`<i class="${j<q.lives?'':'x'}"></i>`).join('')}</span>${q.killer&&!q.out?'<span class="tag red">KILLER</span>':''}`;
         if(q.out)cls='out';
       }else if(g.mode==='shanghai'){
@@ -2797,15 +2800,15 @@ function gameView(){
         big=q.score;sub=q.score===1?'Coup':'Coups';const de=o.trous>9&&S.round>9?9:0;
         extra=`<div class="inn">${Array.from({length:9},(_,j)=>`<span class="${j+de===S.round-1&&s===S.cur?'c':''}">${q.innings[j+de]!==undefined?q.innings[j+de]:'·'}</span>`).join('')}</div>`;
       }else if(g.mode==='cent21'){
-        big=q.out?q.score||'–':q.rem;sub=q.out?(q.score?'Plus haut finish':'Aucun finish'):`Cible ${q.tgt} · essai ${q.essais+1} sur ${o.essais}`;if(q.score&&!q.out)extra=`<span class="tag">Record ${q.score}</span>`;
+        big=q.out?q.score||'–':q.rem;sub=q.out?(q.score?'Plus haut finish':'Aucun finish'):cols>2?`Cible ${q.tgt} · ${q.essais+1}/${o.essais}`:`Cible ${q.tgt} · essai ${q.essais+1} sur ${o.essais}`;if(q.score&&!q.out&&cols<3)extra=`<span class="tag">Record ${q.score}</span>`;
       }else if(g.mode==='finish'){
         big=`${q.succ}<span style="font-size:.45em" class="muted">/${o.targets.length}</span>`;sub=`${plural(q.succ,'réussite')} sur ${ip[0].tries}`;
       }else if(g.mode==='secteur'){
         big=ip[0].tries?Math.round(q.score/ip[0].tries*100)+'<span style="font-size:.45em" class="muted"> %</span>':'–';sub=`${q.score} sur ${ip[0].tries}`;
       }else{
-        big=q.score;sub=`Moy. ${fmt(sumAvg())} · meil. tour ${Math.max(...ip.map(x=>x.best))}`;
+        big=q.score;sub=`Moy. ${fmt(sumAvg())}${cols>2?'':` · meil. tour ${Math.max(...ip.map(x=>x.best))}`}`;
       }
-      return `<div class="tile ${s===S.cur?'cur':''} ${cls}" style="--pc:${col(s)}"><span class="nm"><span class="dot"></span><span class="ell">${esc(sideName(g,s))}</span></span>${members(g,S,s)}<span class="big">${big}</span><span class="sub">${sub}</span>${legsBadge(g,S,s)}${extra}</div>`;
+      return `<div class="tile ${s===S.cur?'cur':''} ${cls}" style="--pc:${col(s)}"><span class="nm"><span class="dot"></span><span class="ell">${esc(sideName(g,s))}</span></span>${members(g,S,s)}<span class="big">${big}</span><span class="sub${g.mode==='killer'&&q.killer&&!q.out?' tueur':''}">${sub}</span>${legsBadge(g,S,s)}${extra}</div>`;
     }).join('')+'</div>';
   }
   const cp=g.players[S.thrower],cq=S.sd[S.cur];
@@ -2882,11 +2885,11 @@ function gameView(){
   const nextIm=order[(order.indexOf(DB.settings.input)+1)%order.length]||'keys';
   const imIcon={keys:ICON.keys,board:ICON.target,visit:ICON.sigma}[im];
   const imName={keys:'touches',board:'cible',visit:'volée'};
-  return `<div class="game ${far?'far':''}">
+  return `<div class="game ${far?'far':''} ${ns>4?'foule':''}">
     <header class="gbar"><button class="icon" data-act="pause" aria-label="Retour au menu, la partie est conservée">${ICON.back}</button>
       <div class="gt"><b>${esc(modeName(g))}</b><span>${g.net?voyant(LIGNE&&LIGNE.etat==='ok')+(LIGNE&&LIGNE.etat==='ok'?'':'Hors connexion · '):''}${esc(gameSub(g,S))}</span></div>
       <button class="icon" data-act="cycle-input" data-k="${nextIm}" aria-label="Saisie : ${imName[im]}. Passer à ${imName[nextIm]}">${imIcon}</button>
-      <button class="icon" data-act="far" aria-pressed="${far}" aria-label="Lisible de loin">${ICON.far}</button>
+      ${sansLoupe?'':`<button class="icon" data-act="far" aria-pressed="${far}" aria-label="Lisible de loin">${ICON.far}</button>`}
       <button class="icon" data-act="voice" aria-pressed="${!!DB.settings.voice}" aria-label="Annonce vocale">${DB.settings.voice?ICON.voice:ICON.mute}</button></header>
     <div class="gboard">${board}</div>${strip}${pad}${S.over?overlayView(g,S):UI.askDarts?askDartsView(g,S):''}</div>`;
 }
@@ -3103,11 +3106,30 @@ function animerBlocs(avant){
 const verrer=()=>{if(tailles)document.querySelectorAll(VITRES).forEach(e=>tailles.observe(e));};
 if(document.fonts)document.fonts.ready.then(caler);
 let derniereVue=null,dernierEcran=null,dernierOnglet=null,derniereFiche='';
+// Tableau des scores : un nom ou un score trop large rétrécit pour tenir en entier
+function ajusterTableau(gb){
+  const l=[...gb.parentElement.querySelectorAll('.tile :is(.ell,.big,.sub),.cc.h:not(.n)>span:first-child,.kjeu .ell')];l.forEach(e=>{e.style.fontSize='';});
+  // La largeur du texte, au centième : scrollWidth est arrondi et laisserait passer des points de suspension
+  const R=document.createRange(),texte=e=>{R.selectNodeContents(e);return R.getBoundingClientRect().width;};
+  for(let k=0;k<4;k++){
+    const larges=l.filter(e=>e.clientWidth).map(e=>[e,texte(e),e.clientWidth]).filter(([,t,w])=>t>w).map(([e,t,w])=>{const f=parseFloat(getComputedStyle(e).fontSize);return [e,Math.max(8,Math.min(f-.3,f*w/t))];});
+    if(!larges.length)break;larges.forEach(([e,t])=>{e.style.fontSize=t+'px';});
+  }
+}
+// À beaucoup, tout ne tient pas à l'écran : le tableau glisse tout seul jusqu'au joueur qui lance
+function suivreJoueur(gb,doux){
+  const c=gb.querySelector('.tile.cur,.cc.h.cur');if(!c)return;
+  const G=gb.getBoundingClientRect(),C=c.getBoundingClientRect(),n=c.matches('.cc')?48:0,x=C.left-G.left,y=C.top-G.top;
+  const left=x<n-1||x+C.width>G.width+1?gb.scrollLeft+x-n-(G.width-n-C.width)/2:gb.scrollLeft;
+  const top=!n&&(y<-1||y+C.height>G.height+1)?gb.scrollTop+y-Math.max(0,(G.height-C.height)/2):gb.scrollTop;
+  if(left!==gb.scrollLeft||top!==gb.scrollTop)gb.scrollTo({left,top,behavior:doux&&!calme()?'smooth':'instant'});
+}
+addEventListener('resize',()=>{const gb=$app.querySelector('.gboard');if(gb){ajusterTableau(gb);suivreJoueur(gb,false);}});
 function render(){
   const ecranAvant=dernierEcran;
   const m=$app.querySelector('.main'),gb=$app.querySelector('.gboard');
   const cle=vueCle(),memeVue=cle===derniereVue;derniereVue=cle;
-  const sm=m&&memeVue?m.scrollTop:0,sg=gb&&memeVue?gb.scrollTop:0;
+  const sm=m&&memeVue?m.scrollTop:0,sg=gb&&memeVue?gb.scrollTop:0,sx=gb&&memeVue?gb.scrollLeft:0;
   let h;
   if(UI.screen==='game'&&DB.current)h=gameView();
   else if(UI.screen==='setup'&&UI.setup)h=setupView();
@@ -3159,7 +3181,7 @@ function render(){
   if(blocsAvant)animerBlocs(blocsAvant);
   if(m2)m2.scrollTop=sm;
   glisserBulles(bullesAvant);
-  if(g2)g2.scrollTop=sg;
+  if(g2){g2.scrollTop=sg;g2.scrollLeft=sx;ajusterTableau(g2);suivreJoueur(g2,memeVue);}
   keepAwake(['game','salon'].includes(UI.screen));
   bientotRetour();
   faireJouerRobot();
