@@ -799,11 +799,11 @@ h2.sec{font-size:.84rem;letter-spacing:.12em}.tab{font-size:.8rem}
   .far .tile.cur .big{font-size:min(8rem,calc(100cqh - 132px))}.far .tile:not(.cur) .big{font-size:1.4rem}
 }
 @container (max-height:380px) or (max-width:520px){.tiles[style*="--cols:3"]{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles[style*="--cols:3"] .tile{padding-inline:9px}.tiles[style*="--cols:3"] .tile:not(.far *) .big{font-size:min(2.3rem,calc((100cqh/var(--rangs) - 6px)*.42))}}
-/* À cinq et plus : touches moins hautes pour laisser la place aux scores, et « KILLER » se lit déjà sous le numéro */
+/* À cinq et plus : touches moins hautes pour laisser la place aux scores */
 .foule .ksec .key{min-height:min(13vh,100px)!important}
 .game:not(.far) .tiles[style*="--cols:3"] .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tiles[style*="--cols:3"] .tag.red{display:none}.tile .sub.tueur{color:var(--red)}.tile .big{white-space:nowrap;max-width:100%}
 /* Trop de joueurs pour tout montrer : le score d'abord */
-@container (max-height:215px){.tile .sub:has(~ .lives),.tile .sub:has(~ .inn){display:none}}
+@container (max-height:215px){.tile .big:has(+.tueur){color:var(--red)}.tile .sub:has(~ .lives),.tile .sub:has(~ .inn){display:none}}
 @container (max-height:215px){.tiles[style*="--rangs:3"] .sub,.tiles[style*="--rangs:3"] .legs{display:none}}
 @container (max-height:150px){.tile .sub,.tile .inn{display:none}}
 @media (max-height:740px) and (orientation:portrait){
