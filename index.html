@@ -1105,7 +1105,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.44';
+const APP_VERSION='3.44.1';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -2391,7 +2391,8 @@ function donneesView(){
 function compteView(){
   const sy=DB.settings.sync,etat=`<p class="muted small" id="acc-status">${sy.last?'Dernière synchronisation : '+dateFmt(sy.last):'Jamais synchronisé.'}</p>`,
     confid=`<section class="card liste-r">${lienR('confidentialite.html',ICONES_R.cadenas,'Confidentialité','Ce qui est enregistré, et où')}</section>`;
-  if(!sbUser)return pageR('Compte',`<section class="card stack">${codeAttendu()?`<p class="small">E-mail envoyé à <b>${esc(codeAttendu())}</b>. Il contient un code à recopier ici.</p>
+  if(!sbUser)return pageR('Compte',`<section class="card stack">${estExamen(codeAttendu())?`<button class="btn green block" data-act="acc-code">Entrer le mot de passe</button>
+    <button class="btn block" data-act="acc-autre">Changer d’adresse</button>`:codeAttendu()?`<p class="small">E-mail envoyé à <b>${esc(codeAttendu())}</b>. Il contient un code à recopier ici.</p>
     <button class="btn green block" data-act="acc-code">Entrer mon code</button>
     <button class="btn block" data-act="acc-autre">Changer d’adresse</button>`
     :`<p class="muted small">Le compte est optionnel. Il sauvegarde tes parties en ligne et les retrouve sur tes autres appareils. Aucune donnée n’est vendue.</p>
@@ -4124,9 +4125,13 @@ const CODE_CLE='fleches-code',CODE_DELAI=60*60000;
 function codeAttendu(){
   try{const d=JSON.parse(localStorage.getItem(CODE_CLE)||'null');return d&&d.mail&&Date.now()-d.t<CODE_DELAI?d.mail:null;}catch(e){return null;}
 }
+// Compte de démonstration des examinateurs du Play Store : ils ne peuvent pas recevoir d'e-mail, cette adresse seule se
+// connecte donc avec un mot de passe (jamais écrit ici, il est dans la Play Console)
+const MAIL_EXAMEN='examen@tiroirdeshabitudes.com',estExamen=m=>String(m||'').toLowerCase()===MAIL_EXAMEN;
 function oublierCode(){try{localStorage.removeItem(CODE_CLE);}catch(e){}}
 function erreurConnexion(e){
   const c=(e&&e.code)||'';
+  if(c==='invalid_credentials')return 'Ce mot de passe n’est pas le bon.';
   if(c==='otp_expired')return 'Ce code n’est pas le bon, ou il a expiré. Vérifie-le, ou demande un nouvel e-mail.';
   if(c==='over_email_send_rate_limit'||c==='over_request_rate_limit'||(e&&e.status===429))return 'Trop de demandes à la suite. Attends une minute, puis réessaie.';
   if(c==='email_address_invalid'||c==='validation_failed')return 'Cette adresse e-mail n’est pas valable.';
@@ -4134,14 +4139,17 @@ function erreurConnexion(e){
   return 'Connexion impossible : '+((e&&e.message)||'réseau');
 }
 async function envoyerConnexion(m){
-  const c=await getSB();
-  const {error}=await c.auth.signInWithOtp({email:m,options:{emailRedirectTo:location.origin+location.pathname}});
-  if(error)throw error;
+  if(!estExamen(m)){
+    const c=await getSB();
+    const {error}=await c.auth.signInWithOtp({email:m,options:{emailRedirectTo:location.origin+location.pathname}});
+    if(error)throw error;
+  }
   try{localStorage.setItem(CODE_CLE,JSON.stringify({mail:m,t:Date.now()}));}catch(e){}
 }
 function fenetreCode(){
   const m=codeAttendu();
   if(DEMANDE_INSTALL||sbUser||!m||document.querySelector('.overlay[data-k=code]'))return;
+  if(estExamen(m)){fenetreExamen(m);return;}
   const f=ouvrirFond(`<h2>Entre ton code</h2>
     <p class="muted small" style="margin:0">E-mail envoyé à <b>${esc(m)}</b>. ${estIos()&&estInstallee()?'Recopie ici le code qu’il contient. Son lien, lui, s’ouvrirait dans Safari.':'Recopie ici le code qu’il contient, ou ouvre son lien sur cet appareil.'}</p>
     <form class="stack" novalidate>
@@ -4175,6 +4183,28 @@ function fenetreCode(){
     catch(e){note.textContent=erreurConnexion(e);}
     b.disabled=false;
   });
+}
+function fenetreExamen(m){
+  const f=ouvrirFond(`<h2>Compte de démonstration</h2>
+    <form class="stack" novalidate>
+      <label class="f">Mot de passe<input type="password" id="x-mdp" autocomplete="current-password" aria-describedby="x-note"></label>
+      <p class="small" id="x-note" role="alert" style="margin:0"></p>
+      <button class="btn green block" id="x-go">Me connecter</button>
+    </form>
+    <button class="btn block" data-c="autre">Changer d’adresse</button>`,'Compte de démonstration','code');
+  const champ=f.querySelector('#x-mdp'),note=f.querySelector('#x-note'),go=f.querySelector('#x-go');
+  champ.focus({preventScroll:true});
+  f.querySelector('form').addEventListener('submit',async ev=>{
+    ev.preventDefault();
+    if(go.disabled)return;
+    if(!champ.value){note.textContent='Entre le mot de passe.';champ.focus();return;}
+    go.disabled=true;note.textContent='Vérification…';
+    try{
+      const c=await getSB(),{error}=await c.auth.signInWithPassword({email:m,password:champ.value});
+      if(error)throw error;
+    }catch(e){note.textContent=erreurConnexion(e);go.disabled=false;}
+  });
+  f.querySelector('[data-c]').addEventListener('click',()=>{fermerFond(f);changerAdresse();});
 }
 function changerAdresse(){
   const m=codeAttendu();oublierCode();

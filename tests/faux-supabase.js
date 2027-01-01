@@ -59,7 +59,12 @@ export const createClient = () => ({
   auth: {
     getSession: async () => ({ data: { session: lire().session || null } }),
     onAuthStateChange: f => { ecoute.push(f); },
-    signInWithOtp: async () => ({ error: null }),
+    signInWithOtp: async () => { const d = lire(); d.envois = (d.envois || 0) + 1; ecrire(d); return { error: null }; },
+    signInWithPassword: async ({ email, password }) => {
+      if (password !== 'essai-demo') return { error: { code: 'invalid_credentials', message: 'invalid' } };
+      const d = lire(); d.session = { user: { id: 'u1', email } }; ecrire(d);
+      ecoute.forEach(f => f('SIGNED_IN', d.session)); return { error: null };
+    },
     verifyOtp: async ({ email, token }) => {
       if (token !== '123456') return { error: { code: 'otp_expired', message: 'expired' } };
       const d = lire(); d.session = { user: { id: 'u1', email } }; ecrire(d);
