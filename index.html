@@ -1262,8 +1262,9 @@ const motsEntiers=t=>t.split(/\s+/).map(m=>`<span class="mot-entier">${esc(m)}</
 function ajusterNom(e){
   if(!e||!e.isConnected)return;
   e.style.fontSize='';
-  const place=e.clientWidth,large=Math.max(0,...[...e.querySelectorAll('.mot-entier')].map(m=>m.offsetWidth));
-  if(place&&large>place)e.style.fontSize=Math.floor(parseFloat(getComputedStyle(e).fontSize)*(place-1)/large*10)/10+'px';
+  const place=e.clientWidth,large=()=>Math.max(0,...[...e.querySelectorAll('.mot-entier')].map(m=>m.offsetWidth));
+  // Selon le téléphone, la largeur des lettres est arrondie au pixel : on mesure de nouveau après chaque réduction
+  for(let i=0,l;place&&i<12&&(l=large())>place;i++)e.style.fontSize=Math.floor(parseFloat(getComputedStyle(e).fontSize)*Math.min(.98,(place-1)/l)*10)/10+'px';
 }
 // Mesuré à l'affichage, puis une fois la police arrivée si elle manquait encore
 function ajusterNoms(f){const go=()=>f.querySelectorAll('.nom-ajuste').forEach(ajusterNom);go();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(go);}
