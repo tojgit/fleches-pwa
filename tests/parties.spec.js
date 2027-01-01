@@ -287,3 +287,29 @@ test('la pause vaut pour la cible et la volée, pas pour un joueur seul', async 
   expect(await page.evaluate(() => DB.current.darts.length)).toBe(3);
   await expect(page.locator('.pad.repos')).toHaveCount(0);
 });
+
+test('fin de partie : un appui de trop ne lance pas de revanche', async ({ page }) => {
+  await page.goto('/index.html');
+  // Saisie par volée, 40 restants : la touche « 1 fléchette » laisse sa place au bouton « Revanche »
+  await page.evaluate(() => {
+    addPlayer('Ana', COLORS[0]); addPlayer('Bob', COLORS[1]);
+    DB.settings.input = 'visit';
+    DB.current = { id: 't', mode: 'x01', opts: { ...DEF_OPTS.x01, start: 101 }, players: DB.players.map(p => ({ ...p })), teams: null, darts: [{ v: 61, k: 3 }, { v: 0, k: 3 }], started: 1 };
+    UI.screen = 'game'; render(); submitVisit(40);
+  });
+  await page.locator('[data-act=vfin][data-k="1"]').tap();
+  // Un appui au milieu de chaque bouton de la fenêtre, tout de suite puis juste après l'enseigne
+  const insister = async () => {
+    for (const act of ['rematch', 'finish', 'undo']) {
+      const b = await page.locator(`.fin-partie [data-act=${act}]`).boundingBox();
+      await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    }
+    expect(await page.evaluate(() => [DB.current && DB.current.id, DB.current && compute(DB.current).over, DB.matches.length])).toEqual(['t', true, 0]);
+  };
+  await insister();
+  await page.locator('.fete').tap();
+  await insister();
+  // Une fois la pause passée, la partie s'enregistre et rien ne repart
+  await page.locator('[data-act=finish]').tap();
+  expect(await page.evaluate(() => [DB.current, DB.matches.length, UI.screen])).toEqual([null, 1, 'match']);
+});

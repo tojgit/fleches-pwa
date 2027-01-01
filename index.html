@@ -372,6 +372,7 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
 pre.code{margin:0;white-space:pre-wrap;word-break:break-word;font:500 .78rem/1.45 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .tiroir{display:flex;align-items:center;gap:12px;margin:18px auto 6px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;color:var(--fg);text-decoration:none;max-width:340px}.tiroir b{display:block;font-size:.9rem}.tiroir small{display:block;color:var(--muted);font-size:.8rem}.tiroir-logo{display:flex;flex:none}.tiroir-logo i{width:18px;height:18px;border-radius:0 100% 0 0;display:block}.tiroir-logo i+i{margin-left:-4px}@media (prefers-color-scheme: dark){.tiroir-logo i:first-child{box-shadow:0 0 0 1px rgba(255,255,255,.25)}}
+.fin-partie.repos .btn{pointer-events:none}
 .overlay.haut{align-items:flex-start}
 .guide-ios{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .guide-ios li{display:flex;gap:10px;align-items:flex-start;line-height:1.45}
@@ -1077,7 +1078,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.38';
+const APP_VERSION='3.38.1';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1269,7 +1270,7 @@ function celebrer(gagnants,ligne){
   if(!calme()){
     f.prepend(pluieAilettes(gagnants.map(g=>g.couleur),30,.9,1.3));
   }
-  let fini=false;const fermer=()=>{if(fini)return;fini=true;if(calme()){f.remove();return;}f.classList.add('fin');setTimeout(()=>f.remove(),340);};
+  let fini=false;const fermer=()=>{if(fini)return;fini=true;reposerFin(600);if(calme()){f.remove();return;}f.classList.add('fin');setTimeout(()=>f.remove(),340);};
   f.addEventListener('click',fermer);setTimeout(fermer,6000);
   document.body.appendChild(f);verrer();
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,180]);}catch(e){}
@@ -2881,10 +2882,10 @@ function classer(g,S){
 function overlayView(g,S){
   const sides=sidesOf(g),names=S.winners.map(s=>sideName(g,s)),tie=names.length>1,order=classer(g,S);
   const sh=S.last&&S.last.note==='shanghai';
-  return `<div class="overlay" role="dialog" aria-modal="true" aria-label="Fin de partie"><div class="sheet">
+  return `<div class="overlay fin-partie${Date.now()<finPrete?' repos':''}" role="dialog" aria-modal="true" aria-label="Fin de partie"><div class="sheet">
     <div><span class="muted small">${sh?'Shanghai !':sides.length===1?'Partie terminée':tie?'Égalité':'Victoire'}</span><h2>${esc(names.join(tie?' & ':' '))}</h2></div>
     <div class="stack">${order.map(x=>{const p=g.players[sides[x.s][0]];return `<div class="row2">${avatar(p,'')}<div class="grow"><b class="ell" style="display:block">${esc(sideName(g,x.s))}</b><span class="muted small">${x.ligne}</span></div></div>`;}).join('')}</div>
-    <button class="btn primary block" data-act="finish">${g.tournoi?'Enregistrer et revenir au tournoi':'Enregistrer la partie'}</button>
+    <button class="btn primary block" data-act="finish">${g.tournoi?'Enregistrer et revenir au tournoi':'Terminer la partie'}</button>
     ${g.tournoi||g.net&&g.net.partis?'':'<button class="btn block" data-act="rematch">Revanche</button>'}
     ${dernierLoin(g,S)?'':'<button class="btn block" data-act="undo">Annuler la dernière saisie</button>'}</div></div>`;
 }
@@ -3220,6 +3221,15 @@ function startGame(){
 // Annuler reste possible tout de suite.
 const REPOS=800;
 let repos=null;
+// Même chose à la fin de la partie : sa fenêtre s'ouvre sous le doigt, à la place du clavier. Sans cette pause,
+// un appui de trop touche « Revanche » et relance une partie. Repart aussi quand l'enseigne de victoire se ferme.
+const REPOS_FIN=900;
+let finPrete=0;
+function reposerFin(ms){
+  finPrete=Math.max(finPrete,Date.now()+ms);
+  const f=$app.querySelector('.fin-partie');if(f)f.classList.add('repos');
+  setTimeout(()=>{const o=$app.querySelector('.fin-partie');if(o&&Date.now()>=finPrete)o.classList.remove('repos');},finPrete-Date.now()+20);
+}
 function finRepos(){clearTimeout(repos);repos=null;const p=$app.querySelector('.pad.repos'),g=DB.current;if(p&&!(g&&horsSaisie(g,compute(g))))p.classList.remove('repos');}
 function pushEntry(d){
   const g=DB.current;if(!g)return;
@@ -3232,6 +3242,7 @@ function poserSaisie(d){
   const g=DB.current,before=compute(g),robot=!!(g.players[before.thrower].bot||auLoin(g,before));
   g.darts.push(d);UI.mult=1;save();
   const S=compute(g),ev=S.last;
+  if(S.over&&!before.over)reposerFin(REPOS_FIN);
   if(ev&&ev.bust){toast('Bust ! Retour à '+(g.mode==='gotcha'?S.sd[ev.s].score:S.sd[ev.s].rem));buzz([60,40,60]);}
   else if(ev&&(ev.win||S.over)){buzz(160);if(S.over&&!before.over&&S.winners.some(w=>!g.players[S.sides[w][0]].bot)){
     const camps=S.winners.map(w=>({nom:sideName(g,w),couleur:g.players[S.sides[w][0]].color}));
