@@ -645,7 +645,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .objs small{font-size:.82rem;font-weight:400;color:var(--muted);text-align:right}
 .cibles{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cibles button{min-height:44px;border-radius:12px;background:var(--surface2);font-weight:800;font-variant-numeric:tabular-nums}
 .cibles .large{grid-column:1/-1}.cibles button[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
-.kjeu{grid-template-columns:repeat(var(--n),minmax(0,1fr))}.kjeu .key.num{min-height:58px;min-width:0;padding-inline:4px}.kjeu .bull{grid-column:1/-1}.kjeu:not(:has(.bull)):not([style*="--n:4"]:has(.key:nth-child(5))):not([style*="--n:3"]:has(.key:nth-child(4))) .key.num{min-height:min(13vh,104px);font-size:1.7rem}.kjeu small{display:block;max-width:100%;font:600 .72rem/1.3 var(--f-body);color:var(--muted)}
+.kjeu{grid-template-columns:repeat(var(--n),minmax(0,1fr))}.kjeu .key.num{min-height:58px;min-width:0;padding-inline:4px}.kjeu .bull{grid-column:1/-1}.kjeu:not(:has(.bull:not(.vie))):not([style*="--n:4"]:has(.num:nth-child(5))):not([style*="--n:3"]:has(.num:nth-child(4))) .key.num{min-height:min(13vh,104px);font-size:1.7rem}.kjeu small{display:block;max-width:100%;font:600 .72rem/1.3 var(--f-body);color:var(--muted)}
 .ksec{grid-template-columns:repeat(var(--n),1fr)!important}.ksec .key{min-height:min(26vh,190px)!important;background:var(--vert-f);color:#f4efe1;font-size:1.35rem}
 
 .voyant{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:6px;flex:none}.voyant.on{background:#3f9c68}
@@ -883,7 +883,7 @@ function newSide(g,s,o,sides){
   const p0=g.players[sides[s][0]]||{};
   const start=(o.handicap&&p0.start)?p0.start:(o.start||0);
   return {rem:start,start,started:!o.dIn,turnStart:0,turnStarted:true,marks,score:g.mode==='bobs'?27:g.mode==='moitie'?40:0,tgt:121,vol:0,essais:0,idx:1,done:false,doneDarts:0,
-    darts:0,legDarts:0,lives:o.lives||3,killer:false,charge:0,out:false,num:(o.numbers||[])[s]||0,
+    darts:0,legDarts:0,lives:o.lives||3,killer:false,charge:0,bull:false,perdu:false,out:false,num:(o.numbers||[])[s]||0,
     succ:0,innings:[],legs:0,sets:0,turns:0};
 }
 function compute(g){
@@ -967,15 +967,18 @@ function compute(g){
     }else if(mode==='countup'){
       p.score+=val(d);S.turnScore+=val(d);
     }else if(mode==='killer'){
+      // Regagner une vie, jamais plus que celles du départ : au Bull (une seule fois chacun) ou en éliminant quelqu'un
+      const vies=o.lives||3;
+      if(!vis&&d.n===25&&o.vieBull&&!p.bull&&p.lives<vies){p.lives++;p.bull=true;ev.note='vie';}
       if(!vis&&d.n>=1&&d.n<=20){
         const cnt=o.zone?d.m:(d.m===2?1:0);
         if(cnt){
           if(d.n===p.num){
             if(!p.killer){p.charge=Math.min(o.zone?3:1,p.charge+cnt);if(p.charge>=(o.zone?3:1)){p.killer=true;ev.note='killer';}}
-            else{p.lives=Math.max(0,p.lives-cnt);ev.note='self';if(!p.lives){p.out=true;ev.note='suicide';}}
+            else{p.lives=Math.max(0,p.lives-cnt);p.perdu=true;ev.note='self';if(!p.lives){p.out=true;ev.note='suicide';}}
           }else if(p.killer){
             S.sd.forEach((q,j)=>{
-              if(j!==s&&!q.out&&q.num===d.n){q.lives=Math.max(0,q.lives-cnt);ev.note='hit';ev.victim=j;if(!q.lives){q.out=true;ev.note='kill';}}
+              if(j!==s&&!q.out&&q.num===d.n){q.lives=Math.max(0,q.lives-cnt);q.perdu=true;ev.note='hit';ev.victim=j;if(!q.lives){q.out=true;ev.note='kill';if(o.vieElim&&p.lives<vies){p.lives++;ev.vie=true;}}}
             });
           }
         }
@@ -1093,7 +1096,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.41.1';
+const APP_VERSION='3.42';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1153,7 +1156,7 @@ const ecartRobot=p=>p.e||(ROBOTS[p.bot]||ROBOTS[3]).e;
 const DEF_OPTS={
   x01:{start:501,dOut:true,mOut:false,dIn:false,legs:1,sets:1,handicap:false,teams:false},
   cricket:{cut:false,sans:false,hasard:false,legs:1,sets:1,teams:false},
-  killer:{lives:3,zone:false},shanghai:{rounds:7},baseball:{},
+  killer:{lives:3,zone:false,vieBull:false,vieElim:false},shanghai:{rounds:7},baseball:{},
   atc:{multi:false},countup:{rounds:8,teams:false},finish:{count:10,range:'mid'},
   secteur:{anneau:1,cible:20,rounds:10},
   moitie:{},gotcha:{but:301},golf:{trous:9},bobs:{tout:false},cent21:{essais:10}
@@ -1330,7 +1333,7 @@ function modeDetail(g){
   if(g.mode==='gotcha')bits.push('Jusqu’à '+o.but);
   if(g.mode==='golf')bits.push(o.trous+' trous');
   if(g.mode==='bobs'&&o.tout)bits.push('Sans élimination');
-  if(g.mode==='killer')bits.push(plural(o.lives,'vie')+(o.zone?' · zone complète':''));
+  if(g.mode==='killer')bits.push(plural(o.lives,'vie')+(o.zone?' · zone complète':'')+(o.vieBull?' · vie au Bull':'')+(o.vieElim?' · vie par élimination':''));
   if(g.mode==='finish')bits.push(RANGES[o.range]?RANGES[o.range][0]:'');
   if(g.mode==='secteur')bits.push(o.cible?nomCible(o.cible,o.anneau):['','Toutes les zones','Tous les doubles','Tous les triples'][o.anneau]);
   if(g.teams)bits.push('Équipes');
@@ -1391,7 +1394,8 @@ function announce(g,S){
   const nm=i=>g.players[i].name,sn=s=>sideName(g,s);
   const parts=[];
   if(ev.note==='killer')parts.push(nm(ev.p)+' est killer !');
-  if(ev.note==='kill')parts.push(sn(ev.victim)+' est éliminé !');
+  if(ev.note==='vie')parts.push(nm(ev.p)+' regagne une vie !');
+  if(ev.note==='kill')parts.push(sn(ev.victim)+' est éliminé !'+(ev.vie?' '+nm(ev.p)+' regagne une vie !':''));
   if(ev.note==='gotcha')parts.push(ev.victimes.map(sn).join(' et ')+' retombe à zéro !');
   if(ev.note==='suicide')parts.push(nm(ev.p)+' s’élimine lui-même !');
   if(!ev.endTurn)return parts.join(' ');
@@ -1823,7 +1827,7 @@ function bilanTrophees(){
         }
       }
     }
-    if(m.mode==='killer'&&S.winners.length===1&&!robot(S.sides[S.winners[0]][0])&&m.players.length>1&&S.sd[S.winners[0]].lives>=(o.lives||3))gagne('invincible',sideName(m,S.winners[0]));
+    if(m.mode==='killer'&&S.winners.length===1&&!robot(S.sides[S.winners[0]][0])&&m.players.length>1&&!S.sd[S.winners[0]].perdu)gagne('invincible',sideName(m,S.winners[0]));
     if(m.mode==='atc')S.sd.forEach((q,i)=>{if(q.done&&q.doneDarts<=40&&!robot(i))gagne('atc',sideName(m,i));});
     if(m.players.length>=6)gagne('tablee');
     const h=new Date(t),j=h.toDateString();if(h.getHours()<5)gagne('minuit');
@@ -2025,7 +2029,7 @@ function chiffresJeux(){
 const REGLES={
   x01:['Chacun part du même score, souvent 501, et retire les points de chaque volée de 3 fléchettes.','Le premier à tomber exactement à zéro gagne la manche.','Avec la sortie double, la dernière fléchette doit toucher un double. Le Bull à 50 compte comme un double.','Dépasser zéro, ou laisser 1 avec la sortie double, c’est un bust : la volée ne compte pas.'],
   cricket:['Seuls le 15, le 16, le 17, le 18, le 19, le 20 et le Bull comptent.','Il faut 3 marques pour fermer un numéro : simple 1, double 2, triple 3.','Un numéro que tu as fermé te rapporte des points tant qu’un adversaire ne l’a pas fermé.','Pour gagner, ferme tout et aie au moins autant de points que les autres.','Sans points, le premier qui ferme tout gagne. Au hasard, six numéros sont tirés à la place du 15 au 20.'],
-  killer:['Chaque joueur reçoit un numéro au hasard.','Touche le double de ton numéro pour devenir killer.','Vise ensuite les doubles des autres pour leur retirer des vies.','Un killer qui touche son propre numéro perd une vie. Le dernier en vie gagne.'],
+  killer:['Chaque joueur reçoit un numéro au hasard.','Touche le double de ton numéro pour devenir killer.','Vise ensuite les doubles des autres pour leur retirer des vies.','Un killer qui touche son propre numéro perd une vie. Le dernier en vie gagne.','En option : regagner une vie en touchant le Bull, une seule fois par joueur, ou en éliminant quelqu’un. Jamais plus que les vies du départ.'],
   shanghai:['Au tour 1 on vise le 1, au tour 2 le 2, et ainsi de suite.','Seul le numéro du tour rapporte des points.','Simple, double et triple du numéro dans la même volée : Shanghai, victoire immédiate.','Sinon, le plus de points à la fin gagne.'],
   baseball:['9 manches : on vise le 1 à la première, le 2 à la deuxième, jusqu’au 9.','Simple 1 point, double 2, triple 3.','À égalité, on prolonge sur le Bull.'],
   atc:['Touche chaque numéro dans l’ordre, de 1 à 20, puis le Bull.','On ne passe au suivant qu’après avoir touché le bon.','Avec l’option, un double avance de 2 numéros et un triple de 3.'],
@@ -2123,7 +2127,9 @@ function setupView(){
   }else if(st.mode==='killer'){
     opts+=`<div class="stack"><span class="opt-label">Vies</span>${segOpt('lives',[3,5],o)}</div>
     ${togOpt('zone',o,'Zone complète','Simple = 1, double = 2, triple = 3. Sinon, seuls les doubles comptent.')}
-    <p class="note">Chaque joueur reçoit un numéro au hasard. Touche <b>${o.zone?'3 fois ton numéro':'le double de ton numéro'}</b> pour devenir killer, puis vise ${o.zone?'les numéros':'les doubles'} des autres pour leur retirer des vies. Attention : un killer qui touche son propre numéro perd une vie. Le dernier en vie gagne.</p>`;
+    ${togOpt('vieBull',o,'Regagner une vie au Bull','Une seule fois par joueur, 25 ou 50')}
+    ${togOpt('vieElim',o,'Regagner une vie en éliminant','Celui qui élimine un joueur reprend une vie')}
+    <p class="note">Chaque joueur reçoit un numéro au hasard. Touche <b>${o.zone?'3 fois ton numéro':'le double de ton numéro'}</b> pour devenir killer, puis vise ${o.zone?'les numéros':'les doubles'} des autres pour leur retirer des vies. Attention : un killer qui touche son propre numéro perd une vie. ${o.vieBull||o.vieElim?`On ne dépasse jamais ses ${o.lives} vies de départ. `:''}Le dernier en vie gagne.</p>`;
   }else if(st.mode==='shanghai'){
     opts+=`<div class="stack"><span class="opt-label">Nombre de tours</span>${segOpt('rounds',[7,10,20],o)}</div>
     <p class="note">Au tour 1 on vise le 1, au tour 2 le 2, etc. Seul le numéro du tour marque (simple, double ou triple). Simple + double + triple du numéro dans la même volée : <b>Shanghai</b>, victoire immédiate.</p>`;
@@ -2747,11 +2753,12 @@ function ciblePad(g,S){
   if(typeof n!=='number')return null;
   return {n,t:g.mode==='bobs'?[[2,'Touché']]:g.mode==='secteur'&&o.anneau>1?[[n===25?2:o.anneau,'Touché']]:n===25?[[1,'25'],[2,'50']]:[[1,'Simple'],[2,'Double'],[3,'Triple']]};
 }
+const vieAuBull=(g,q)=>!!g.opts.vieBull&&!q.bull&&q.lives<g.opts.lives;
 // Cricket et Killer : seuls les numéros du jeu, grisés quand les toucher ne change plus rien
 function touchesPad(g,S){
   const o=g.opts,q=S.sd[S.cur];
   if(g.mode==='cricket')return numsDe(o).map(n=>({n,dim:q.marks[n]>=3&&(!!o.sans||S.sd.every((x,j)=>j===S.cur||x.marks[n]>=3))}));
-  if(g.mode==='killer')return S.sd.map((x,j)=>({n:x.num,nom:sideName(g,j),dim:x.out||(!q.killer&&j!==S.cur)}));
+  if(g.mode==='killer')return S.sd.map((x,j)=>({n:x.num,nom:sideName(g,j),dim:x.out||(!q.killer&&j!==S.cur)})).concat(o.vieBull?{n:25,vie:true,dim:!vieAuBull(g,q)}:[]);
   return null;
 }
 function gameView(){
@@ -2846,6 +2853,7 @@ function gameView(){
   }else if(g.mode==='killer'){
     line2=cq.killer?`<div class="hint">Killer : vise ${o.zone?'les numéros':'les doubles'} <em>${S.sd.filter((q,j)=>j!==S.cur&&!q.out).map(q=>q.num).join(', ')}</em></div>`
       :`<div class="hint">Touche ${o.zone?'le':'le double'} <em>${cq.num}</em> pour devenir killer</div>`;
+    if(vieAuBull(g,cq)&&inputMode(g,S)==='board')line2=line2.replace(/<\/div>$/,' <span class="muted small">· Bull : +1 vie</span></div>');
   }
   if(auRobot(g,S))line2='<div class="hint">Le robot lance…</div>';
   if(auLoin(g,S))line2=etatDistance(g,S);
@@ -2872,10 +2880,10 @@ function gameView(){
     else{
       // Anneau déjà connu : les doubles ou les triples au Halve-It, les doubles au Killer
       const mt=g.mode==='moitie'?cibleMoitie(S):null,force=mt==='D'||(g.mode==='killer'&&!o.zone)?2:mt==='T'?3:0,mul=force||UI.mult,fixe=force?`data-m="${force}"`:'';
-      const touche=({n,dim,nom})=>n===25?bull(dim):`<button class="key num ${dim?'dim':''}" data-act="key" data-n="${n}" ${fixe}${nom?` aria-label="${force?'Double ':''}${n}, ${esc(nom)}"`:''}>${nom&&force?'<small>Double</small>':''}${n}${nom?`<small class="ell">${esc(nom)}</small>`:''}</button>`;
+      const touche=({n,dim,nom,vie})=>vie?`<button class="key wide bull vie ${dim?'dim':''}" data-act="key" data-n="25" data-m="1">Bull : +1 vie</button>`:n===25?bull(dim):`<button class="key num ${dim?'dim':''}" data-act="key" data-n="${n}" ${fixe}${nom?` aria-label="${force?'Double ':''}${n}, ${esc(nom)}"`:''}>${nom&&force?'<small>Double</small>':''}${n}${nom?`<small class="ell">${esc(nom)}</small>`:''}</button>`;
       const bull=dim=>`<button class="key wide bull ${dim?'dim':''}" data-act="key" data-n="25" ${force===2?fixe:''} ${mul===3?'disabled':''}>${mul===2?'Bull 50':'Bull 25'}</button>`;
       const seg=force?'':`<div class="seg">${[[1,'Simple'],[2,'Double'],[3,'Triple']].map(([m,t])=>`<button data-act="mult" data-m="${m}" aria-pressed="${mul===m}">${t}</button>`).join('')}</div>`;
-      const corps=l?`<div class="keys kjeu" style="--n:${g.mode==='cricket'?3:l.length<6?l.length:l.length===6?3:4}">${l.map(touche).join('')}</div><div class="keys k5">${rate}${rate3}${annuler}</div>`
+      const corps=l?`<div class="keys kjeu" style="--n:${g.mode==='cricket'?3:ns<6?ns:ns===6?3:4}">${l.map(touche).join('')}</div><div class="keys k5">${rate}${rate3}${annuler}</div>`
         :`<div class="keys">${Array.from({length:20},(_,i)=>touche({n:i+1})).join('')}${rate}${mt==='T'?rate3:bull()}${annuler}</div>`;
       pad=`<div class="pad${enRepos}" data-m="${mul}">${seg}${corps}</div>`;
     }
@@ -3112,7 +3120,7 @@ function ajusterTableau(gb){
   // La largeur du texte, au centième : scrollWidth est arrondi et laisserait passer des points de suspension
   const R=document.createRange(),texte=e=>{R.selectNodeContents(e);return R.getBoundingClientRect().width;};
   for(let k=0;k<4;k++){
-    const larges=l.filter(e=>e.clientWidth).map(e=>[e,texte(e),e.clientWidth]).filter(([,t,w])=>t>w).map(([e,t,w])=>{const f=parseFloat(getComputedStyle(e).fontSize);return [e,Math.max(8,Math.min(f-.3,f*w/t))];});
+    const larges=l.filter(e=>e.clientWidth).map(e=>[e,texte(e),e.getBoundingClientRect().width-.5]).filter(([,t,w])=>t>w).map(([e,t,w])=>{const f=parseFloat(getComputedStyle(e).fontSize);return [e,Math.max(8,Math.min(f-.3,f*w/t))];});
     if(!larges.length)break;larges.forEach(([e,t])=>{e.style.fontSize=t+'px';});
   }
 }
@@ -3227,7 +3235,7 @@ function viseeRobot(g,S){
     const n=marque||ouvert||20;return {n,m:n===25?2:3};
   }
   if(g.mode==='killer'){
-    const m=o.zone?1:2;if(!p.killer)return {n:p.num,m};
+    const m=o.zone?1:2;if(p.lives===1&&vieAuBull(g,p))return {n:25,m:2};if(!p.killer)return {n:p.num,m};
     const c=S.sd.filter((q,j)=>j!==S.cur&&!q.out).sort((a,b)=>b.lives-a.lives)[0];return {n:c?c.num:20,m};
   }
   if(g.mode==='atc')return p.idx>20?{n:25,m:2}:{n:p.idx,m:o.multi?3:1};
@@ -3338,10 +3346,11 @@ function poserSaisie(d){
     const sc=S.sd.map(q=>(g.opts.sets||1)>1&&ev.setWon?q.sets:q.legs).join(' – ');
     toast((ev.setWon?'Set pour ':'Manche pour ')+sideName(g,ev.s)+' ('+sc+')',3000);buzz(120);
   }
-  else if(ev&&ev.note==='kill'){toast(sideName(g,ev.victim)+' est éliminé !');buzz([80,40,80]);}
+  else if(ev&&ev.note==='kill'){toast(sideName(g,ev.victim)+' est éliminé !'+(ev.vie?' '+g.players[ev.p].name+' regagne une vie':''));buzz([80,40,80]);}
   else if(ev&&ev.note==='gotcha'){toast(ev.victimes.map(v=>sideName(g,v)).join(' et ')+' retombe à zéro !',3000);buzz([80,40,80]);}
   else if(ev&&ev.note==='moitie'){toast('Raté : score divisé par deux');buzz([60,40,60]);}
   else if(ev&&ev.note==='sorti'){toast(sideName(g,ev.s)+' est éliminé');buzz([80,40,80]);}
+  else if(ev&&ev.note==='vie'){toast(g.players[ev.p].name+' regagne une vie !');buzz(80);}
   else if(ev&&ev.note==='killer'){toast(g.players[ev.p].name+' est killer !');buzz(80);}
   else if(ev&&ev.note==='ok'){toast('Réussi !');buzz(80);}
   else if(!robot)buzz(12);

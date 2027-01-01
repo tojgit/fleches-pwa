@@ -403,3 +403,33 @@ test('à huit joueurs, le tableau suit celui qui lance et rien n’est coupé', 
     }
   }
 });
+
+test('Killer : regagner une vie au Bull ou en éliminant', async ({ page }) => {
+  await page.goto('/index.html');
+  const vies = (opts, darts) =>
+    page.evaluate(([opts, darts]) => {
+      const g = { mode: 'killer', opts: Object.assign({}, DEF_OPTS.killer, { numbers: [5, 12, 18] }, opts), players: ['a', 'b', 'c'].map(id => ({ id, name: id })), darts: darts.map(([n, m]) => ({ n, m })) };
+      return compute(g).sd.map(q => q.lives);
+    }, [opts, darts]);
+  const R = [0, 1];
+  // A devient killer puis perd deux vies sur son propre numéro
+  const blesse = [[5, 2], [5, 2], [5, 2]], tour = [R, R, R, R, R, R];
+  expect(await vies({}, [...blesse, ...tour, [25, 1]])).toEqual([1, 3, 3]);
+  expect(await vies({ vieBull: true }, [...blesse, ...tour, [25, 1], [25, 2]])).toEqual([2, 3, 3]); // une seule fois
+  expect(await vies({ vieBull: true }, [[25, 2]])).toEqual([3, 3, 3]); // jamais plus qu'au départ, et pas gaspillé
+  // A perd une vie, puis élimine B
+  const elimine = [[5, 2], [5, 2], [12, 2], ...tour, [12, 2], [12, 2]];
+  expect(await vies({}, elimine)).toEqual([2, 0, 3]);
+  expect(await vies({ vieElim: true }, elimine)).toEqual([3, 0, 3]);
+  // Une ancienne version, sans ces options, peut encore lancer une partie à distance
+  expect(await page.evaluate(() => lireOpts('killer', { lives: 3, zone: false }))).toMatchObject({ vieBull: false, vieElim: false });
+  // La touche « Bull » n'apparaît qu'avec l'option, et se grise quand elle ne sert à rien
+  await page.evaluate(() => {
+    DB.current = { id: 'p1', mode: 'killer', opts: { ...DEF_OPTS.killer, numbers: [5, 12], vieBull: true }, started: Date.now(), darts: [], players: ['Ana', 'Bob'].map((name, i) => ({ id: 'j' + i, name, color: COLORS[i] })) };
+    UI.screen = 'game'; render();
+  });
+  await expect(page.locator('.pad .vie.dim')).toHaveCount(1);
+  for (let i = 0; i < 2; i++) await page.click('.pad [data-n="5"]');
+  await page.click('.pad .vie:not(.dim)');
+  await expect(page.locator('.tile.cur .lives, .tile .lives').first()).toHaveAttribute('aria-label', '3 vies');
+});
