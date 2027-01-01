@@ -28,10 +28,10 @@ begin
   on conflict (appli, jour, jeu) do update set parties = c.parties + 1, flechettes = c.flechettes + excluded.flechettes;
 end $$;
 
--- Rien n'est donné avant 500 parties : le site n'affiche alors aucun chiffre.
+-- Rien n'est donné avant 100 parties : le site n'affiche alors aucun chiffre.
 create function public.totaux_parties() returns json
 language sql stable security definer set search_path = '' as $$
-  select case when coalesce(sum(t.parties), 0) >= 500 then json_build_object(
+  select case when coalesce(sum(t.parties), 0) >= 100 then json_build_object(
     'parties', sum(t.parties), 'flechettes', sum(t.flechettes),
     'jeu', (array_agg(t.jeu order by t.parties desc, t.jeu))[1]) end
   from (select c.jeu, sum(c.parties) parties, sum(c.flechettes) flechettes
