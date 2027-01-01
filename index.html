@@ -342,9 +342,6 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
 .far .tile:not(.cur){padding:6px 10px}
 .far .tile:not(.cur) .sub,.far .tile:not(.cur) .inn,.far .tile:not(.cur) .legs,.far .tile:not(.cur) .mem,.far .tile:not(.cur) .tag{display:none}
 .far .hint{font-size:1.5rem}
-.far .cricket .cc{min-height:54px;font-size:1.9rem}
-.far .cricket .cc.sc{font-size:2.6rem}
-.far .cricket .cc.h{font-size:1.05rem}
 
 .pc-zone{position:relative;width:min(100%,340px);margin:0 auto;touch-action:manipulation;cursor:crosshair}
 .pc-zone .dboard{display:block;width:100%;height:auto}
@@ -774,9 +771,11 @@ h2.sec{font-size:.84rem;letter-spacing:.12em}.tab{font-size:.8rem}
 /* Partie : le tableau des scores mesure la place qui lui reste et s'y adapte */
 .gboard{container-type:size}
 .cricket{--h:clamp(23px,calc((100cqh - 2px)/9),44px)}
-.cc,.cc.h,.far .cricket .cc{min-height:var(--h);padding-block:0}
+.cc,.cc.h{min-height:var(--h);padding-block:0}
 .cricket .cc{font-size:min(1.5rem,calc(var(--h)*.62))}.cricket .cc.sc{font-size:min(1.9rem,calc(var(--h)*.74))}
 .cricket .cc.h{font:700 .85rem/1.1 var(--f-body)}
+/* À quatre et plus : la couleur passe en trait au-dessus du nom, qui rétrécit pour tenir en entier */
+.serre .cc.h:not(.n){padding-inline:3px;box-shadow:inset 0 4px var(--pc);font-size:clamp(.56rem,calc(((100cqw - 48px)/var(--np) - 8px)/(var(--l)*.58)),.9rem)}
 .mk{width:min(28px,calc(var(--h) - 3px));height:min(28px,calc(var(--h) - 3px))}
 @container (max-height:300px){
   .tiles{gap:6px;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
@@ -1089,7 +1088,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.41';
+const APP_VERSION='3.41.1';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -2341,7 +2340,7 @@ function settingsView(){
   <h2 class="sec">Pendant la partie</h2>
   <section class="card liste-r">
     <div class="lr-seg" data-bloc="saisie"><div class="lr">${iconeR(ICON.keys)}${texteR('Saisie des scores',saisie[1])}</div><div class="seg" role="group" aria-label="Saisie des scores">${Object.entries(SAISIES).map(([k,[l]])=>`<button data-act="set-input" data-k="${k}" aria-pressed="${st.input===k}">${l}</button>`).join('')}</div></div>
-    ${togR('far',ICON.far,'Lisible de loin','Le score en énorme')}
+    ${togR('far',ICON.far,'Lisible de loin','Le score en énorme, sauf au Cricket')}
     ${togR('voice',ICON.voice,'Annonce vocale','Le score et le reste, à voix haute')}
     ${st.voice&&'speechSynthesis' in window?'<button class="btn sm lr-b" data-act="voice-test">Écouter un exemple</button>':''}
     ${voixPossible()?togR('micro',ICON.micro,'Score à la voix','Le son est envoyé au service vocal du navigateur (Google)'):''}
@@ -2753,17 +2752,17 @@ function touchesPad(g,S){
 function gameView(){
   const g=DB.current,S=compute(g),o=g.opts,sides=sidesOf(g),ns=sides.length;
   const col=s=>esc(sideColor(g,s));
-  const far=!!DB.settings.far;
+  const sansLoupe=g.mode==='cricket',far=!!DB.settings.far&&!sansLoupe; // Cricket : le tableau remplit déjà l'écran
   let board='';
   if(g.mode==='cricket'){
-    let cells=`<div class="cc h n">${o.cut?'<span>Cut</span>':''}</div>`+sides.map((_,s)=>`<div class="cc h ${s===S.cur?'cur':''}" style="--pc:${col(s)}"><span><span class="dot" style="display:inline-block;--pc:${col(s)}"></span> ${esc(sideName(g,s))}</span>${legsBadge(g,S,s)}</div>`).join('');
+    let cells=`<div class="cc h n">${o.cut?'<span>Cut</span>':''}</div>`+sides.map((_,s)=>`<div class="cc h ${s===S.cur?'cur':''}" style="--pc:${col(s)};--l:${Math.max(4,sideName(g,s).length)}"><span>${ns<4?`<span class="dot" style="display:inline-block;--pc:${col(s)}"></span> `:''}${esc(sideName(g,s))}</span>${legsBadge(g,S,s)}</div>`).join('');
     for(const k of numsDe(o)){
       const allShut=S.sd.every(q=>q.marks[k]>=3);
       cells+=`<div class="cc n ${allShut?'shut':''}">${k===25?'B':k}</div>`;
       cells+=S.sd.map((q,s)=>`<div class="cc ${s===S.cur?'cur':''} ${allShut?'shut':''}" style="--pc:${col(s)}">${q.marks[k]?MK[q.marks[k]]:''}</div>`).join('');
     }
     if(!o.sans)cells+=`<div class="cc n">Pts</div>`+S.sd.map((q,s)=>`<div class="cc sc ${s===S.cur?'cur':''}" style="--pc:${col(s)}">${q.score}</div>`).join('');
-    board=`<div class="cricket" style="--np:${ns}">${cells}</div>`;
+    board=`<div class="cricket${ns<4?'':' serre'}" style="--np:${ns}">${cells}</div>`;
   }else{
     // Petit écran : trois colonnes à partir de cinq scores, pour tout voir sans faire défiler
     const cols=ns===1?1:ns<5?2:3;
@@ -2886,7 +2885,7 @@ function gameView(){
     <header class="gbar"><button class="icon" data-act="pause" aria-label="Retour au menu, la partie est conservée">${ICON.back}</button>
       <div class="gt"><b>${esc(modeName(g))}</b><span>${g.net?voyant(LIGNE&&LIGNE.etat==='ok')+(LIGNE&&LIGNE.etat==='ok'?'':'Hors connexion · '):''}${esc(gameSub(g,S))}</span></div>
       <button class="icon" data-act="cycle-input" data-k="${nextIm}" aria-label="Saisie : ${imName[im]}. Passer à ${imName[nextIm]}">${imIcon}</button>
-      <button class="icon" data-act="far" aria-pressed="${far}" aria-label="Lisible de loin">${ICON.far}</button>
+      ${sansLoupe?'':`<button class="icon" data-act="far" aria-pressed="${far}" aria-label="Lisible de loin">${ICON.far}</button>`}
       <button class="icon" data-act="voice" aria-pressed="${!!DB.settings.voice}" aria-label="Annonce vocale">${DB.settings.voice?ICON.voice:ICON.mute}</button></header>
     <div class="gboard">${board}</div>${strip}${pad}${S.over?overlayView(g,S):UI.askDarts?askDartsView(g,S):''}</div>`;
 }

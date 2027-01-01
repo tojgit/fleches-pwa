@@ -353,6 +353,13 @@ test('le pavé ne montre que les numéros utiles au jeu', async ({ page }) => {
   expect(await partie('cricket', {}, 2, [[20, 3]])).toEqual(['20', '19', '18', '17', '16', '15', '25']);
   expect((await partie('cricket', { sans: true }, 2, [[20, 3]]))[0]).toBe('-20');
   expect((await partie('cricket', {}, 2, [[20, 3], [0, 1], [0, 1], [20, 3]]))[0]).toBe('-20');
+  // Cricket : pas de vue agrandie, même quand le réglage est actif. Elle revient dans les autres jeux
+  await page.evaluate(() => { DB.settings.far = true; });
+  await partie('cricket', {}, 4);
+  await expect(page.locator('.game.far, [data-act=far]')).toHaveCount(0);
+  await partie('x01', {}, 2);
+  await expect(page.locator('.game.far [data-act=far]')).toHaveCount(1);
+  await page.evaluate(() => { DB.settings.far = false; });
   // Une seule cible à la fois
   expect(await partie('shanghai', {}, 1)).toEqual(['1x1', '1x2', '1x3']);
   expect(await partie('baseball', {}, 1)).toEqual(['1x1', '1x2', '1x3']);
