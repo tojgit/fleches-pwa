@@ -1105,8 +1105,8 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.44.2';
-const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
+const APP_VERSION='3.45.0';
+const DEF_SETTINGS={compter:true,voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
   try{
@@ -1118,6 +1118,7 @@ function load(){
   if(!Array.isArray(DB.lastSel))DB.lastSel=[];
   if(!Array.isArray(DB.pauses))DB.pauses=[];
   if(!Array.isArray(DB.tournois))DB.tournois=[];
+  if(!Array.isArray(DB.aCompter))DB.aCompter=[];
   if(DB.salon&&!(DB.salon.code&&Array.isArray(DB.salon.joueurs)&&Date.now()-DB.salon.cree<12*36e5))DB.salon=null;
   if(!DB.deleted||typeof DB.deleted!=='object')DB.deleted={};
   if(!DB.alias||typeof DB.alias!=='object')DB.alias={};
@@ -2386,7 +2387,7 @@ function donneesView(){
     <p class="small">${p===true?'<b class="win">Protégées</b> : le navigateur ne videra pas les données de l’appli.':p===false?'<b class="laiton">Non protégées</b> : le navigateur peut effacer les données s’il manque de place.':'Le navigateur ne permet pas de vérifier la protection des données.'}</p>
     ${p===false?'<button class="btn block" data-act="persist">Demander la protection</button><p class="muted small">Sur iPhone, ajoute l’appli à l’écran d’accueil : c’est ce qui protège le mieux les données.</p>':''}
   </section>
-  <section class="card liste-r">${lienR('confidentialite.html',ICONES_R.cadenas,'Confidentialité','Ce qui est enregistré, et où')}</section>`);
+  <section class="card liste-r">${togR('compter',ICON.hist,'Compter mes parties','Ajoute tes parties au total affiché sur le site, sans ton nom')}${lienR('confidentialite.html',ICONES_R.cadenas,'Confidentialité','Ce qui est enregistré, et où')}</section>`);
 }
 function compteView(){
   const sy=DB.settings.sync,etat=`<p class="muted small" id="acc-status">${sy.last?'Dernière synchronisation : '+dateFmt(sy.last):'Jamais synchronisé.'}</p>`,
@@ -3410,7 +3411,7 @@ function recordMatch(){
   const before={},rangs={},avant=ardoise();ids.forEach(id=>{before[id]=badgeSet(id);rangs[id]=titreDe(statsFor(id)).i;});
   const rec={id:g.id,date:Date.now(),mode:g.mode,opts:g.opts,players:g.players,teams:g.teams||null,darts:g.darts,winners:winnerIds(g,S)};
   if(g.tournoi)rec.tournoi=g.tournoi.id;
-  DB.matches.unshift(rec);DB.current=null;changed();
+  compterPartie(g,S);DB.matches.unshift(rec);DB.current=null;changed();
   const fresh=[];
   ids.forEach(id=>{const after=badgeSet(id);after.forEach(k=>{if(!before[id].has(k)){const b=BADGES.find(x=>x[0]===k);fresh.push(player(id).name+' : '+b[2]);}});});
   const defi=defiSemaine(),reussi=majDefi(),neufs=majTrophees();
@@ -3425,6 +3426,35 @@ function recordMatch(){
   const feter=()=>{if(sacrePrevu||document.querySelector('.sacre'))setTimeout(feter,400);else feterTrophees(neufs,dire);};
   setTimeout(feter,500);
   return rec;
+}
+/* ---------- Compteur anonyme (total affiché sur le site) ---------- */
+// Seuls le jeu et le nombre de fléchettes partent, sans compte ni identifiant : la clé publique est la même pour tous et
+// la session n'est jamais jointe. Hors connexion, la partie attend dans DB.aCompter.
+let comptage=false;
+const COMPTE_ICI=location.hostname==='flechettes.tiroirdeshabitudes.com';
+function compterPartie(g,S){
+  // À distance, la partie est sur plusieurs téléphones : seul celui qui l'a créée la compte
+  if(!COMPTE_ICI||!DB.settings.compter||(g.net&&!g.net.hote)||estExamen(sbUser&&sbUser.email))return;
+  const n=g.darts.reduce((a,d,i)=>a+(g.players[S.owners[i]].bot?0:isVisit(d)?d.k||3:1),0);
+  if(!n)return;
+  const jeu=g.mode==='x01'&&[301,501,701].includes(g.opts.start)?String(g.opts.start):g.mode;
+  DB.aCompter=[...DB.aCompter,{jeu,n}].slice(-200);
+  envoyerComptes();
+}
+async function envoyerComptes(){
+  if(comptage||!DB.aCompter.length||!navigator.onLine)return;
+  comptage=true;
+  try{
+    while(DB.aCompter.length){
+      const c=DB.aCompter[0];
+      const r=await fetch(SB_URL+'/rest/v1/rpc/compter_partie',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_jeu:c.jeu,p_flechettes:c.n})});
+      if(!r.ok)break;
+      // Vidée entre-temps si le réglage vient d'être coupé
+      if(DB.aCompter[0]===c)DB.aCompter.shift();
+      save();
+    }
+  }catch(e){}
+  comptage=false;
 }
 function validName(v){return v.trim().replace(/\s+/g,' ').slice(0,20);}
 function addPlayer(name,color){
@@ -4625,7 +4655,7 @@ $app.addEventListener('click',e=>{
     case 'sauver':sauvegarder();break;
     case 'restaurer':restaurer();break;
     case 'set-input':DB.settings.input=el.dataset.k;save();render();break;
-    case 'set-tog':{const k=el.dataset.k;DB.settings[k]=!DB.settings[k];save();if(k==='voice'&&DB.settings.voice)say('Annonce vocale activée');render();break;}
+    case 'set-tog':{const k=el.dataset.k;DB.settings[k]=!DB.settings[k];if(k==='compter'&&!DB.settings.compter)DB.aCompter=[];save();if(k==='voice'&&DB.settings.voice)say('Annonce vocale activée');render();break;}
     case 'voice-test':{const was=DB.settings.voice;DB.settings.voice=true;say('Cent quatre-vingts ! Thomas, il te reste trente-deux.');DB.settings.voice=was;break;}
     case 'persist':checkPersist(true).then(()=>{toast(UI.persisted?'Données protégées':'Le navigateur a refusé, ajoute l’appli à l’écran d’accueil');render();});break;
     case 'sync':syncNow(true);break;
@@ -4721,6 +4751,7 @@ render();
 checkPersist(false);
 initAccount();
 window.addEventListener('online',scheduleSync);
+window.addEventListener('online',envoyerComptes);envoyerComptes();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sbUser)syncNow(false);});
 // Synchronisation toutes les 5 minutes tant que l'appli est affichée, hors partie en cours
 setInterval(()=>{if(sbUser&&!document.hidden&&UI.screen!=='game')syncNow(false);},5*60*1000);

@@ -23,7 +23,7 @@ h1{font-size:26px;line-height:1.2;margin:8px 0 4px} h2{font-size:19px;margin:28p
 <p>L’application est éditée par <strong>Thomas</strong>. Pour toute question sur tes données, écris à <strong>contact@tiroirdeshabitudes.com</strong>.</p>
 
 <h2>2. Quelles données sont enregistrées</h2>
-<p>L’application fonctionne sans compte. Dans ce cas, tout reste sur ton appareil. Si tu choisis de te connecter, elle enregistre en ligne :</p>
+<p>L’application fonctionne sans compte. Dans ce cas, tes joueurs et tes parties restent sur ton appareil ; seul un <a href="#compteur">compteur anonyme</a> est mis à jour en ligne. Si tu choisis de te connecter, elle enregistre en ligne :</p>
 <ul>
 <li><strong>Ton adresse e-mail</strong>, utilisée uniquement pour te connecter par un code ou un lien, sans mot de passe.</li>
 <li><strong>Tes joueurs</strong> : leur nom et leur couleur.</li>
@@ -32,6 +32,7 @@ h1{font-size:26px;line-height:1.2;margin:8px 0 4px} h2{font-size:19px;margin:28p
 </ul>
 <p>Les joueurs que tu ajoutes sont de simples noms : un prénom ou un surnom suffit. Demande leur accord aux personnes dont tu notes les parties.</p>
 <p>L’application n’utilise ni publicité, ni outil de suivi, ni statistiques d’audience.</p>
+<p id="compteur"><strong>Compteur de parties.</strong> Avec ou sans compte, à la fin d’une partie, l’application envoie le jeu (par exemple 501) et le nombre de fléchettes lancées. Elle n’envoie ni nom, ni score, ni compte, ni identifiant. Ces chiffres sont aussitôt ajoutés à un total par jour et par jeu : aucune partie n’est gardée séparément. Le total sert à afficher le nombre de parties jouées sur tiroirdeshabitudes.com. Tu peux l’arrêter dans Réglages, « Mes données », « Compter mes parties ».</p>
 
 <h2>3. Ce que voient tes amis</h2>
 <p>Un ami est un compte auquel tu as donné ton code, ou dont tu as entré le code. Il voit ton nom de joueur, ta couleur, tes statistiques simples, et les parties où son profil a joué avec toi. Il voit le reste des parties de ton profil seulement si tu actives le partage de ton historique dans Réglages. Retirer un ami met fin à cet accès.</p>
@@ -40,13 +41,13 @@ h1{font-size:26px;line-height:1.2;margin:8px 0 4px} h2{font-size:19px;margin:28p
 <p>Ces données servent uniquement à te fournir le service : retrouver tes parties sur tous tes appareils et les partager avec tes amis. Le traitement repose sur ton consentement, que tu donnes en demandant à te connecter.</p>
 
 <h2>5. Où sont stockées les données</h2>
-<p>Les données du compte sont hébergées par <strong>Supabase</strong> dans la région Europe (Irlande). Ce prestataire assure aussi l’envoi des e-mails de connexion. L’application est publiée sur GitHub Pages : comme tout hébergeur, GitHub reçoit l’adresse IP de ton appareil quand tu ouvres l’application.</p>
+<p>Les données du compte sont hébergées par <strong>Supabase</strong> dans la région Europe (Irlande). Ce prestataire assure aussi l’envoi des e-mails de connexion. Il reçoit aussi le compteur de parties et, comme tout hébergeur, l’adresse IP de l’appareil qui l’envoie ; elle n’est pas ajoutée aux totaux. L’application est publiée sur GitHub Pages : comme tout hébergeur, GitHub reçoit l’adresse IP de ton appareil quand tu ouvres l’application.</p>
 <p>Les polices d’écriture et l’outil de connexion sont livrés avec l’application : aucun autre service n’est contacté pour l’afficher.</p>
 <p><strong>Partie à distance.</strong> Quand tu joues avec un ami sur un autre téléphone, le nom et la couleur des joueurs et les fléchettes notées passent par Supabase, qui les transmet aussitôt sans les enregistrer. Toute personne qui a le code de la partie peut la suivre : donne-le seulement à tes amis. Aucun compte n’est nécessaire.</p>
 <p><strong>Score à la voix.</strong> Cette option est coupée au départ. Si tu l’actives et que tu touches le micro, ton navigateur reconnaît ce qui est dit. Selon le navigateur, le son est envoyé à son propre service vocal, celui de Google pour Chrome. L’application ne reçoit que le texte et ne l’enregistre pas.</p>
 
 <h2>6. Durée de conservation</h2>
-<p>Tes données restent enregistrées tant que ton compte existe. Dès que tu le supprimes, elles sont effacées.</p>
+<p>Tes données restent enregistrées tant que ton compte existe. Dès que tu le supprimes, elles sont effacées. Les totaux du compteur de parties sont conservés : ils ne permettent de retrouver personne.</p>
 
 <h2 id="supprimer">7. Supprimer ton compte</h2>
 <p>Dans l’application : Réglages, la ligne avec ton adresse e-mail, puis « Supprimer mon compte ». La suppression est définitive. Le compte est commun aux applis du Tiroir des Habitudes : le supprimer efface aussi ce que <strong>Pompes et compagnie et Score de jeux</strong> ont enregistré en ligne. Les parties gardées sur ton appareil ne sont pas touchées.</p>
