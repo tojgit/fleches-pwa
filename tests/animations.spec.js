@@ -187,3 +187,19 @@ test('un nom de gagnant trop long rétrécit au lieu d’être coupé', async ({
     expect((await mesure('.fin-partie h2')).sort, nom).toBe(0);
   }
 });
+
+test('le verre attend la fin du mouvement, puis revient', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/index.html');
+  const flou = () => page.locator('.sheet').evaluate(e => getComputedStyle(e).backdropFilter);
+  await page.evaluate(() => { ouvrirFond('<h2>Essai</h2>', 'Essai', 'essai'); });
+  expect(await flou()).toBe('none');
+  await expect.poll(flou).toContain('url(');
+  await expect(page.locator('html')).not.toHaveClass(/bouge/);
+  // Pendant la victoire, rien n'est recalculé derrière le voile. Tout revient ensuite
+  await page.evaluate(() => { fermerFond(document.querySelector('.overlay')); celebrer([{ nom: 'Ana', couleur: '#4a86d0' }], ''); });
+  await page.waitForTimeout(900);
+  await expect(page.locator('html')).toHaveClass(/bouge/);
+  await page.locator('.fete').click({ position: { x: 10, y: 400 } });
+  await expect(page.locator('html')).not.toHaveClass(/bouge|fete-en-cours/);
+});
