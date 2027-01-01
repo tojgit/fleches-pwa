@@ -433,3 +433,22 @@ test('Killer : regagner une vie au Bull ou en éliminant', async ({ page }) => {
   await page.click('.pad .vie:not(.dim)');
   await expect(page.locator('.tile.cur .lives, .tile .lives').first()).toHaveAttribute('aria-label', '3 vies');
 });
+
+test('Killer : chaque vie perdue montre qui l’a prise', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.evaluate(() => {
+    const T = l => l.map(([n, m]) => ({ n, m })), R = [0, 1];
+    // Ana devient killer et prend deux vies à Bob, Bob en prend une à Ana, Chloé s'en retire une
+    DB.current = { id: 'p1', mode: 'killer', opts: { ...DEF_OPTS.killer, numbers: [5, 12, 18] }, started: Date.now(), darts: T([[5, 2], [12, 2], [12, 2], [12, 2], [5, 2], R, [18, 2], [18, 2], R]),
+      players: ['Ana', 'Bob', 'Chloé'].map((name, i) => ({ id: 'j' + i, name, color: COLORS[i] })) };
+    UI.screen = 'game'; render();
+  });
+  const vies = () => page.locator('.tile').evaluateAll(l => l.map(e => e.querySelectorAll('.lives i').length + (e.querySelector('.prises')?.textContent || '')));
+  expect(await vies()).toEqual(['2B', '1AA', '2C']);
+  await expect(page.locator('.tile .lives').nth(1)).toHaveAttribute('aria-label', '1 vie, vies prises par Ana, Ana');
+  await page.click('.pad [data-n="12"]');
+  await expect(page.locator('#toast, .toast').last()).toContainText('Bob est éliminé par Ana');
+  for (let i = 0; i < 2; i++) await page.click('.pad [data-n="18"]');
+  // Bilan en fin de partie, puis dans l'historique
+  await expect(page.locator('.fin-partie .vols').first()).toHaveText(/A pris BBob ×3CChloé ×2/);
+});

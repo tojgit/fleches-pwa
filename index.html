@@ -285,7 +285,14 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
 .legs span{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 6px}
 .lives{display:flex;gap:4px}
 .lives i{width:14px;height:14px;border-radius:50%;background:var(--red)}
-.lives i.x{background:var(--surface2)}
+.lives{align-items:center;flex-wrap:wrap}
+.pris{width:24px!important;height:24px!important;border-radius:50%;display:inline-grid;place-items:center;background:var(--pc)!important;color:#fff;font:800 .8rem/1 var(--f-display);font-style:normal;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.tile:has(>.lives){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;column-gap:6px}.tile:has(>.lives)>*{grid-column:1}.tile:has(>.lives)>.nm{grid-column:1/-1}
+.tile>.prises{grid-column:2;grid-row:2/span 3;align-self:center;display:grid;grid-template-columns:repeat(2,auto);gap:4px}
+.tiles[style*="--cols:3"] .pris,.far .tile:not(.cur) .pris{width:17px!important;height:17px!important;font-size:.62rem}.tiles[style*="--cols:3"] .prises,.far .tile:not(.cur) .prises{gap:2px}
+.tiles[style*="--cols:3"] .tile:not(.far .cur) .lives{gap:2px}.tiles[style*="--cols:3"] .lives i{width:12px;height:12px}
+.far .tile.cur:has(>.lives){justify-items:center}.far .tile.cur>.lives{justify-content:center}.far .tile.cur:has(>.lives){position:relative}.far .tile.cur>*{grid-column:1/-1}.far .tile.cur>.prises{position:absolute;right:14px;top:50%;transform:translateY(-50%);gap:6px}.far .tile.cur .pris{width:30px!important;height:30px!important;font-size:1rem}
+.vols{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:3px;font-size:.85rem;font-weight:700}.vols span{display:inline-flex;align-items:center;gap:3px}.vols .pris{width:19px!important;height:19px!important;font-size:.68rem}
 .bar{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--pc)}
 .inn{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;font-size:.72rem;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted);margin-top:4px}
@@ -792,11 +799,11 @@ h2.sec{font-size:.84rem;letter-spacing:.12em}.tab{font-size:.8rem}
   .far .tile.cur .big{font-size:min(8rem,calc(100cqh - 132px))}.far .tile:not(.cur) .big{font-size:1.4rem}
 }
 @container (max-height:380px) or (max-width:520px){.tiles[style*="--cols:3"]{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles[style*="--cols:3"] .tile{padding-inline:9px}.tiles[style*="--cols:3"] .tile:not(.far *) .big{font-size:min(2.3rem,calc((100cqh/var(--rangs) - 6px)*.42))}}
-/* À cinq et plus : touches moins hautes pour laisser la place aux scores, et « KILLER » se lit déjà sous le numéro */
+/* À cinq et plus : touches moins hautes pour laisser la place aux scores */
 .foule .ksec .key{min-height:min(13vh,100px)!important}
 .game:not(.far) .tiles[style*="--cols:3"] .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tiles[style*="--cols:3"] .tag.red{display:none}.tile .sub.tueur{color:var(--red)}.tile .big{white-space:nowrap;max-width:100%}
 /* Trop de joueurs pour tout montrer : le score d'abord */
-@container (max-height:215px){.tile .sub:has(~ .lives),.tile .sub:has(~ .inn){display:none}}
+@container (max-height:215px){.tile .big:has(+.tueur){color:var(--red)}.tile .sub:has(~ .lives),.tile .sub:has(~ .inn){display:none}}
 @container (max-height:215px){.tiles[style*="--rangs:3"] .sub,.tiles[style*="--rangs:3"] .legs{display:none}}
 @container (max-height:150px){.tile .sub,.tile .inn{display:none}}
 @media (max-height:740px) and (orientation:portrait){
@@ -883,7 +890,7 @@ function newSide(g,s,o,sides){
   const p0=g.players[sides[s][0]]||{};
   const start=(o.handicap&&p0.start)?p0.start:(o.start||0);
   return {rem:start,start,started:!o.dIn,turnStart:0,turnStarted:true,marks,score:g.mode==='bobs'?27:g.mode==='moitie'?40:0,tgt:121,vol:0,essais:0,idx:1,done:false,doneDarts:0,
-    darts:0,legDarts:0,lives:o.lives||3,killer:false,charge:0,bull:false,perdu:false,out:false,num:(o.numbers||[])[s]||0,
+    darts:0,legDarts:0,lives:o.lives||3,killer:false,charge:0,bull:false,perdu:false,pertes:[],vols:{},out:false,num:(o.numbers||[])[s]||0,
     succ:0,innings:[],legs:0,sets:0,turns:0};
 }
 function compute(g){
@@ -968,17 +975,18 @@ function compute(g){
       p.score+=val(d);S.turnScore+=val(d);
     }else if(mode==='killer'){
       // Regagner une vie, jamais plus que celles du départ : au Bull (une seule fois chacun) ou en éliminant quelqu'un
-      const vies=o.lives||3;
-      if(!vis&&d.n===25&&o.vieBull&&!p.bull&&p.lives<vies){p.lives++;p.bull=true;ev.note='vie';}
+      // pertes : qui a pris chacune des vies qui manquent, dans l'ordre. vols : combien de vies prises à chacun
+      const vies=o.lives||3,perdre=(q,n)=>{n=Math.min(q.lives,n);q.lives-=n;q.perdu=true;for(let k=0;k<n;k++)q.pertes.push(s);return n;};
+      if(!vis&&d.n===25&&o.vieBull&&!p.bull&&p.lives<vies){p.lives++;p.pertes.pop();p.bull=true;ev.note='vie';}
       if(!vis&&d.n>=1&&d.n<=20){
         const cnt=o.zone?d.m:(d.m===2?1:0);
         if(cnt){
           if(d.n===p.num){
             if(!p.killer){p.charge=Math.min(o.zone?3:1,p.charge+cnt);if(p.charge>=(o.zone?3:1)){p.killer=true;ev.note='killer';}}
-            else{p.lives=Math.max(0,p.lives-cnt);p.perdu=true;ev.note='self';if(!p.lives){p.out=true;ev.note='suicide';}}
+            else{perdre(p,cnt);ev.note='self';if(!p.lives){p.out=true;ev.note='suicide';}}
           }else if(p.killer){
             S.sd.forEach((q,j)=>{
-              if(j!==s&&!q.out&&q.num===d.n){q.lives=Math.max(0,q.lives-cnt);q.perdu=true;ev.note='hit';ev.victim=j;if(!q.lives){q.out=true;ev.note='kill';if(o.vieElim&&p.lives<vies){p.lives++;ev.vie=true;}}}
+              if(j!==s&&!q.out&&q.num===d.n){ev.prises=perdre(q,cnt);p.vols[j]=(p.vols[j]||0)+ev.prises;ev.note='hit';ev.victim=j;if(!q.lives){q.out=true;ev.note='kill';if(o.vieElim&&p.lives<vies){p.lives++;p.pertes.pop();ev.vie=true;}}}
             });
           }
         }
@@ -1096,7 +1104,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.42';
+const APP_VERSION='3.43';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -2423,8 +2431,8 @@ function matchView(){
     head='<th>Joueur</th><th>Atteint</th><th>Fléchettes</th>';
     rows=P.map(i=>{const q=S.sd[i];return `<tr><td>${esc(name(i))}</td><td>${q.done?'Bull ✓':q.idx>20?'Bull':q.idx}</td><td>${q.darts}</td></tr>`;}).join('');
   }else if(m.mode==='killer'){
-    head='<th>Joueur</th><th>N°</th><th>Vies</th><th>Killer</th>';
-    rows=P.map(i=>{const q=S.sd[i];return `<tr><td>${esc(name(i))}</td><td>${q.num}</td><td>${q.lives}</td><td>${q.killer?'Oui':'Non'}</td></tr>`;}).join('');
+    head='<th>Joueur</th><th>N°</th><th>Vies</th><th>A pris à</th>';
+    rows=P.map(i=>{const q=S.sd[i];return `<tr><td>${esc(name(i))}</td><td>${q.num}</td><td>${q.lives}</td><td>${volsDe(m,S,i).replace('A pris ','')||'–'}</td></tr>`;}).join('');
   }else if(m.mode==='bobs'){
     head='<th>Joueur</th><th>Points</th><th>Doubles</th><th>Réussite</th>';
     rows=P.map(i=>{const p=S.ind[i];return `<tr><td>${esc(name(i))}</td><td>${S.sd[i].score}</td><td>${p.succ}/${p.tries}</td><td>${pct(p.succ,p.tries)}</td></tr>`;}).join('');
@@ -2753,6 +2761,8 @@ function ciblePad(g,S){
   if(typeof n!=='number')return null;
   return {n,t:g.mode==='bobs'?[[2,'Touché']]:g.mode==='secteur'&&o.anneau>1?[[n===25?2:o.anneau,'Touché']]:n===25?[[1,'25'],[2,'50']]:[[1,'Simple'],[2,'Double'],[3,'Triple']]};
 }
+// Killer : une vie prise porte la couleur et l'initiale de celui qui l'a prise
+const pastille=(g,j)=>`<i class="pris" style="--pc:${esc(sideColor(g,j))}">${esc([...sideName(g,j)][0].toUpperCase())}</i>`;
 const vieAuBull=(g,q)=>!!g.opts.vieBull&&!q.bull&&q.lives<g.opts.lives;
 // Cricket et Killer : seuls les numéros du jeu, grisés quand les toucher ne change plus rien
 function touchesPad(g,S){
@@ -2789,7 +2799,7 @@ function gameView(){
         extra=`<div class="bar"><i style="width:${Math.min(100,(q.idx-1)/21*100)}%"></i></div>`;
       }else if(g.mode==='killer'){
         big=q.num;sub=q.out?'Éliminé':q.killer?'Killer':o.zone?`Charge ${q.charge}/3`:(cols>2?'Double ':'Touche le double ')+q.num;
-        extra=`<span class="lives" aria-label="${plural(q.lives,'vie')}">${Array.from({length:o.lives},(_,j)=>`<i class="${j<q.lives?'':'x'}"></i>`).join('')}</span>${q.killer&&!q.out?'<span class="tag red">KILLER</span>':''}`;
+        extra=`<span class="lives" role="img" aria-label="${plural(q.lives,'vie')}${q.pertes.length?', vies prises par '+esc(q.pertes.map(j=>j===s?'soi-même':sideName(g,j)).join(', ')):''}">${'<i></i>'.repeat(q.lives)}</span>${q.pertes.length?`<span class="prises" aria-hidden="true">${q.pertes.map(j=>pastille(g,j)).join('')}</span>`:''}`;
         if(q.out)cls='out';
       }else if(g.mode==='shanghai'){
         big=q.score;sub=`Moy. par tour ${fmt(q.turns?q.score/q.turns:0)}`;
@@ -2943,12 +2953,14 @@ function classer(g,S){
   };
   return order.map(x=>({s:x.s,ligne:line(x)}));
 }
+// Ce qu'un joueur a pris aux autres, de sa victime préférée à la moins touchée
+const volsDe=(g,S,s)=>{const l=Object.entries(S.sd[s].vols).sort((a,b)=>b[1]-a[1]);return l.length?`<span class="vols">A pris ${l.map(([j,n])=>`<span>${pastille(g,+j)}${esc(sideName(g,+j))} ×${n}</span>`).join('')}</span>`:'';};
 function overlayView(g,S){
   const sides=sidesOf(g),names=S.winners.map(s=>sideName(g,s)),tie=names.length>1,order=classer(g,S);
   const sh=S.last&&S.last.note==='shanghai';
   return `<div class="overlay fin-partie${Date.now()<finPrete?' repos':''}" role="dialog" aria-modal="true" aria-label="Fin de partie"><div class="sheet">
     <div><span class="muted small">${sh?'Shanghai !':sides.length===1?'Partie terminée':tie?'Égalité':'Victoire'}</span><h2 class="nom-ajuste">${motsEntiers(names.join(tie?' & ':' '))}</h2></div>
-    <div class="stack">${order.map(x=>{const p=g.players[sides[x.s][0]];return `<div class="row2">${avatar(p,'')}<div class="grow"><b class="ell" style="display:block">${esc(sideName(g,x.s))}</b><span class="muted small">${x.ligne}</span></div></div>`;}).join('')}</div>
+    <div class="stack">${order.map(x=>{const p=g.players[sides[x.s][0]];return `<div class="row2">${avatar(p,'')}<div class="grow"><b class="ell" style="display:block">${esc(sideName(g,x.s))}</b><span class="muted small">${x.ligne}</span>${g.mode==='killer'?volsDe(g,S,x.s):''}</div></div>`;}).join('')}</div>
     <button class="btn primary block" data-act="finish">${g.tournoi?'Enregistrer et revenir au tournoi':'Terminer la partie'}</button>
     ${g.tournoi||g.net&&g.net.partis?'':'<button class="btn block" data-act="rematch">Revanche</button>'}
     ${dernierLoin(g,S)?'':'<button class="btn block" data-act="undo">Annuler la dernière saisie</button>'}</div></div>`;
@@ -3346,7 +3358,9 @@ function poserSaisie(d){
     const sc=S.sd.map(q=>(g.opts.sets||1)>1&&ev.setWon?q.sets:q.legs).join(' – ');
     toast((ev.setWon?'Set pour ':'Manche pour ')+sideName(g,ev.s)+' ('+sc+')',3000);buzz(120);
   }
-  else if(ev&&ev.note==='kill'){toast(sideName(g,ev.victim)+' est éliminé !'+(ev.vie?' '+g.players[ev.p].name+' regagne une vie':''));buzz([80,40,80]);}
+  else if(ev&&ev.note==='hit'){toast(g.players[ev.p].name+' prend '+(ev.prises>1?ev.prises+' vies':'une vie')+' à '+sideName(g,ev.victim)+' !');buzz(60);}
+  else if(ev&&ev.note==='self'){toast(g.players[ev.p].name+' se retire une vie !');buzz([60,40,60]);}
+  else if(ev&&ev.note==='kill'){toast(sideName(g,ev.victim)+' est éliminé par '+g.players[ev.p].name+' !'+(ev.vie?' '+g.players[ev.p].name+' regagne une vie':''));buzz([80,40,80]);}
   else if(ev&&ev.note==='gotcha'){toast(ev.victimes.map(v=>sideName(g,v)).join(' et ')+' retombe à zéro !',3000);buzz([80,40,80]);}
   else if(ev&&ev.note==='moitie'){toast('Raté : score divisé par deux');buzz([60,40,60]);}
   else if(ev&&ev.note==='sorti'){toast(sideName(g,ev.s)+' est éliminé');buzz([80,40,80]);}
