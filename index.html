@@ -287,7 +287,11 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
 .lives i{width:14px;height:14px;border-radius:50%;background:var(--red)}
 .lives{align-items:center;flex-wrap:wrap}
 .pris{width:24px!important;height:24px!important;border-radius:50%;display:inline-grid;place-items:center;background:var(--pc)!important;color:#fff;font:800 .8rem/1 var(--f-display);font-style:normal;text-shadow:0 1px 2px rgba(0,0,0,.45)}
-.tiles[style*="--cols:3"] .pris,.far .tile:not(.cur) .pris{width:15px!important;height:15px!important;font-size:.58rem}.game:not(.far) .tiles[style*="--cols:3"] .lives,.far .tile:not(.cur) .lives{gap:2px;flex-wrap:nowrap}.tiles[style*="--cols:3"] .lives i:not(.pris){width:12px;height:12px}
+.tile:has(>.lives){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;column-gap:6px}.tile:has(>.lives)>*{grid-column:1}.tile:has(>.lives)>.nm{grid-column:1/-1}
+.tile>.prises{grid-column:2;grid-row:2/span 3;align-self:center;display:grid;grid-template-columns:repeat(2,auto);gap:4px}
+.tiles[style*="--cols:3"] .pris,.far .tile:not(.cur) .pris{width:17px!important;height:17px!important;font-size:.62rem}.tiles[style*="--cols:3"] .prises,.far .tile:not(.cur) .prises{gap:2px}
+.tiles[style*="--cols:3"] .tile:not(.far .cur) .lives{gap:2px}.tiles[style*="--cols:3"] .lives i{width:12px;height:12px}
+.far .tile.cur:has(>.lives){justify-items:center}.far .tile.cur>.lives{justify-content:center}.far .tile.cur:has(>.lives){position:relative}.far .tile.cur>*{grid-column:1/-1}.far .tile.cur>.prises{position:absolute;right:14px;top:50%;transform:translateY(-50%);gap:6px}.far .tile.cur .pris{width:30px!important;height:30px!important;font-size:1rem}
 .vols{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:3px;font-size:.85rem;font-weight:700}.vols span{display:inline-flex;align-items:center;gap:3px}.vols .pris{width:19px!important;height:19px!important;font-size:.68rem}
 .bar{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--pc)}
@@ -2795,7 +2799,7 @@ function gameView(){
         extra=`<div class="bar"><i style="width:${Math.min(100,(q.idx-1)/21*100)}%"></i></div>`;
       }else if(g.mode==='killer'){
         big=q.num;sub=q.out?'Éliminé':q.killer?'Killer':o.zone?`Charge ${q.charge}/3`:(cols>2?'Double ':'Touche le double ')+q.num;
-        extra=`<span class="lives" role="img" aria-label="${plural(q.lives,'vie')}${q.pertes.length?', vies prises par '+esc(q.pertes.map(j=>j===s?'soi-même':sideName(g,j)).join(', ')):''}">${'<i></i>'.repeat(q.lives)}${q.pertes.map(j=>pastille(g,j)).join('')}</span>${q.killer&&!q.out?'<span class="tag red">KILLER</span>':''}`;
+        extra=`<span class="lives" role="img" aria-label="${plural(q.lives,'vie')}${q.pertes.length?', vies prises par '+esc(q.pertes.map(j=>j===s?'soi-même':sideName(g,j)).join(', ')):''}">${'<i></i>'.repeat(q.lives)}</span>${q.pertes.length?`<span class="prises" aria-hidden="true">${q.pertes.map(j=>pastille(g,j)).join('')}</span>`:''}`;
         if(q.out)cls='out';
       }else if(g.mode==='shanghai'){
         big=q.score;sub=`Moy. par tour ${fmt(q.turns?q.score/q.turns:0)}`;

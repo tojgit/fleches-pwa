@@ -443,7 +443,7 @@ test('Killer : chaque vie perdue montre qui l’a prise', async ({ page }) => {
       players: ['Ana', 'Bob', 'Chloé'].map((name, i) => ({ id: 'j' + i, name, color: COLORS[i] })) };
     UI.screen = 'game'; render();
   });
-  const vies = () => page.locator('.tile .lives').evaluateAll(l => l.map(e => e.querySelectorAll('i:not(.pris)').length + e.textContent));
+  const vies = () => page.locator('.tile').evaluateAll(l => l.map(e => e.querySelectorAll('.lives i').length + (e.querySelector('.prises')?.textContent || '')));
   expect(await vies()).toEqual(['2B', '1AA', '2C']);
   await expect(page.locator('.tile .lives').nth(1)).toHaveAttribute('aria-label', '1 vie, vies prises par Ana, Ana');
   await page.click('.pad [data-n="12"]');
