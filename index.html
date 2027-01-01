@@ -689,7 +689,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
   -webkit-mask-image:linear-gradient(#000 calc(100% - 72px),transparent calc(100% - 60px));mask-image:linear-gradient(#000 calc(100% - 72px),transparent calc(100% - 60px))}
 .tabs{background:none;box-shadow:0 14px 30px -16px rgba(0,0,0,.35)}
 /* Zone floue plus grande que la barre, puis découpée : le flou reste entier jusqu'au bord */
-.tabs::before,#app.wide>.btn::before{content:"";position:absolute;z-index:-1;inset:-60px;clip-path:inset(60px round 999px);pointer-events:none;background:color-mix(in srgb,var(--surface2) 46%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre))}
+.tabs::before,#app.wide>.btn::before{content:"";position:absolute;z-index:-1;inset:calc(-1*var(--marge,60px));clip-path:inset(var(--marge,60px) round 999px);pointer-events:none;background:color-mix(in srgb,var(--surface2) 46%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre))}
 .tabs::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;pointer-events:none;box-shadow:var(--reflets)}
 :root{--reflets:inset 1px 1.5px 1px -.5px rgba(255,255,255,.95),inset -1px -1.5px 1px -.5px rgba(255,255,255,.7),inset 0 0 0 1px rgba(20,22,21,.05),inset 0 0 14px rgba(255,255,255,.35)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--reflets:inset 1px 1.5px 1px -.5px rgba(255,255,255,.42),inset -1px -1.5px 1px -.5px rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.07),inset 0 0 14px rgba(255,255,255,.05)}}
@@ -711,13 +711,9 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .overlay{--voile:rgba(5,10,7,.34)}
 .sheet{--muted:color-mix(in srgb,var(--fg) 78%,var(--surface));background:color-mix(in srgb,var(--surface) 68%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:var(--lentille,blur(16px) saturate(1.5));box-shadow:var(--reflets),0 24px 60px -24px rgba(0,0,0,.5)}
 .toast,.update{background:color-mix(in srgb,var(--fg) 74%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre));box-shadow:var(--eclat),0 8px 26px -8px rgba(0,0,0,.45)}
-/* Recalculer le verre à chaque image saccade les animations. Tant que quelque chose bouge (bouger() dans le script), les fenêtres
-   et les messages sont presque pleins et les barres gardent un flou simple ; le verre revient en fondu une fois tout arrêté. */
-.sheet,.toast,.update{transition:background-color .24s ease-out}
-html.bouge .sheet{background:color-mix(in srgb,var(--surface) 96%,transparent)}html.bouge :is(.toast,.update){background:color-mix(in srgb,var(--fg) 92%,transparent)}
-html.bouge :is(.sheet,.toast,.update){-webkit-backdrop-filter:none;backdrop-filter:none;transition:none}
-html:is(.bouge,.defile) :is(.tabs,#app.wide>.btn)::before{backdrop-filter:blur(3px) saturate(1.5)}
-html.fete-en-cours :is(.top,.tabs,#app.wide>.btn)::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* Le verre garde le même aspect en mouvement et à l'arrêt (choix de Thomas). Seule exception : derrière le voile de la victoire,
+   où il ne se voit pas, il n'est plus calculé. */
+html.fete-en-cours .sheet,html.fete-en-cours .toast,html.fete-en-cours .top::before,html.fete-en-cours .tabs::before,html.fete-en-cours #app.wide>.btn::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* Choix et onglet actif : une bulle de verre, que glisserBulles() fait partir de l'ancien choix */
 #app.wide .seg{position:relative;isolation:isolate} /* position : la place des bulles se mesure depuis le groupe, même pendant le glissement d'une page */
 #app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"]){position:relative;background:none}
@@ -1094,7 +1090,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.40';
+const APP_VERSION='3.40.1';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1251,7 +1247,6 @@ let toastTimer=null;
 function toast(msg,ms){
   let t=document.getElementById('toast');
   if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);verrer();}
-  if(!document.querySelector('.overlay:not(.part)'))bouger(340);
   t.textContent=msg;t.hidden=false;t.classList.remove('part');
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>{
     if(calme()){t.hidden=true;return;}
@@ -1286,7 +1281,7 @@ function ajusterNom(e){
 function ajusterNoms(f){const go=()=>f.querySelectorAll('.nom-ajuste').forEach(ajusterNom);go();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(go);}
 // Fin de partie gagnée. Un appui la ferme, sinon elle repart seule. gagnants : [{nom, couleur}], ligne : le résumé de la partie
 function celebrer(gagnants,ligne){
-  document.querySelectorAll('.fete').forEach(e=>e.remove());
+  document.querySelectorAll('.fete').forEach(e=>e.remove());finVoile();
   const f=document.createElement('div'),noms=gagnants.map(g=>g.nom).join(' & '),egalite=gagnants.length>1;
   f.className='fete';f.setAttribute('role','status');
   const taille=noms.length>34?1.35:noms.length>20?1.7:noms.length>12?2.2:2.9;
@@ -1297,9 +1292,9 @@ function celebrer(gagnants,ligne){
   if(!calme()){
     f.prepend(pluieAilettes(gagnants.map(g=>g.couleur),30,.9,1.3));
   }
-  let fini=false;const fermer=()=>{if(fini)return;fini=true;reposerFin(600);if(calme()){f.remove();return;}bouger(360);f.classList.add('fin');setTimeout(()=>f.remove(),340);};
+  let fini=false;const fermer=()=>{if(fini)return;fini=true;reposerFin(600);finVoile();if(calme()){f.remove();return;}f.classList.add('fin');setTimeout(()=>f.remove(),340);};
   f.addEventListener('click',fermer);setTimeout(fermer,6000);
-  RACINE.classList.add('fete-en-cours');bouger(700);document.body.appendChild(f);ajusterNoms(f);verrer();
+  document.body.appendChild(f);derriereVoile(f);ajusterNoms(f);verrer();
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,180]);}catch(e){}
 }
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}}
@@ -2687,7 +2682,7 @@ let sacrePrevu=false;
 // Remise du titre : un premier appui montre tout, le suivant ferme. Elle ne part jamais seule, il y a de quoi lire.
 function sacrer(t){
   if(!t||!t.fini||document.querySelector('.sacre'))return;
-  document.querySelectorAll('.fete').forEach(e=>e.remove());
+  document.querySelectorAll('.fete').forEach(e=>e.remove());finVoile();
   const {g,lignes,ch}=bilanSacre(t),f=document.createElement('div');
   const taille=g.name.length>12?2.2:2.9;
   const d=x=>`--d:${x.toFixed(2)}s`,t1=2.6,t2=t1+lignes.length*.45+.15,t3=t2+ch.length*.18+.35;
@@ -2708,10 +2703,10 @@ function sacrer(t){
     if(b&&b.dataset.s==='partage'){partagerTournoi();return;}
     if(!b&&!fige){fige=true;f.querySelector('.fete-scene').getAnimations({subtree:true}).forEach(a=>a.finish());return;}
     if(fini)return;fini=true;
-    if(calme()){f.remove();return;}
-    bouger(360);f.classList.add('fin');setTimeout(()=>f.remove(),340);
+    finVoile();if(calme()){f.remove();return;}
+    f.classList.add('fin');setTimeout(()=>f.remove(),340);
   });
-  RACINE.classList.add('fete-en-cours');bouger(700);document.body.appendChild(f);ajusterNoms(f);
+  document.body.appendChild(f);derriereVoile(f);ajusterNoms(f);
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,90,60,260]);}catch(e){}
   say(g.name+' remporte le tournoi !');
 }
@@ -2968,7 +2963,7 @@ const verres=new Map(),VITRES='.tabs,.sheet,#app.wide>.btn,.toast,.update';
 function filtreVerre(w,h,rayon,marge){
   const id=['verre',w,h,rayon,marge].join('-');if(verres.has(id))return id;
   const fin=h<90; // barres et boutons : moins de flou, pour que les bords pliés se voient
-  const L=w+2*marge,H=h+2*marge,k=1,cw=Math.ceil(L*k),ch=Math.ceil(H*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
+  const L=w+2*marge,H=h+2*marge,k=fin?1:.5,cw=Math.ceil(L*k),ch=Math.ceil(H*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
   const x=c.getContext('2d'),I=x.createImageData(cw,ch),ray=Math.min(rayon,w/2,h/2),bord=Math.min(26,h/2);
   for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){
     // distance au bord du rectangle arrondi (négative dedans) et direction vers l'extérieur
@@ -2981,11 +2976,14 @@ function filtreVerre(w,h,rayon,marge){
   x.putImageData(I,0,0);
   let svg=document.getElementById('verres');
   if(!svg){document.body.insertAdjacentHTML('beforeend','<svg id="verres" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>');svg=document.getElementById('verres');}
-  const canal=(n,e,m)=>`<feDisplacementMap in="flou" in2="carte" scale="${e}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/><feColorMatrix in="d${n}" values="${m}" result="c${n}"/>`;
+  /* Ce filtre est recalculé à chaque image d'un mouvement : deux passes au lieu de trois (le rouge d'un côté, le vert et le bleu de
+     l'autre, d'où le liseré irisé), et les couleurs avivées dans la même étape que leur séparation. Une fenêtre, bien plus grande et
+     plus floue, n'a qu'une passe : son liseré irisé ne se voyait presque pas. */
+  const R='1.3935 -.3575 -.036 0 0',V='-.1065 1.1425 -.036 0 0',B='-.1065 -.3575 1.464 0 0',N='0 0 0 0 0',A='0 0 0 1 0';
+  const canal=(n,e,m)=>`<feDisplacementMap in="flou" in2="carte" scale="${e}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/><feColorMatrix in="d${n}" values="${m.join(' ')}" result="c${n}"/>`;
   svg.insertAdjacentHTML('beforeend',`<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${L}" height="${H}" color-interpolation-filters="sRGB">
     <feImage href="${c.toDataURL()}" x="0" y="0" width="${L}" height="${H}" preserveAspectRatio="none" result="carte"/><feGaussianBlur in="SourceGraphic" stdDeviation="${fin?3:7}" result="flou"/>
-    ${canal(1,fin?64:52,'1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(2,76,'0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0')}${canal(3,fin?88:104,'0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0')}
-    <feBlend in="c1" in2="c2" mode="screen" result="c12"/><feBlend in="c12" in2="c3" mode="screen" result="tout"/><feGaussianBlur in="tout" stdDeviation=".7" result="lisse"/><feColorMatrix in="lisse" type="saturate" values="1.5"/></filter>`);
+    ${fin?canal(1,64,[R,N,N,A])+canal(2,82,[N,V,B,A])+'<feBlend in="c1" in2="c2" mode="screen"/>':canal(1,76,[R,V,B,A])}</filter>`);
   verres.set(id,1);
   // Les tailles qui ne servent plus sont retirées
   if(verres.size>12)for(const v of [...verres.keys()].slice(0,-1)){
@@ -2993,29 +2991,16 @@ function filtreVerre(w,h,rayon,marge){
     verres.delete(v);const e=document.getElementById(v);if(e)e.remove();}
   return id;
 }
-/* Un mouvement commence : voir html.bouge dans les styles. Les cartes du verre attendent aussi la fin, leur calcul retarderait l'animation. */
-const RACINE=document.documentElement,aTailler=new Set();
-let finBouge=0,minuteBouge=0;
-function bouger(ms){
-  if(calme())return;
-  finBouge=Math.max(finBouge,performance.now()+ms);
-  RACINE.classList.add('bouge');clearTimeout(minuteBouge);minuteBouge=setTimeout(poser,finBouge-performance.now()+30);
-}
-function poser(){
-  const fete=!!document.querySelector('.fete:not(.fin)');
-  if(fete||performance.now()<finBouge){minuteBouge=setTimeout(poser,fete?250:30);return;}
-  aTailler.forEach(tailler);aTailler.clear();
-  RACINE.classList.remove('bouge','fete-en-cours');
-}
-// Pendant un défilement, les barres gardent le flou simple
-let minuteDefile=0;
-addEventListener('scroll',()=>{if(!minuteDefile)RACINE.classList.add('defile');clearTimeout(minuteDefile);minuteDefile=setTimeout(()=>{minuteDefile=0;RACINE.classList.remove('defile');},160);},{capture:true,passive:true});
+/* Victoire : ce qui est derrière le voile n'est plus calculé, du moment où il est posé jusqu'à sa sortie */
+const RACINE=document.documentElement;
+function derriereVoile(f){setTimeout(()=>{if(f.isConnected&&!f.classList.contains('fin'))RACINE.classList.add('fete-en-cours');},420);}
+const finVoile=()=>RACINE.classList.remove('fete-en-cours');
 function tailler(e){
   const w=e.offsetWidth,h=e.offsetHeight;if(!w||!h||!e.isConnected)return;
-  const rayon=e.matches('.sheet')?26:Math.min(e.matches('.toast')?22:h/2,h/2),marge=e.matches('.tabs')?60:0;
-  e.style.setProperty('--lentille','url(#'+filtreVerre(w,h,rayon,marge)+')');
+  const rayon=e.matches('.sheet')?26:Math.min(e.matches('.toast')?22:h/2,h/2),marge=e.matches('.tabs')?14:0;
+  e.style.setProperty('--marge',marge+'px');e.style.setProperty('--lentille','url(#'+filtreVerre(w,h,rayon,marge)+')');
 }
-const tailles=VERRE_OK&&window.ResizeObserver?new ResizeObserver(l=>l.forEach(({target:e})=>{if(RACINE.classList.contains('bouge'))aTailler.add(e);else tailler(e);})):null;
+const tailles=VERRE_OK&&window.ResizeObserver?new ResizeObserver(l=>l.forEach(({target:e})=>tailler(e))):null;
 /* La bulle du choix actif part de l'ancien choix : placesBulles() la relève avant de redessiner, glisserBulles() l'anime après */
 const GROUPES='.seg,.tabs',ACTIF='[aria-pressed="true"],[aria-current="page"]';
 const cleGroupe=g=>[...g.children].map(b=>b.dataset.act+(b.dataset.k||'')+(b.dataset.v||'')).join();
@@ -3074,7 +3059,6 @@ function animerBlocs(avant){
   // Un bloc contenu dans un autre qui arrive ou qui part bouge avec lui
   const seuls=(X,Y)=>[...X].filter(([k,b])=>k&&b.h&&!Y.has(k)&&Y.has(b.parent));
   const partis=seuls(A,B),venus=seuls(B,A),foule=partis.length+venus.length>12;
-  if(partis.length+venus.length)bouger(300);
   if(foule)venus.forEach(([,b])=>b.e.animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'}));
   else{
     venus.forEach(([,b])=>deplier(b.e,b.h,1));
@@ -3104,7 +3088,7 @@ function animerBlocs(avant){
     e.preventDefault();
     const a=enCours.get(d),ferme=a?!a.ferme:d.open,h=d.offsetHeight;
     if(a)a.anim.cancel();
-    bouger(280);d.open=!ferme;const but=d.offsetHeight;d.open=true;
+    d.open=!ferme;const but=d.offsetHeight;d.open=true;
     const anim=d.animate([{height:h+'px',overflow:'clip'},{height:but+'px',overflow:'clip'}],{duration:260,easing:'cubic-bezier(.3,.7,.2,1)'});
     enCours.set(d,{anim,ferme});
     anim.finished.then(()=>{enCours.delete(d);if(ferme)d.open=false;}).catch(()=>{});
@@ -3144,7 +3128,7 @@ function render(){
   const fenetreAvant=$app.querySelector('.overlay');
   $app.innerHTML=h;
   const fenetre=$app.querySelector('.overlay');
-  if(fenetre){ajusterNoms(fenetre);if(!fenetreAvant){bouger(400);fenetre.classList.add('entre');}}
+  if(fenetre){ajusterNoms(fenetre);if(!fenetreAvant)fenetre.classList.add('entre');}
   if(fenetreAvant&&!fenetre&&!calme()){document.body.append(fenetreAvant);fermerFond(fenetreAvant);}
   // Glissement : une page plus profonde arrive par la droite, le retour revient par la gauche
   dernierEcran=UI.screen;
@@ -3154,13 +3138,13 @@ function render(){
   const fiche=UI.screen==='player'?UI.playerId+'|'+UI.fiche:'',ficheAvant=derniereFiche;derniereFiche=fiche;
   $app.classList.remove('glisse-g','glisse-d','onglet-g','onglet-d','fiche-g','fiche-d');
   if(ecart){
-    bouger(400);void $app.offsetWidth;$app.classList.add(ecart>0?'glisse-g':'glisse-d');
+    void $app.offsetWidth;$app.classList.add(ecart>0?'glisse-g':'glisse-d');
   }else if(!UI.screen&&ongletAvant&&ongletAvant!==UI.tab){
     const o=['jouer','joueurs','historique','reglages'];
-    bouger(280);void $app.offsetWidth;$app.classList.add(o.indexOf(UI.tab)>o.indexOf(ongletAvant)?'onglet-g':'onglet-d');
+    void $app.offsetWidth;$app.classList.add(o.indexOf(UI.tab)>o.indexOf(ongletAvant)?'onglet-g':'onglet-d');
   }else if(fiche&&ficheAvant&&ficheAvant!==fiche&&ficheAvant.split('|')[0]===UI.playerId){
     const o=['profil','jeux','objectifs'];
-    bouger(280);void $app.offsetWidth;$app.classList.add(o.indexOf(UI.fiche)>o.indexOf(ficheAvant.split('|')[1])?'fiche-g':'fiche-d');
+    void $app.offsetWidth;$app.classList.add(o.indexOf(UI.fiche)>o.indexOf(ficheAvant.split('|')[1])?'fiche-g':'fiche-d');
   }
   $app.classList.toggle('ingame',UI.screen==='game');
   $app.classList.toggle('wide',UI.screen!=='game');
@@ -4048,13 +4032,13 @@ const reporte=k=>{try{const t=+localStorage.getItem(k);return !!t&&Date.now()-t<
 const reporter=k=>{try{localStorage.setItem(k,String(Date.now()));}catch(e){}};
 const fermerFond=f=>{
   if(!f||f.classList.contains('part'))return;
-  bouger(260);f.classList.remove('open');f.classList.add('part');f.inert=true;delete f.dataset.k;
+  f.classList.remove('open');f.classList.add('part');f.inert=true;delete f.dataset.k;
   if(calme())f.remove();else setTimeout(()=>f.remove(),240);
 };
 const ouvrirFond=(html,label,key,siFond)=>{
   const f=document.createElement('div');f.className='overlay';f.dataset.k=key;
   f.innerHTML=`<div class="sheet" role="dialog" aria-label="${label}">${html}</div>`;
-  bouger(400);document.body.appendChild(f);verrer();requestAnimationFrame(()=>f.classList.add('open'));
+  document.body.appendChild(f);verrer();requestAnimationFrame(()=>f.classList.add('open'));
   f.addEventListener('click',ev=>{if(ev.target===f){if(siFond)siFond();fermerFond(f);}});
   return f;
 };

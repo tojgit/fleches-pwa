@@ -188,18 +188,28 @@ test('un nom de gagnant trop long rétrécit au lieu d’être coupé', async ({
   }
 });
 
-test('le verre attend la fin du mouvement, puis revient', async ({ page }) => {
+test('le verre garde le même aspect pendant le mouvement et à l’arrêt', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/index.html');
-  const flou = () => page.locator('.sheet').evaluate(e => getComputedStyle(e).backdropFilter);
-  await page.evaluate(() => { ouvrirFond('<h2>Essai</h2>', 'Essai', 'essai'); });
-  expect(await flou()).toBe('none');
-  await expect.poll(flou).toContain('url(');
-  await expect(page.locator('html')).not.toHaveClass(/bouge/);
-  // Pendant la victoire, rien n'est recalculé derrière le voile. Tout revient ensuite
-  await page.evaluate(() => { fermerFond(document.querySelector('.overlay')); celebrer([{ nom: 'Ana', couleur: '#4a86d0' }], ''); });
-  await page.waitForTimeout(900);
-  await expect(page.locator('html')).toHaveClass(/bouge/);
+  // Relevé à chaque image de l'ouverture, une fois la fenêtre mesurée
+  const vus = await page.evaluate(async () => {
+    const f = ouvrirFond('<h2>Essai</h2>', 'Essai', 'essai'), s = f.firstElementChild, l = new Set();
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    for (const fin = performance.now() + 800; performance.now() < fin; await new Promise(r => requestAnimationFrame(r))) { const c = getComputedStyle(s); l.add(c.backdropFilter + c.backgroundColor); }
+    return [...l];
+  });
+  expect(vus).toHaveLength(1);
+  expect(vus[0]).toContain('url(');
+  // Derrière le voile de la victoire, rien n'est recalculé. Tout est revenu dès qu'elle s'en va
+  await page.evaluate(() => celebrer([{ nom: 'Ana', couleur: '#4a86d0' }], ''));
+  const menu = () => page.evaluate(() => getComputedStyle(document.querySelector('.tabs'), '::before').backdropFilter);
+  await expect.poll(menu).toBe('none');
   await page.locator('.fete').click({ position: { x: 10, y: 400 } });
-  await expect(page.locator('html')).not.toHaveClass(/bouge|fete-en-cours/);
+  await expect.poll(menu).toContain('url(');
+  // Même retour quand le téléphone demande moins d'animations
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => celebrer([{ nom: 'Ana', couleur: '#4a86d0' }], ''));
+  await expect.poll(menu).toBe('none');
+  await page.locator('.fete').click({ position: { x: 10, y: 400 } });
+  await expect.poll(menu).toContain('url(');
 });
