@@ -359,7 +359,7 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
 .brand-mark.pc-tap{animation:pcTap .18s}
 @keyframes pcTap{50%{transform:scale(.85)}}
 @media (prefers-reduced-motion:reduce){.pc-d,.brand-mark.pc-tap{animation:none}}
-.overlay{position:fixed;inset:0;z-index:20;background:rgba(5,10,7,.6);display:flex;align-items:flex-end;justify-content:center;
+.overlay{--voile:rgba(5,10,7,.6);position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;
   padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .sheet{width:min(100%,520px);max-height:100%;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px}
 .sheet h2{font:800 2.2rem/1 var(--f-display);letter-spacing:.04em;text-transform:uppercase}
@@ -385,7 +385,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .fleche-ios.haut{animation-name:fleche-ios-h}
 @keyframes fleche-ios-h{from{transform:translateY(0)}to{transform:translateY(-10px)}}
 /* Victoire : l'enseigne du pub descend au bout de ses chaînes, la fléchette du gagnant se plante au centre de la cible, puis son nom apparaît */
-.fete{position:fixed;inset:0;z-index:45;display:grid;place-items:center;overflow:hidden;cursor:pointer;background:rgba(8,16,12,.85);animation:voileIn .35s ease both}
+.fete{position:fixed;inset:0;z-index:45;display:grid;place-items:center;overflow:hidden;cursor:pointer;--voile:rgba(8,16,12,.85)}
 .fete::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 95% 62% at 50% 40%,rgba(255,214,140,.34),rgba(255,200,120,.09) 55%,transparent 75%);animation:fete-lampe 1s .1s both}
 .pancarte{position:relative;width:min(80vw,330px);margin-top:44px;transform-origin:50% -46vh;animation:fete-descend .66s cubic-bezier(.3,.9,.4,1) both,fete-balance 1.9s .86s ease-out}
 .pancarte::before,.pancarte::after{content:"";position:absolute;bottom:calc(100% - 7px);width:10px;height:100vh;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='26'%3E%3Cg fill='none' stroke='%23c9a35a' stroke-width='2'%3E%3Crect x='1.5' y='1' width='7' height='14' rx='3.5'/%3E%3Cpath d='M5 13v12'/%3E%3C/g%3E%3C/svg%3E") 0 100%/10px 26px repeat-y}
@@ -400,11 +400,11 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .fete-titre::before,.fete-titre::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,#c9a35a)}.fete-titre::after{transform:scaleX(-1)}
 .fete-noms{margin-top:14px;font:900 var(--t,2.9rem)/1.02 var(--f-display);font-stretch:110%;text-transform:uppercase;letter-spacing:-.01em;text-shadow:0 3px 0 rgba(0,0,0,.35);animation:fete-frappe .42s 1.04s cubic-bezier(.2,1.3,.4,1) both}
 .fete-ligne{margin-top:14px;font:600 .95rem/1.35 var(--f-body);color:#dfe3d3;animation:fete-monte .4s 1.24s both}
-.fete-suite{position:relative;margin-top:26px;padding:10px 18px;border-radius:99px;font:600 .85rem/1.2 var(--f-body);color:#fffdf8;background:rgba(255,255,255,.12);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre));box-shadow:var(--eclat);animation:fete-monte .4s 1.7s both}
+.fete-suite{position:relative;margin-top:26px;padding:10px 18px;border-radius:99px;font:600 .85rem/1.2 var(--f-body);color:#fffdf8;background:rgba(255,255,255,.16);box-shadow:var(--eclat);animation:fete-monte .4s 1.7s both}
 .fete-scene{position:relative;display:flex;flex-direction:column;align-items:center}
 /* Des ailettes tombent, aux couleurs des gagnants */
-.fete i{position:absolute;top:-30px;width:14px;height:20px;clip-path:polygon(50% 100%,0 62%,0 0,50% 22%,100% 0,100% 62%);animation:fete-tombe linear both}
-.fete.fin{pointer-events:none;animation:voileOut .34s ease both}
+.fete i{position:absolute;top:-30px;width:14px;height:20px;animation:fete-tombe linear both}.fete i svg{display:block;width:100%;height:100%}
+.fete.fin{pointer-events:none}.fete.fin::after{animation:voileOut .34s ease both}
 .fete.fin::before,.fete.fin i,.fete.fin .fete-suite{opacity:0;transition:opacity .2s;animation:none}
 .fete.fin .pancarte{animation:fete-remonte .34s cubic-bezier(.5,0,.85,.5) both}
 @keyframes fete-lampe{0%{opacity:0}35%{opacity:.8}45%{opacity:.35}100%{opacity:1}}
@@ -417,9 +417,9 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 @keyframes fete-monte{from{opacity:0;transform:translateY(12px)}}
 @keyframes fete-tombe{0%{transform:none}25%{transform:translate(18px,28vh) rotate(140deg) rotateY(160deg)}50%{transform:translate(-14px,56vh) rotate(250deg) rotateY(20deg)}75%{transform:translate(16px,84vh) rotate(420deg) rotateY(200deg)}100%{transform:translate(-8px,112vh) rotate(560deg)}}
 @media (max-height:520px){.fete-scene{zoom:.68}}
-@media (prefers-reduced-motion:reduce){.fete,.fete::before,.fete *,.pancarte::before{animation:none!important}.fete i{display:none}}
+@media (prefers-reduced-motion:reduce){.fete::after,.fete::before,.fete *,.pancarte::before{animation:none!important}.fete i{display:none}}
 /* Tournoi gagné : la même enseigne avec la coupe, puis une ardoise accrochée dessous où le parcours s'écrit à la craie. --d : le moment de chaque élément */
-.sacre{display:block;background:rgba(8,16,12,.93);overflow:hidden auto;overscroll-behavior:contain}
+.sacre{display:block;--voile:rgba(8,16,12,.93);overflow:hidden auto;overscroll-behavior:contain}
 .sacre .pluie{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .sacre .fete-scene{min-height:100%;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 20px) 0 calc(env(safe-area-inset-bottom,0px) + 20px)}
 .sacre .pancarte{width:min(86vw,350px);margin-top:66px}
@@ -699,10 +699,16 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 #app.wide>.btn:not(:disabled){color:#fff}
 #app.wide>.btn:not(:disabled)::before{background:color-mix(in srgb,var(--vert-f) 78%,transparent);box-shadow:var(--eclat)}
 #app.wide>.btn:disabled{opacity:1;color:var(--muted);box-shadow:none}
-.overlay{background:rgba(5,10,7,.34)}
+.overlay{--voile:rgba(5,10,7,.34)}
 .sheet{--muted:color-mix(in srgb,var(--fg) 78%,var(--surface));background:color-mix(in srgb,var(--surface) 68%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:var(--lentille,blur(16px) saturate(1.5));box-shadow:var(--reflets),0 24px 60px -24px rgba(0,0,0,.5)}
 .toast,.update{background:color-mix(in srgb,var(--fg) 74%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre));box-shadow:var(--eclat),0 8px 26px -8px rgba(0,0,0,.45)}
-/* Victoire : une plaque de verre devant les rayons, qui se plient en passant derrière ses bords */
+/* Recalculer le verre à chaque image saccade les animations. Tant que quelque chose bouge (bouger() dans le script), les fenêtres
+   et les messages sont presque pleins et les barres gardent un flou simple ; le verre revient en fondu une fois tout arrêté. */
+.sheet,.toast,.update{transition:background-color .24s ease-out}
+html.bouge .sheet{background:color-mix(in srgb,var(--surface) 96%,transparent)}html.bouge :is(.toast,.update){background:color-mix(in srgb,var(--fg) 92%,transparent)}
+html.bouge :is(.sheet,.toast,.update){-webkit-backdrop-filter:none;backdrop-filter:none;transition:none}
+html:is(.bouge,.defile) :is(.tabs,#app.wide>.btn)::before{backdrop-filter:blur(3px) saturate(1.5)}
+html.fete-en-cours :is(.top,.tabs,#app.wide>.btn)::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* Choix et onglet actif : une bulle de verre, que glisserBulles() fait partir de l'ancien choix */
 #app.wide .seg{position:relative;isolation:isolate} /* position : la place des bulles se mesure depuis le groupe, même pendant le glissement d'une page */
 #app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"]){position:relative;background:none}
@@ -710,8 +716,8 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 /* Boutons du haut : des pastilles de verre */
 #app.wide>.top :is(.icon,.btn){border:0;background:color-mix(in srgb,var(--surface) 55%,transparent);box-shadow:var(--reflets),0 5px 14px -6px rgba(0,0,0,.35)}
 /* Sans flou possible, ou si le téléphone demande moins de transparence : des fonds pleins */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}#app.wide>.btn:not(:disabled)::before{background:var(--vert-f)}.sheet .btn:is(.primary,.armed){background:var(--ink)}.sheet .btn.green{background:var(--vert-f)}.sheet,.sheet .btn:not(.primary,.armed,.green){background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}.fete-suite{background:#14301f}#app.wide>.top :is(.icon,.btn){background:var(--surface2)}#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{background:var(--ink)}}
-@media (prefers-reduced-transparency:reduce){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}#app.wide>.btn:not(:disabled)::before{background:var(--vert-f)}.sheet .btn:is(.primary,.armed){background:var(--ink)}.sheet .btn.green{background:var(--vert-f)}.sheet,.sheet .btn:not(.primary,.armed,.green){background:var(--surface)}.overlay{background:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{background:rgba(9,22,16,.86)}.fete-suite{background:#14301f}#app.wide>.top :is(.icon,.btn){background:var(--surface2)}#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{background:var(--ink)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}#app.wide>.btn:not(:disabled)::before{background:var(--vert-f)}.sheet .btn:is(.primary,.armed){background:var(--ink)}.sheet .btn.green{background:var(--vert-f)}.sheet,.sheet .btn:not(.primary,.armed,.green){background:var(--surface)}.overlay{--voile:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{--voile:rgba(9,22,16,.86)}.fete-suite{background:#14301f}#app.wide>.top :is(.icon,.btn){background:var(--surface2)}#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{background:var(--ink)}}
+@media (prefers-reduced-transparency:reduce){#app.wide>.top::before{background:var(--bg)}.tabs::before,#app.wide>.btn:disabled::before{background:var(--surface2)}#app.wide>.btn:not(:disabled)::before{background:var(--vert-f)}.sheet .btn:is(.primary,.armed){background:var(--ink)}.sheet .btn.green{background:var(--vert-f)}.sheet,.sheet .btn:not(.primary,.armed,.green){background:var(--surface)}.overlay{--voile:rgba(5,10,7,.6)}.toast,.update{background:var(--fg)}.fete{--voile:rgba(9,22,16,.86)}.fete-suite{background:#14301f}#app.wide>.top :is(.icon,.btn){background:var(--surface2)}#app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"])::before{background:var(--ink)}}
 
 /* Glissement entre l'accueil et un mode de jeu */
 #app.glisse-g>*{animation:glisseG .38s cubic-bezier(.2,.8,.2,1) backwards}
@@ -720,15 +726,15 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 @keyframes glisseD{from{transform:translateX(-35%);opacity:0}to{transform:none;opacity:1}}
 html,body{overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){#app.glisse-g>*,#app.glisse-d>*{animation:none}}
-/* Ouvertures et fermetures : les fenêtres montent du bas, les messages descendent du haut. Le voile change de couleur et non
-   d'opacité, sinon le verre de la fenêtre perd son flou pendant le mouvement. */
-.overlay{animation:voileIn .3s ease both}.overlay .sheet{animation:feuilleIn .38s cubic-bezier(.2,.9,.25,1) both}
+/* Ouvertures et fermetures : les fenêtres montent du bas, les messages descendent du haut. Le voile est une couche à part : son
+   opacité change sans redessiner l'écran, et le verre de la fenêtre garde son flou. */
+.overlay::before,.fete::after{content:"";position:absolute;z-index:-1;inset:0;background:var(--voile);animation:voileIn .3s ease both}.overlay .sheet{animation:feuilleIn .38s cubic-bezier(.2,.9,.25,1) both}
 .overlay.haut .sheet{--loin:calc(-100% - 40px)}
-#app .overlay:not(.entre),#app .overlay:not(.entre) .sheet{animation:none}
-.overlay.part{pointer-events:none;animation:voileOut .24s ease both}.overlay.part .sheet{animation:feuilleOut .24s cubic-bezier(.5,0,.85,.5) both}
+#app .overlay:not(.entre)::before,#app .overlay:not(.entre) .sheet{animation:none}
+.overlay.part{pointer-events:none}.overlay.part::before{animation:voileOut .24s ease both}.overlay.part .sheet{animation:feuilleOut .24s cubic-bezier(.5,0,.85,.5) both}
 .overlay.part .fleche-ios{display:none}
-@keyframes voileIn{from{background-color:transparent}}
-@keyframes voileOut{to{background-color:transparent}}
+@keyframes voileIn{from{opacity:0}}
+@keyframes voileOut{to{opacity:0}}
 @keyframes feuilleIn{from{transform:translateY(var(--loin,calc(100% + 40px)))}}
 @keyframes feuilleOut{to{transform:translateY(var(--loin,calc(100% + 40px)))}}
 .toast{animation:toastIn .32s cubic-bezier(.2,1.2,.4,1) both}.toast.part{animation:toastOut .2s ease-in both}
@@ -739,7 +745,7 @@ html,body{overflow-x:hidden}
 #app.fiche-g .main>:not(:first-child){animation:ongletG .26s cubic-bezier(.2,.8,.2,1) both}
 #app.fiche-d .main>:not(:first-child){animation:ongletD .26s cubic-bezier(.2,.8,.2,1) both}
 .fantome{pointer-events:none}
-@media (prefers-reduced-motion:reduce){.overlay,.overlay .sheet,.toast,.update{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.overlay::before,.overlay .sheet,.toast,.update{animation:none!important}}
 /* 3.24 : textes lisibles, scores visibles sur petit téléphone */
 .btn.green,.key.bull,.tog[aria-pressed="true"] .sw,.guide-ios .n,.pick[aria-pressed="true"] .badge,.pad .seg button[aria-pressed="true"][data-m="2"]{background:var(--vert-f);color:#f4efe1}
 .tag.red,.pad .seg button[aria-pressed="true"][data-m="3"]{background:var(--rouge-f);color:#fff}
@@ -1079,7 +1085,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.38.2';
+const APP_VERSION='3.39';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1236,6 +1242,7 @@ let toastTimer=null;
 function toast(msg,ms){
   let t=document.getElementById('toast');
   if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t);verrer();}
+  if(!document.querySelector('.overlay:not(.part)'))bouger(340);
   t.textContent=msg;t.hidden=false;t.classList.remove('part');
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>{
     if(calme()){t.hidden=true;return;}
@@ -1254,7 +1261,7 @@ const CIBLE_PUB=(()=>{
 // Des ailettes qui tombent : aux couleurs données, avec du laiton et de la craie
 function pluieAilettes(couleurs,n,debut,etale){
   const cols=[...couleurs,...couleurs,'#c9a35a','#f4efe1'],pluie=document.createDocumentFragment();
-  for(let i=0;i<n;i++){const c=document.createElement('i');c.style.cssText=`left:${Math.random()*96}%;background:${cols[i%cols.length]};scale:${(.7+Math.random()*.6).toFixed(2)};animation-duration:${(2.6+Math.random()*1.8).toFixed(2)}s;animation-delay:${(debut+Math.random()*etale).toFixed(2)}s`;pluie.append(c);}
+  for(let i=0;i<n;i++){const c=document.createElement('i');c.style.cssText=`left:${Math.random()*96}%;scale:${(.7+Math.random()*.6).toFixed(2)};animation-duration:${(2.6+Math.random()*1.8).toFixed(2)}s;animation-delay:${(debut+Math.random()*etale).toFixed(2)}s`;c.innerHTML=`<svg viewBox="0 0 14 20" aria-hidden="true"><path fill="${esc(cols[i%cols.length])}" d="M7 20L0 12.4V0L7 4.4L14 0V12.4Z"/></svg>`;pluie.append(c);}
   return pluie;
 }
 // Un nom ne passe à la ligne qu'à une espace : si un mot dépasse, tout le nom rétrécit jusqu'à ce qu'il tienne
@@ -1281,9 +1288,9 @@ function celebrer(gagnants,ligne){
   if(!calme()){
     f.prepend(pluieAilettes(gagnants.map(g=>g.couleur),30,.9,1.3));
   }
-  let fini=false;const fermer=()=>{if(fini)return;fini=true;reposerFin(600);if(calme()){f.remove();return;}f.classList.add('fin');setTimeout(()=>f.remove(),340);};
+  let fini=false;const fermer=()=>{if(fini)return;fini=true;reposerFin(600);if(calme()){f.remove();return;}bouger(360);f.classList.add('fin');setTimeout(()=>f.remove(),340);};
   f.addEventListener('click',fermer);setTimeout(fermer,6000);
-  document.body.appendChild(f);ajusterNoms(f);verrer();
+  RACINE.classList.add('fete-en-cours');bouger(700);document.body.appendChild(f);ajusterNoms(f);verrer();
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,180]);}catch(e){}
 }
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}}
@@ -2668,9 +2675,9 @@ function sacrer(t){
     if(!b&&!fige){fige=true;f.querySelector('.fete-scene').getAnimations({subtree:true}).forEach(a=>a.finish());return;}
     if(fini)return;fini=true;
     if(calme()){f.remove();return;}
-    f.classList.add('fin');setTimeout(()=>f.remove(),340);
+    bouger(360);f.classList.add('fin');setTimeout(()=>f.remove(),340);
   });
-  document.body.appendChild(f);ajusterNoms(f);
+  RACINE.classList.add('fete-en-cours');bouger(700);document.body.appendChild(f);ajusterNoms(f);
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,90,60,260]);}catch(e){}
   say(g.name+' remporte le tournoi !');
 }
@@ -2923,7 +2930,7 @@ addEventListener('resize',caler);
    le liseré irisé. Une carte de déplacement est dessinée à la taille de chaque élément. Seuls les navigateurs Chromium savent
    appliquer ce filtre à l'arrière-plan : les autres, iPhone compris, gardent le flou simple. */
 const VERRE_OK=/Chrom(e|ium)\//.test(navigator.userAgent)&&!matchMedia('(prefers-reduced-transparency:reduce)').matches;
-const verres=new Map(),VITRES='.tabs,.sheet,#app.wide>.btn,.toast,.update,.fete-suite';
+const verres=new Map(),VITRES='.tabs,.sheet,#app.wide>.btn,.toast,.update';
 function filtreVerre(w,h,rayon,marge){
   const id=['verre',w,h,rayon,marge].join('-');if(verres.has(id))return id;
   const fin=h<90; // barres et boutons : moins de flou, pour que les bords pliés se voient
@@ -2952,11 +2959,29 @@ function filtreVerre(w,h,rayon,marge){
     verres.delete(v);const e=document.getElementById(v);if(e)e.remove();}
   return id;
 }
-const tailles=VERRE_OK&&window.ResizeObserver?new ResizeObserver(l=>l.forEach(({target:e})=>{
+/* Un mouvement commence : voir html.bouge dans les styles. Les cartes du verre attendent aussi la fin, leur calcul retarderait l'animation. */
+const RACINE=document.documentElement,aTailler=new Set();
+let finBouge=0,minuteBouge=0;
+function bouger(ms){
+  if(calme())return;
+  finBouge=Math.max(finBouge,performance.now()+ms);
+  RACINE.classList.add('bouge');clearTimeout(minuteBouge);minuteBouge=setTimeout(poser,finBouge-performance.now()+30);
+}
+function poser(){
+  const fete=!!document.querySelector('.fete:not(.fin)');
+  if(fete||performance.now()<finBouge){minuteBouge=setTimeout(poser,fete?250:30);return;}
+  aTailler.forEach(tailler);aTailler.clear();
+  RACINE.classList.remove('bouge','fete-en-cours');
+}
+// Pendant un défilement, les barres gardent le flou simple
+let minuteDefile=0;
+addEventListener('scroll',()=>{if(!minuteDefile)RACINE.classList.add('defile');clearTimeout(minuteDefile);minuteDefile=setTimeout(()=>{minuteDefile=0;RACINE.classList.remove('defile');},160);},{capture:true,passive:true});
+function tailler(e){
   const w=e.offsetWidth,h=e.offsetHeight;if(!w||!h||!e.isConnected)return;
   const rayon=e.matches('.sheet')?26:Math.min(e.matches('.toast')?22:h/2,h/2),marge=e.matches('.tabs')?60:0;
   e.style.setProperty('--lentille','url(#'+filtreVerre(w,h,rayon,marge)+')');
-})):null;
+}
+const tailles=VERRE_OK&&window.ResizeObserver?new ResizeObserver(l=>l.forEach(({target:e})=>{if(RACINE.classList.contains('bouge'))aTailler.add(e);else tailler(e);})):null;
 /* La bulle du choix actif part de l'ancien choix : placesBulles() la relève avant de redessiner, glisserBulles() l'anime après */
 const GROUPES='.seg,.tabs',ACTIF='[aria-pressed="true"],[aria-current="page"]';
 const cleGroupe=g=>[...g.children].map(b=>b.dataset.act+(b.dataset.k||'')+(b.dataset.v||'')).join();
@@ -3015,6 +3040,7 @@ function animerBlocs(avant){
   // Un bloc contenu dans un autre qui arrive ou qui part bouge avec lui
   const seuls=(X,Y)=>[...X].filter(([k,b])=>k&&b.h&&!Y.has(k)&&Y.has(b.parent));
   const partis=seuls(A,B),venus=seuls(B,A),foule=partis.length+venus.length>12;
+  if(partis.length+venus.length)bouger(300);
   if(foule)venus.forEach(([,b])=>b.e.animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'}));
   else{
     venus.forEach(([,b])=>deplier(b.e,b.h,1));
@@ -3044,7 +3070,7 @@ function animerBlocs(avant){
     e.preventDefault();
     const a=enCours.get(d),ferme=a?!a.ferme:d.open,h=d.offsetHeight;
     if(a)a.anim.cancel();
-    d.open=!ferme;const but=d.offsetHeight;d.open=true;
+    bouger(280);d.open=!ferme;const but=d.offsetHeight;d.open=true;
     const anim=d.animate([{height:h+'px',overflow:'clip'},{height:but+'px',overflow:'clip'}],{duration:260,easing:'cubic-bezier(.3,.7,.2,1)'});
     enCours.set(d,{anim,ferme});
     anim.finished.then(()=>{enCours.delete(d);if(ferme)d.open=false;}).catch(()=>{});
@@ -3082,7 +3108,7 @@ function render(){
   const fenetreAvant=$app.querySelector('.overlay');
   $app.innerHTML=h;
   const fenetre=$app.querySelector('.overlay');
-  if(fenetre){ajusterNoms(fenetre);if(!fenetreAvant)fenetre.classList.add('entre');}
+  if(fenetre){ajusterNoms(fenetre);if(!fenetreAvant){bouger(400);fenetre.classList.add('entre');}}
   if(fenetreAvant&&!fenetre&&!calme()){document.body.append(fenetreAvant);fermerFond(fenetreAvant);}
   // Glissement : une page plus profonde arrive par la droite, le retour revient par la gauche
   dernierEcran=UI.screen;
@@ -3092,13 +3118,13 @@ function render(){
   const fiche=UI.screen==='player'?UI.playerId+'|'+UI.fiche:'',ficheAvant=derniereFiche;derniereFiche=fiche;
   $app.classList.remove('glisse-g','glisse-d','onglet-g','onglet-d','fiche-g','fiche-d');
   if(ecart){
-    void $app.offsetWidth;$app.classList.add(ecart>0?'glisse-g':'glisse-d');
+    bouger(400);void $app.offsetWidth;$app.classList.add(ecart>0?'glisse-g':'glisse-d');
   }else if(!UI.screen&&ongletAvant&&ongletAvant!==UI.tab){
     const o=['jouer','joueurs','historique','reglages'];
-    void $app.offsetWidth;$app.classList.add(o.indexOf(UI.tab)>o.indexOf(ongletAvant)?'onglet-g':'onglet-d');
+    bouger(280);void $app.offsetWidth;$app.classList.add(o.indexOf(UI.tab)>o.indexOf(ongletAvant)?'onglet-g':'onglet-d');
   }else if(fiche&&ficheAvant&&ficheAvant!==fiche&&ficheAvant.split('|')[0]===UI.playerId){
     const o=['profil','jeux','objectifs'];
-    void $app.offsetWidth;$app.classList.add(o.indexOf(UI.fiche)>o.indexOf(ficheAvant.split('|')[1])?'fiche-g':'fiche-d');
+    bouger(280);void $app.offsetWidth;$app.classList.add(o.indexOf(UI.fiche)>o.indexOf(ficheAvant.split('|')[1])?'fiche-g':'fiche-d');
   }
   $app.classList.toggle('ingame',UI.screen==='game');
   $app.classList.toggle('wide',UI.screen!=='game');
@@ -3986,13 +4012,13 @@ const reporte=k=>{try{const t=+localStorage.getItem(k);return !!t&&Date.now()-t<
 const reporter=k=>{try{localStorage.setItem(k,String(Date.now()));}catch(e){}};
 const fermerFond=f=>{
   if(!f||f.classList.contains('part'))return;
-  f.classList.remove('open');f.classList.add('part');f.inert=true;delete f.dataset.k;
+  bouger(260);f.classList.remove('open');f.classList.add('part');f.inert=true;delete f.dataset.k;
   if(calme())f.remove();else setTimeout(()=>f.remove(),240);
 };
 const ouvrirFond=(html,label,key,siFond)=>{
   const f=document.createElement('div');f.className='overlay';f.dataset.k=key;
   f.innerHTML=`<div class="sheet" role="dialog" aria-label="${label}">${html}</div>`;
-  document.body.appendChild(f);verrer();requestAnimationFrame(()=>f.classList.add('open'));
+  bouger(400);document.body.appendChild(f);verrer();requestAnimationFrame(()=>f.classList.add('open'));
   f.addEventListener('click',ev=>{if(ev.target===f){if(siFond)siFond();fermerFond(f);}});
   return f;
 };
