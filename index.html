@@ -372,6 +372,7 @@ table.t th{color:var(--muted);font-weight:600;font-size:.78rem}
 pre.code{margin:0;white-space:pre-wrap;word-break:break-word;font:500 .78rem/1.45 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .tiroir{display:flex;align-items:center;gap:12px;margin:18px auto 6px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;color:var(--fg);text-decoration:none;max-width:340px}.tiroir b{display:block;font-size:.9rem}.tiroir small{display:block;color:var(--muted);font-size:.8rem}.tiroir-logo{display:flex;flex:none}.tiroir-logo i{width:18px;height:18px;border-radius:0 100% 0 0;display:block}.tiroir-logo i+i{margin-left:-4px}@media (prefers-color-scheme: dark){.tiroir-logo i:first-child{box-shadow:0 0 0 1px rgba(255,255,255,.25)}}
+.mot-entier{display:inline-block;white-space:nowrap}
 .fin-partie.repos .btn{pointer-events:none}
 .overlay.haut{align-items:flex-start}
 .guide-ios{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
@@ -397,7 +398,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .fete-cible u{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;border:3px solid #f0c874;opacity:0;animation:fete-onde .7s .86s ease-out}.fete-cible u+u{animation-delay:1s}
 .fete-titre{display:flex;align-items:center;justify-content:center;gap:12px;font:800 1rem/1 var(--f-display);letter-spacing:.16em;text-transform:uppercase;color:#f0c874;animation:fete-monte .4s .95s cubic-bezier(.2,1.3,.4,1) both}
 .fete-titre::before,.fete-titre::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,transparent,#c9a35a)}.fete-titre::after{transform:scaleX(-1)}
-.fete-noms{margin-top:14px;font:900 var(--t,2.9rem)/1.02 var(--f-display);font-stretch:110%;text-transform:uppercase;letter-spacing:-.01em;overflow-wrap:anywhere;text-shadow:0 3px 0 rgba(0,0,0,.35);animation:fete-frappe .42s 1.04s cubic-bezier(.2,1.3,.4,1) both}
+.fete-noms{margin-top:14px;font:900 var(--t,2.9rem)/1.02 var(--f-display);font-stretch:110%;text-transform:uppercase;letter-spacing:-.01em;text-shadow:0 3px 0 rgba(0,0,0,.35);animation:fete-frappe .42s 1.04s cubic-bezier(.2,1.3,.4,1) both}
 .fete-ligne{margin-top:14px;font:600 .95rem/1.35 var(--f-body);color:#dfe3d3;animation:fete-monte .4s 1.24s both}
 .fete-suite{position:relative;margin-top:26px;padding:10px 18px;border-radius:99px;font:600 .85rem/1.2 var(--f-body);color:#fffdf8;background:rgba(255,255,255,.12);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre));box-shadow:var(--eclat);animation:fete-monte .4s 1.7s both}
 .fete-scene{position:relative;display:flex;flex-direction:column;align-items:center}
@@ -1078,7 +1079,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.38.1';
+const APP_VERSION='3.38.2';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1256,23 +1257,33 @@ function pluieAilettes(couleurs,n,debut,etale){
   for(let i=0;i<n;i++){const c=document.createElement('i');c.style.cssText=`left:${Math.random()*96}%;background:${cols[i%cols.length]};scale:${(.7+Math.random()*.6).toFixed(2)};animation-duration:${(2.6+Math.random()*1.8).toFixed(2)}s;animation-delay:${(debut+Math.random()*etale).toFixed(2)}s`;pluie.append(c);}
   return pluie;
 }
+// Un nom ne passe à la ligne qu'à une espace : si un mot dépasse, tout le nom rétrécit jusqu'à ce qu'il tienne
+const motsEntiers=t=>t.split(/\s+/).map(m=>`<span class="mot-entier">${esc(m)}</span>`).join(' ');
+function ajusterNom(e){
+  if(!e||!e.isConnected)return;
+  e.style.fontSize='';
+  const place=e.clientWidth,large=()=>Math.max(0,...[...e.querySelectorAll('.mot-entier')].map(m=>m.offsetWidth));
+  // Selon le téléphone, la largeur des lettres est arrondie au pixel : on mesure de nouveau après chaque réduction
+  for(let i=0,l;place&&i<12&&(l=large())>place;i++)e.style.fontSize=Math.floor(parseFloat(getComputedStyle(e).fontSize)*Math.min(.98,(place-1)/l)*10)/10+'px';
+}
+// Mesuré à l'affichage, puis une fois la police arrivée si elle manquait encore
+function ajusterNoms(f){const go=()=>f.querySelectorAll('.nom-ajuste').forEach(ajusterNom);go();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(go);}
 // Fin de partie gagnée. Un appui la ferme, sinon elle repart seule. gagnants : [{nom, couleur}], ligne : le résumé de la partie
 function celebrer(gagnants,ligne){
   document.querySelectorAll('.fete').forEach(e=>e.remove());
   const f=document.createElement('div'),noms=gagnants.map(g=>g.nom).join(' & '),egalite=gagnants.length>1;
   f.className='fete';f.setAttribute('role','status');
-  // Le plus long mot décide aussi de la taille : un nom ne doit pas être coupé
-  const mot=Math.max(...noms.split(/\s+/).map(m=>m.length)),taille=Math.min(noms.length>34?1.35:noms.length>20?1.7:noms.length>12?2.2:2.9,21/mot);
+  const taille=noms.length>34?1.35:noms.length>20?1.7:noms.length>12?2.2:2.9;
   const angles=egalite?[222,-42,262]:[222];
   const lancees=gagnants.slice(0,3).map((g,i)=>FLECHETTE.replace('class="flechette"',`class="flechette" style="--vol:${esc(g.couleur)};rotate:${angles[i]}deg"`)).join('');
   f.innerHTML=`<div class="fete-scene"><div class="pancarte"><div class="panneau"><div class="fete-cible">${CIBLE_PUB}${lancees}<u></u><u></u></div>
-    <div class="fete-titre">${egalite?'Égalité !':'Victoire !'}</div><div class="fete-noms" style="--t:${taille.toFixed(2)}rem">${esc(noms)}</div>${ligne?`<div class="fete-ligne">${esc(ligne)}</div>`:''}</div></div><div class="fete-suite">Touche pour continuer</div></div>`;
+    <div class="fete-titre">${egalite?'Égalité !':'Victoire !'}</div><div class="fete-noms nom-ajuste" style="--t:${taille}rem">${motsEntiers(noms)}</div>${ligne?`<div class="fete-ligne">${esc(ligne)}</div>`:''}</div></div><div class="fete-suite">Touche pour continuer</div></div>`;
   if(!calme()){
     f.prepend(pluieAilettes(gagnants.map(g=>g.couleur),30,.9,1.3));
   }
   let fini=false;const fermer=()=>{if(fini)return;fini=true;reposerFin(600);if(calme()){f.remove();return;}f.classList.add('fin');setTimeout(()=>f.remove(),340);};
   f.addEventListener('click',fermer);setTimeout(fermer,6000);
-  document.body.appendChild(f);verrer();
+  document.body.appendChild(f);ajusterNoms(f);verrer();
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,180]);}catch(e){}
 }
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}}
@@ -2637,7 +2648,7 @@ function sacrer(t){
   if(!t||!t.fini||document.querySelector('.sacre'))return;
   document.querySelectorAll('.fete').forEach(e=>e.remove());
   const {g,lignes,ch}=bilanSacre(t),f=document.createElement('div');
-  const mot=Math.max(...g.name.split(/\s+/).map(m=>m.length)),taille=Math.min(g.name.length>12?2.2:2.9,22/mot);
+  const taille=g.name.length>12?2.2:2.9;
   const d=x=>`--d:${x.toFixed(2)}s`,t1=2.6,t2=t1+lignes.length*.45+.15,t3=t2+ch.length*.18+.35;
   // Les lauriers sont des ailettes de fléchette
   const lauriers=[-1,1].map(c=>Array.from({length:7},(_,i)=>{const a=(158-i*20)*c,A=a*Math.PI/180;
@@ -2645,7 +2656,7 @@ function sacrer(t){
   f.className='fete sacre';f.setAttribute('role','dialog');f.setAttribute('aria-modal','true');f.setAttribute('aria-label','Vainqueur du tournoi');
   f.innerHTML=`<div class="pluie"></div><div class="fete-scene"><div class="pancarte"><div class="panneau"><div class="medaille"><svg viewBox="0 0 140 140" aria-hidden="true"><defs><linearGradient id="md-or" x1="0" x2="1"><stop offset="0" stop-color="#a87e34"/><stop offset=".35" stop-color="#f7dc98"/><stop offset=".6" stop-color="#d9b062"/><stop offset="1" stop-color="#8d6826"/></linearGradient><clipPath id="md-vase"><path d="M48 38h44v22a22 22 0 0 1-44 0z"/></clipPath></defs>
       ${lauriers}<g class="md-coupe"><path d="M48 44H37v6a14 14 0 0 0 14 15M92 44h11v6a14 14 0 0 1-14 15" fill="none" stroke="#d9b062" stroke-width="5" stroke-linecap="round"/><path d="M66 80h8v14h-8zM55 94h30v8H55z" fill="url(#md-or)"/><path d="M48 38h44v22a22 22 0 0 1-44 0z" fill="url(#md-or)"/><path d="M45 35h50v6H45z" fill="#f7dc98"/><g clip-path="url(#md-vase)"><path class="md-reflet" style="${d(1.7)}" d="M62 30h12L62 90H50z" fill="#fff" opacity=".6"/></g></g></svg></div>
-    <div class="fete-titre">Vainqueur du tournoi</div><div class="fete-noms" style="--t:${taille.toFixed(2)}rem">${esc(g.name)}</div><div class="fete-ligne">${[FORMATS[t.format][0],nomMode(t),plural(t.joueurs.length,'joueur')].join(' · ')}</div></div>
+    <div class="fete-titre">Vainqueur du tournoi</div><div class="fete-noms nom-ajuste" style="--t:${taille}rem">${motsEntiers(g.name)}</div><div class="fete-ligne">${[FORMATS[t.format][0],nomMode(t),plural(t.joueurs.length,'joueur')].join(' · ')}</div></div>
     <div class="ardoise"><h2>${t.format==='poule'?'Classement':'Son parcours'}</h2><ul>${lignes.map(([a,b,c,mot],i)=>`<li style="${d(t1+i*.45)}"><span class="grow"><b>${esc(a)}</b>${b?`<small>${b}</small>`:''}</span><strong${mot?' class="mot"':''}>${c}</strong></li>`).join('')}</ul>
       <div class="sacre-ch">${ch.map(([l,v],i)=>`<div style="${d(t2+i*.18)}"><b>${v}</b><small>${l}</small></div>`).join('')}</div></div></div>
     <div class="sacre-act" style="${d(t3)}"><button class="btn green block" data-s="ok">Continuer</button><button class="btn block" data-s="partage">Partager le résultat</button></div></div>`;
@@ -2659,7 +2670,7 @@ function sacrer(t){
     if(calme()){f.remove();return;}
     f.classList.add('fin');setTimeout(()=>f.remove(),340);
   });
-  document.body.appendChild(f);
+  document.body.appendChild(f);ajusterNoms(f);
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,90,60,260]);}catch(e){}
   say(g.name+' remporte le tournoi !');
 }
@@ -2883,7 +2894,7 @@ function overlayView(g,S){
   const sides=sidesOf(g),names=S.winners.map(s=>sideName(g,s)),tie=names.length>1,order=classer(g,S);
   const sh=S.last&&S.last.note==='shanghai';
   return `<div class="overlay fin-partie${Date.now()<finPrete?' repos':''}" role="dialog" aria-modal="true" aria-label="Fin de partie"><div class="sheet">
-    <div><span class="muted small">${sh?'Shanghai !':sides.length===1?'Partie terminée':tie?'Égalité':'Victoire'}</span><h2>${esc(names.join(tie?' & ':' '))}</h2></div>
+    <div><span class="muted small">${sh?'Shanghai !':sides.length===1?'Partie terminée':tie?'Égalité':'Victoire'}</span><h2 class="nom-ajuste">${motsEntiers(names.join(tie?' & ':' '))}</h2></div>
     <div class="stack">${order.map(x=>{const p=g.players[sides[x.s][0]];return `<div class="row2">${avatar(p,'')}<div class="grow"><b class="ell" style="display:block">${esc(sideName(g,x.s))}</b><span class="muted small">${x.ligne}</span></div></div>`;}).join('')}</div>
     <button class="btn primary block" data-act="finish">${g.tournoi?'Enregistrer et revenir au tournoi':'Terminer la partie'}</button>
     ${g.tournoi||g.net&&g.net.partis?'':'<button class="btn block" data-act="rematch">Revanche</button>'}
@@ -3071,7 +3082,7 @@ function render(){
   const fenetreAvant=$app.querySelector('.overlay');
   $app.innerHTML=h;
   const fenetre=$app.querySelector('.overlay');
-  if(fenetre&&!fenetreAvant)fenetre.classList.add('entre');
+  if(fenetre){ajusterNoms(fenetre);if(!fenetreAvant)fenetre.classList.add('entre');}
   if(fenetreAvant&&!fenetre&&!calme()){document.body.append(fenetreAvant);fermerFond(fenetreAvant);}
   // Glissement : une page plus profonde arrive par la droite, le retour revient par la gauche
   dernierEcran=UI.screen;
