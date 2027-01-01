@@ -713,7 +713,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .toast,.update{background:color-mix(in srgb,var(--fg) 74%,transparent);-webkit-backdrop-filter:var(--verre);backdrop-filter:var(--lentille,var(--verre));box-shadow:var(--eclat),0 8px 26px -8px rgba(0,0,0,.45)}
 /* Le verre garde le même aspect en mouvement et à l'arrêt (choix de Thomas). Seule exception : derrière le voile de la victoire,
    où il ne se voit pas, il n'est plus calculé. */
-html.fete-en-cours :is(.sheet,.toast,.top::before,.tabs::before,#app.wide>.btn::before){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.fete-en-cours .sheet,html.fete-en-cours .toast,html.fete-en-cours .top::before,html.fete-en-cours .tabs::before,html.fete-en-cours #app.wide>.btn::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* Choix et onglet actif : une bulle de verre, que glisserBulles() fait partir de l'ancien choix */
 #app.wide .seg{position:relative;isolation:isolate} /* position : la place des bulles se mesure depuis le groupe, même pendant le glissement d'une page */
 #app.wide :is(.seg button[aria-pressed="true"],.tab[aria-current="page"]){position:relative;background:none}
@@ -1292,7 +1292,7 @@ function celebrer(gagnants,ligne){
   if(!calme()){
     f.prepend(pluieAilettes(gagnants.map(g=>g.couleur),30,.9,1.3));
   }
-  let fini=false;const fermer=()=>{if(fini)return;fini=true;reposerFin(600);if(calme()){f.remove();return;}finVoile();f.classList.add('fin');setTimeout(()=>f.remove(),340);};
+  let fini=false;const fermer=()=>{if(fini)return;fini=true;reposerFin(600);finVoile();if(calme()){f.remove();return;}f.classList.add('fin');setTimeout(()=>f.remove(),340);};
   f.addEventListener('click',fermer);setTimeout(fermer,6000);
   document.body.appendChild(f);derriereVoile(f);ajusterNoms(f);verrer();
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,180]);}catch(e){}
@@ -2703,8 +2703,8 @@ function sacrer(t){
     if(b&&b.dataset.s==='partage'){partagerTournoi();return;}
     if(!b&&!fige){fige=true;f.querySelector('.fete-scene').getAnimations({subtree:true}).forEach(a=>a.finish());return;}
     if(fini)return;fini=true;
-    if(calme()){f.remove();return;}
-    finVoile();f.classList.add('fin');setTimeout(()=>f.remove(),340);
+    finVoile();if(calme()){f.remove();return;}
+    f.classList.add('fin');setTimeout(()=>f.remove(),340);
   });
   document.body.appendChild(f);derriereVoile(f);ajusterNoms(f);
   try{navigator.vibrate&&navigator.vibrate([90,60,90,60,90,60,260]);}catch(e){}

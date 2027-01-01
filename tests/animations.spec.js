@@ -202,7 +202,14 @@ test('le verre garde le même aspect pendant le mouvement et à l’arrêt', asy
   expect(vus[0]).toContain('url(');
   // Derrière le voile de la victoire, rien n'est recalculé. Tout est revenu dès qu'elle s'en va
   await page.evaluate(() => celebrer([{ nom: 'Ana', couleur: '#4a86d0' }], ''));
-  await expect(page.locator('html')).toHaveClass(/fete-en-cours/);
+  const menu = () => page.evaluate(() => getComputedStyle(document.querySelector('.tabs'), '::before').backdropFilter);
+  await expect.poll(menu).toBe('none');
   await page.locator('.fete').click({ position: { x: 10, y: 400 } });
-  await expect(page.locator('html')).not.toHaveClass(/fete-en-cours/);
+  await expect.poll(menu).toContain('url(');
+  // Même retour quand le téléphone demande moins d'animations
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => celebrer([{ nom: 'Ana', couleur: '#4a86d0' }], ''));
+  await expect.poll(menu).toBe('none');
+  await page.locator('.fete').click({ position: { x: 10, y: 400 } });
+  await expect.poll(menu).toContain('url(');
 });
