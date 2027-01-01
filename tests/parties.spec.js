@@ -62,6 +62,7 @@ test('le thème choisi est gardé', async ({ page }) => {
 test('une sauvegarde se télécharge puis se restaure', async ({ page }) => {
   await partie(page, 'x01', 2);
   await page.evaluate(() => { DB.matches = [{ ...DB.current, id: 'm1', date: 1, darts: [{ n: 20, m: 3 }], winners: ['j0'] }]; DB.current = null; UI.screen = null; UI.tab = 'reglages'; save(); render(); });
+  await page.click('[data-act=r-donnees]');
   const [t] = await Promise.all([page.waitForEvent('download'), page.click('[data-act=sauver]')]);
   const chemin = await t.path();
   await page.evaluate(() => { DB.players = []; DB.matches = []; save(); render(); });
@@ -87,6 +88,7 @@ test('supprimer son compte prévient pour les autres applis et garde les parties
   await page.evaluate(() => localStorage.setItem('fleches.v1', JSON.stringify({ players: [{ id: 'j0', name: 'Ana', color: '#d9453a', upd: 1, moi: true }] })));
   await page.reload();
   await page.click('[data-act=tab][data-k=reglages]');
+  await page.click('[data-act=r-compte]');
   await page.click('[data-act=acc-suppr]');
   await expect(page.locator('.sheet')).toContainText('Pompes et compagnie et Score de jeux');
   await page.click('[data-s=oui]');
@@ -312,4 +314,22 @@ test('fin de partie : un appui de trop ne lance pas de revanche', async ({ page 
   // Une fois la pause passée, la partie s'enregistre et rien ne repart
   await page.locator('[data-act=finish]').tap();
   expect(await page.evaluate(() => [DB.current, DB.matches.length, UI.screen])).toEqual([null, 1, 'match']);
+});
+
+test('réglages : tout tient sur un écran ou presque, le reste est dans deux pages', async ({ page }) => {
+  await page.click('[data-act=tab][data-k=reglages]');
+  await expect(page.locator('.liste-r')).toHaveCount(3);
+  // Aucun texte ne dépasse de sa ligne sur un petit téléphone
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await page.evaluate(() => [...document.querySelectorAll('.liste-r *')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' && !e.closest('svg')).length)).toBe(0);
+  await expect(page.locator('[data-act=voice-test]')).toHaveCount(0);
+  await page.click('[data-act=set-tog][data-k=voice]');
+  await expect(page.locator('[data-act=voice-test]')).toBeVisible();
+  for (const [act, vu] of [['r-compte', '#acc-mail'], ['r-donnees', '[data-act=sauver]']]) {
+    await page.click(`[data-act=${act}]`);
+    await expect(page.locator(vu)).toBeVisible();
+    await page.waitForTimeout(150);
+    await page.goBack();
+    await expect(page.locator('[data-act=theme]').first()).toBeVisible();
+  }
 });
