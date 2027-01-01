@@ -3,6 +3,11 @@
   "target": {
     "namespace": "android_app",
     "package_name": "com.tiroirdeshabitudes.flechettes",
-    "sha256_cert_fingerprints": ["87:56:8B:C1:4E:9D:00:CD:91:60:49:6A:F1:07:22:8A:A0:0B:E8:B3:1C:31:95:4D:E0:3D:F5:D0:69:70:75:6C"]
+    "sha256_cert_fingerprints": [
+      "C8:02:0E:88:6E:16:32:BF:C0:7B:51:26:DE:BB:8B:2C:21:B8:97:01:6F:17:D2:C7:CA:01:BA:7C:F6:19:B1:EE",
+      "12:D2:12:40:06:65:92:95:7D:F7:FA:D9:95:46:AA:C5:68:A7:60:F3:F7:20:91:EB:AE:F4:40:36:C2:E2:75:AB",
+      "DB:56:FF:A7:BD:81:FE:B7:BA:F1:6B:F6:BE:A9:81:2C:99:5B:DA:09:5B:59:D2:02:08:CE:CA:E6:5C:19:79:DB",
+      "87:56:8B:C1:4E:9D:00:CD:91:60:49:6A:F1:07:22:8A:A0:0B:E8:B3:1C:31:95:4D:E0:3D:F5:D0:69:70:75:6C"
+    ]
   }
 }]
