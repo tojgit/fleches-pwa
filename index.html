@@ -1105,7 +1105,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.44.1';
+const APP_VERSION='3.44.2';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -4739,11 +4739,24 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
         b.querySelector('button').onclick=()=>{if(reg.waiting)reg.waiting.postMessage('SKIP_WAITING');else location.reload();};
         document.body.appendChild(b);
       };
-      if(reg.waiting&&navigator.serviceWorker.controller)proposer();
-      reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)proposer();});});
+      // Page déjà chargée dans cette version (le réseau passe avant le cache) : rien à proposer, on active
+      // sans bruit. Cas courant : l'appli Android partage le cache de Chrome, où le site a déjà été ouvert.
+      const dejaAJour=async()=>{
+        try{
+          const num=k=>+k.slice('fleches-v'.length),cle=(await caches.keys()).filter(k=>/^fleches-v\d+$/.test(k)).sort((a,b)=>num(b)-num(a))[0];
+          const page=cle&&await (await caches.open(cle)).match('./index.html');
+          return !!page&&(await page.text()).includes(`const APP_VERSION='${APP_VERSION}'`);
+        }catch(e){return false;}
+      };
+      const nouvelle=async w=>{
+        if(!navigator.serviceWorker.controller)return;
+        if(await dejaAJour()){recharge=true;w.postMessage('SKIP_WAITING');}else proposer();
+      };
+      reg.addEventListener('updatefound',()=>{const w=reg.installing;if(!w)return;w.addEventListener('statechange',()=>{if(w.state==='installed')nouvelle(w);});});
       // À la toute première visite, la page est déjà à jour : la recharger couperait l'ouverture
       let recharge=!navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange',()=>{if(recharge){recharge=false;return;}recharge=true;location.reload();});
+      if(reg.waiting)nouvelle(reg.waiting);
       reg.update().catch(()=>{});
       // Appli restée ouverte : on vérifie aussi les mises à jour au retour dans l'appli
       document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{});});
