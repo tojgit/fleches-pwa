@@ -648,6 +648,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .objs small{font-size:.82rem;font-weight:400;color:var(--muted);text-align:right}
 .cibles{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cibles button{min-height:44px;border-radius:12px;background:var(--surface2);font-weight:800;font-variant-numeric:tabular-nums}
 .cibles .large{grid-column:1/-1}.cibles button[aria-pressed="true"]{background:var(--ink);color:var(--onink)}
+.kjeu{grid-template-columns:repeat(var(--n),minmax(0,1fr))}.kjeu .key.num{min-height:58px;min-width:0;padding-inline:4px}.kjeu .bull{grid-column:1/-1}.kjeu:not(:has(.bull)):not([style*="--n:4"]:has(.key:nth-child(5))):not([style*="--n:3"]:has(.key:nth-child(4))) .key.num{min-height:min(13vh,104px);font-size:1.7rem}.kjeu small{display:block;max-width:100%;font:600 .72rem/1.3 var(--f-body);color:var(--muted)}
 .ksec{grid-template-columns:repeat(var(--n),1fr)!important}.ksec .key{min-height:min(26vh,190px)!important;background:var(--vert-f);color:#f4efe1;font-size:1.35rem}
 
 .voyant{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:6px;flex:none}.voyant.on{background:#3f9c68}
@@ -801,8 +802,6 @@ h2.sec{font-size:.84rem;letter-spacing:.12em}.tab{font-size:.8rem}
   .game .icon{width:40px;height:40px}
   .strip{padding:7px 12px;gap:3px}.dart{height:30px}
   .far .hint{font-size:1.15rem}
-  /* Cricket : seuls 15 à 20 et le Bull comptent, le reste se note « Raté » */
-  .pad.cr .keys{grid-template-columns:repeat(6,1fr)}.pad.cr .key.dim{display:none}.pad.cr .key.wide,.pad.cr .key.wide+.key:last-child{grid-column:span 2}
 }
 @media (max-height:640px) and (orientation:portrait){.game .key{min-height:38px;font-size:1.2rem}.game .seg button{min-height:34px}.dboard{width:min(100%,38vh)}}
 @media (orientation:landscape) and (min-width:640px){.gboard{min-height:0}}
@@ -1090,7 +1089,7 @@ function avg3(p){return p.darts?p.points/p.darts*3:0}
 
 /* ---------- Données ---------- */
 const KEY='fleches.v1';
-const APP_VERSION='3.40.1';
+const APP_VERSION='3.41';
 const DEF_SETTINGS={voice:false,far:false,input:'keys',sync:{url:'',key:'',group:'',auto:true,last:0}};
 let DB={players:[],matches:[],current:null,pauses:[],tournois:[],lastSel:[],settings:null,deleted:{},alias:{}};
 function load(){
@@ -1492,8 +1491,8 @@ function idsOf(pid){
   DB.players.forEach(q=>{if(q.lien&&String(q.lien)===String(pid))s.add(q.id);});
   return [...s];
 }
-// Dans ces jeux, « raté » veut dire hors de la cible demandée
-const RATE_CIBLE=['secteur','bobs','golf','moitie'];
+// Dans ces jeux, « raté » veut dire hors des numéros à toucher : la fléchette est souvent dans la cible quand même
+const RATE_CIBLE=['secteur','bobs','golf','moitie','cricket','killer','shanghai','baseball','atc'];
 const avgOf=s=>s.x.darts?s.x.points/s.x.darts*3:0;
 function statsFor(pid){
   const r={games:0,wins:0,
@@ -1512,7 +1511,7 @@ function statsFor(pid){
     if(won)award('win1',t);if(r.wins>=10)award('win10',t);if(r.games>=50)award('games50',t);
     S.owners.forEach((o,di)=>{
       if(o!==idx)return;const d=m.darts[di];if(isVisit(d))return;
-      if(RATE_CIBLE.includes(m.mode)&&d.n===0)return; // « raté » veut dire hors du secteur visé, pas hors de la cible
+      if(RATE_CIBLE.includes(m.mode)&&d.n===0)return; // « raté » veut dire hors des numéros du jeu, pas hors de la cible
       r.thrown++;if(d.n===0){r.miss++;return;}
       const k=d.n+'-'+d.m;r.heat[k]=(r.heat[k]||0)+1;
     });
@@ -2736,10 +2735,20 @@ function members(g,S,s){
   const sides=sidesOf(g);if(sides[s].length<2)return '';
   return `<span class="mem">${sides[s].map(i=>i===S.thrower&&s===S.cur?`<u>▸ ${esc(g.players[i].name)}</u>`:esc(g.players[i].name)).join(' · ')}</span>`;
 }
-// Jeux à numéro imposé : la cible du moment et ses touches
+// Le pavé ne montre que ce qui peut compter. Jeux à numéro imposé : la cible du moment et ses touches, sinon null
+const cibleMoitie=S=>MOITIE[Math.min(S.round,MOITIE.length)-1];
 function ciblePad(g,S){
-  const o=g.opts,n=g.mode==='secteur'?cibleSecteur(o,Math.min(S.round,o.rounds)):g.mode==='bobs'?cibleBobs(Math.min(S.round,21)):Math.min(S.round,o.trous);
+  const o=g.opts,tour={secteur:()=>cibleSecteur(o,Math.min(S.round,o.rounds)),bobs:()=>cibleBobs(Math.min(S.round,21)),golf:()=>Math.min(S.round,o.trous),
+    shanghai:()=>Math.min(S.round,o.rounds),baseball:()=>S.round<=9?S.round:25,atc:()=>S.sd[S.cur].idx>20?25:S.sd[S.cur].idx,moitie:()=>cibleMoitie(S)}[g.mode],n=tour&&tour();
+  if(typeof n!=='number')return null;
   return {n,t:g.mode==='bobs'?[[2,'Touché']]:g.mode==='secteur'&&o.anneau>1?[[n===25?2:o.anneau,'Touché']]:n===25?[[1,'25'],[2,'50']]:[[1,'Simple'],[2,'Double'],[3,'Triple']]};
+}
+// Cricket et Killer : seuls les numéros du jeu, grisés quand les toucher ne change plus rien
+function touchesPad(g,S){
+  const o=g.opts,q=S.sd[S.cur];
+  if(g.mode==='cricket')return numsDe(o).map(n=>({n,dim:q.marks[n]>=3&&(!!o.sans||S.sd.every((x,j)=>j===S.cur||x.marks[n]>=3))}));
+  if(g.mode==='killer')return S.sd.map((x,j)=>({n:x.num,nom:sideName(g,j),dim:x.out||(!q.killer&&j!==S.cur)}));
+  return null;
 }
 function gameView(){
   const g=DB.current,S=compute(g),o=g.opts,sides=sidesOf(g),ns=sides.length;
@@ -2851,25 +2860,22 @@ function gameView(){
       <div class="keys k3">${[7,8,9,4,5,6,1,2,3].map(n=>`<button class="key" data-act="vkey" data-n="${n}">${n}</button>`).join('')}
       <button class="key" data-act="vdel" aria-label="Effacer">⌫</button><button class="key" data-act="vkey" data-n="0">0</button><button class="key ok" data-act="vok">OK</button></div>
       <div class="keys k3"><button class="key wide" data-act="vquick" data-v="26">26</button><button class="key wide" data-act="vquick" data-v="60">60</button><button class="key" data-act="undo" aria-label="Annuler la dernière volée" ${rienAAnnuler?'disabled':''}>↶</button></div></div>`;
-  }else if(['secteur','bobs','golf'].includes(g.mode)){
-    const {n,t}=ciblePad(g,S);
-    pad=`<div class="pad${enRepos}"><div class="keys ksec" style="--n:${t.length}">${t.map(([m,l])=>`<button class="key oui" data-act="key" data-n="${n}" data-m="${m}">${l}</button>`).join('')}</div>
-      <div class="keys k3"><button class="key wide miss" data-act="key" data-n="0">Raté</button><button class="key wide" data-act="key" data-n="0" data-x="3" ${S.turn.length?'disabled':''}>3 ratés</button><button class="key" data-act="undo" aria-label="Annuler la dernière fléchette" ${rienAAnnuler?'disabled':''}>↶</button></div></div>`;
   }else{
-    const nums=[],mt=g.mode==='moitie'?MOITIE[Math.min(S.round,MOITIE.length)-1]:null;
-    // Halve-It : au tour des doubles ou des triples, l'anneau est déjà choisi
-    const force=mt==='D'?2:mt==='T'?3:0,mul=force||UI.mult;
-    for(let n=1;n<=20;n++){
-      const dim=(g.mode==='cricket'&&!numsDe(o).includes(n))||(typeof mt==='number'&&n!==mt)||(g.mode==='shanghai'&&n!==S.round)||(g.mode==='baseball'&&n!==S.round)||(g.mode==='atc'&&cq.idx<=20&&n!==cq.idx);
-      nums.push(`<button class="key num ${dim?'dim':''}" data-act="key" data-n="${n}" ${force?`data-m="${force}"`:''}>${n}</button>`);
+    const c=ciblePad(g,S),l=touchesPad(g,S);
+    const rate=`<button class="key wide miss" data-act="key" data-n="0">Raté</button>`,rate3=`<button class="key wide" data-act="key" data-n="0" data-x="3" ${S.turn.length?'disabled':''}>3 ratés</button>`;
+    const annuler=`<button class="key" data-act="undo" aria-label="Annuler la dernière fléchette" ${rienAAnnuler?'disabled':''}>↶</button>`;
+    if(c)pad=`<div class="pad${enRepos}"><div class="keys ksec" style="--n:${c.t.length}">${c.t.map(([m,t])=>`<button class="key oui" data-act="key" data-n="${c.n}" data-m="${m}">${t}</button>`).join('')}</div>
+      <div class="keys k3">${rate}${rate3}${annuler}</div></div>`;
+    else{
+      // Anneau déjà connu : les doubles ou les triples au Halve-It, les doubles au Killer
+      const mt=g.mode==='moitie'?cibleMoitie(S):null,force=mt==='D'||(g.mode==='killer'&&!o.zone)?2:mt==='T'?3:0,mul=force||UI.mult,fixe=force?`data-m="${force}"`:'';
+      const touche=({n,dim,nom})=>n===25?bull(dim):`<button class="key num ${dim?'dim':''}" data-act="key" data-n="${n}" ${fixe}${nom?` aria-label="${force?'Double ':''}${n}, ${esc(nom)}"`:''}>${nom&&force?'<small>Double</small>':''}${n}${nom?`<small class="ell">${esc(nom)}</small>`:''}</button>`;
+      const bull=dim=>`<button class="key wide bull ${dim?'dim':''}" data-act="key" data-n="25" ${force===2?fixe:''} ${mul===3?'disabled':''}>${mul===2?'Bull 50':'Bull 25'}</button>`;
+      const seg=force?'':`<div class="seg">${[[1,'Simple'],[2,'Double'],[3,'Triple']].map(([m,t])=>`<button data-act="mult" data-m="${m}" aria-pressed="${mul===m}">${t}</button>`).join('')}</div>`;
+      const corps=l?`<div class="keys kjeu" style="--n:${g.mode==='cricket'?3:l.length<6?l.length:l.length===6?3:4}">${l.map(touche).join('')}</div><div class="keys k5">${rate}${rate3}${annuler}</div>`
+        :`<div class="keys">${Array.from({length:20},(_,i)=>touche({n:i+1})).join('')}${rate}${mt==='T'?rate3:bull()}${annuler}</div>`;
+      pad=`<div class="pad${enRepos}" data-m="${mul}">${seg}${corps}</div>`;
     }
-    pad=`<div class="pad${enRepos}${g.mode==='cricket'?' cr':''}" data-m="${mul}">
-      <div class="seg">${[[1,'Simple'],[2,'Double'],[3,'Triple']].map(([m,l])=>`<button data-act="mult" data-m="${m}" aria-pressed="${mul===m}" ${force&&force!==m?'disabled':''}>${l}</button>`).join('')}</div>
-      <div class="keys">${nums.join('')}
-        <button class="key wide miss" data-act="key" data-n="0">Raté</button>
-        <button class="key wide bull" data-act="key" data-n="25" ${force===2?'data-m="2"':''} ${mul===3?'disabled':''}>${mul===2?'Bull 50':'Bull 25'}</button>
-        <button class="key" data-act="undo" aria-label="Annuler la dernière fléchette" ${rienAAnnuler?'disabled':''}>↶</button>
-      </div></div>`;
   }
   const canVisit=VOLEE_OK.includes(g.mode);
   const order=canVisit?['keys','board','visit']:['keys','board'];
@@ -3846,7 +3852,7 @@ function pauseEcoute(texte,u){
 function entendu(phrases){
   const g=DB.current;if(!g)return;
   let S=compute(g);if(S.over||horsSaisie(g,S))return;
-  const c=['secteur','bobs','golf'].includes(g.mode)?ciblePad(g,S):null;
+  const c=ciblePad(g,S);
   const ctx={volee:VOLEE_OK.includes(g.mode)&&!S.turn.length,cible:c?{n:c.n,m:c.t[0][0]}:null};
   if(UI.askDarts){const n=nombresFr(phrases[0].toLowerCase().split(/\W+/).filter(Boolean)).find(x=>[1,2,3].includes(x));if(n&&hint(S.sd[S.cur].rem,n,outDe(g.opts))){const v=UI.askDarts;UI.askDarts=null;UI.visit='';pushEntry({v,k:n});}return;}
   let r=null;for(const t of phrases)if((r=lireVoix(t,ctx)))break;
